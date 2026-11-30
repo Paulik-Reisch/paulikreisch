@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { previewWorthaftListEdit } from '@/lib/worthaft-editor-model';
@@ -18,6 +18,72 @@ type Props = {
 };
 const parseText = (text: string) => text.split(/\r?\n/).map(word => word.trim()).filter(Boolean);
 const panel = 'rounded-xl border bg-card p-4 sm:p-6';
+const norm = (value: string) => value.trim().normalize('NFC').toLocaleLowerCase('de');
+
+// Liste mit Suche: springt zu einem Wort, setzt den Cursor dorthin, unterstreicht das Wort dezent
+// (bis ins Feld geklickt wird) und scrollt es an die Unterkante, damit die Folgezeile nicht sichtbar ist.
+function WordList({ id, label, searchLabel, value, onChange, disabled }: { id: string; label: string; searchLabel: string; value: string; onChange: (value: string) => void; disabled: boolean }) {
+  const [query, setQuery] = useState('');
+  const [note, setNote] = useState('');
+  const [mark, setMark] = useState<{ line: number; length: number } | null>(null);
+  const [scroll, setScroll] = useState(0);
+  const [metrics, setMetrics] = useState({ lineHeight: 24, padTop: 12, padLeft: 12 });
+  const last = useRef({ query: '', index: -1 });
+  const area = useRef<HTMLTextAreaElement>(null);
+  const search = () => {
+    const el = area.current;
+    const needle = norm(query);
+    if (!el || !needle) { setNote(''); return; }
+    const lines = value.split('\n');
+    const normalized = lines.map(norm);
+    let hits = normalized.flatMap((line, i) => line === needle ? [i] : []);
+    if (!hits.length) hits = normalized.flatMap((line, i) => line.includes(needle) ? [i] : []);
+    if (!hits.length) { setNote('Nicht gefunden.'); setMark(null); last.current = { query: needle, index: -1 }; return; }
+    const previous = last.current.query === needle ? last.current.index : -1;
+    const line = hits.find(i => i > previous) ?? hits[0];
+    last.current = { query: needle, index: line };
+    const start = lines.slice(0, line).reduce((sum, entry) => sum + entry.length + 1, 0);
+    const length = lines[line].replace(/\r$/, '').length;
+    const style = window.getComputedStyle(el);
+    const lineHeight = parseFloat(style.lineHeight) || 24;
+    const padTop = parseFloat(style.paddingTop) || 0;
+    setMetrics({ lineHeight, padTop, padLeft: parseFloat(style.paddingLeft) || 0 });
+    const place = () => {
+      // Unterkante der gefundenen Zeile = Unterkante des sichtbaren Bereichs
+      el.scrollTop = Math.max(0, padTop + (line + 1) * lineHeight - el.clientHeight);
+      setScroll(el.scrollTop);
+    };
+    el.focus({ preventScroll: true });
+    el.setSelectionRange(start + length, start + length);
+    place();
+    requestAnimationFrame(place);
+    el.scrollIntoView({ block: 'nearest', behavior: 'auto' });
+    setMark({ line, length });
+    setNote(hits.length > 1 ? `Treffer ${hits.indexOf(line) + 1} von ${hits.length}. Erneut suchen für den nächsten.` : `Zeile ${line + 1} von ${lines.length}.`);
+  };
+  return <div>
+    <div className="mb-4">
+      <form className="flex gap-2" onSubmit={e => { e.preventDefault(); search(); }}>
+        <input type="search" value={query} onChange={e => { setQuery(e.target.value); setNote(''); }} autoComplete="off" autoCapitalize="none" spellCheck={false} placeholder="Wort suchen" aria-label={searchLabel} className="h-10 min-w-0 flex-1 rounded-lg border bg-background px-3 font-mono text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary" />
+        <Button type="submit" variant="outline" className="text-foreground">Suchen</Button>
+      </form>
+      {note && <p role="status" className="mt-2 text-xs text-muted-foreground">{note}</p>}
+    </div>
+    <div className="relative">
+      <textarea ref={area} id={id} aria-label={label} spellCheck={false} value={value}
+        onChange={e => { setMark(null); onChange(e.target.value); }}
+        onScroll={e => setScroll(e.currentTarget.scrollTop)}
+        onPointerDown={() => setMark(null)}
+        disabled={disabled} className={`min-h-64 w-full rounded-lg border bg-background p-3 font-mono text-sm leading-6 ${mark ? 'focus-visible:outline-none' : 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary'}`} />
+      {mark && (() => {
+        const top = metrics.padTop + mark.line * metrics.lineHeight - scroll + metrics.lineHeight - 6;
+        const height = area.current?.clientHeight ?? 0;
+        return top > 0 && top < height ? <span aria-hidden="true" className="pointer-events-none absolute border-b-2"
+          style={{ borderColor: 'hsl(var(--input))', left: metrics.padLeft + 1, width: `${mark.length}ch`, top, height: 0 }} /> : null;
+      })()}
+    </div>
+  </div>;
+}
 
 export function WorthaftEditor({ initial, date, saveLists, reloadLists, loadModeration, dismissEntry, fixture = false,readOnly=false }: Props) {
   const [snapshot, setSnapshot] = useState(initial);
@@ -84,7 +150,6 @@ export function WorthaftEditor({ initial, date, saveLists, reloadLists, loadMode
         <h1 className="font-headline text-3xl font-bold tracking-tight sm:text-4xl">Worthaft</h1>
         <p className="mt-2 text-sm text-muted-foreground">Wörter pflegen, Sperrliste bearbeiten und Rückmeldungen prüfen.</p>
       </div>
-      <span className="rounded-full border px-3 py-1 text-xs">{fixture ? 'Lokale Demo · keine Datenbank' : `Berlin · ${date}`}</span>
     </header>
     {fixture && <p className="rounded-lg border bg-muted p-3 text-sm text-foreground">Synthetische Testdaten. Speichern verändert nur diese lokale Vorschau, keine echten Wörter oder Rückmeldungen.</p>}
     <Tabs value={tab} onValueChange={setTab}>
@@ -94,18 +159,13 @@ export function WorthaftEditor({ initial, date, saveLists, reloadLists, loadMode
         <TabsTrigger className="text-muted-foreground data-[state=active]:text-foreground" value="feedback">Feedback</TabsTrigger><TabsTrigger className="text-muted-foreground data-[state=active]:text-foreground" value="suggestions">Vorschläge</TabsTrigger>
       </TabsList>
       <TabsContent value="words" className="mt-5">
-        <section className={panel}><div className="mb-4 flex flex-wrap items-center justify-between gap-3"><h2 className="text-lg font-semibold">Lösungs- und Wörterliste</h2><span className="text-xs text-muted-foreground">Reihenfolge bleibt erhalten</span></div>
-          <label htmlFor="worthaft-words" className="mb-2 block text-sm font-medium">Ein Wort pro Zeile</label>
-          <textarea id="worthaft-words" spellCheck={false} value={words} onChange={e => change(setWords, e.target.value)} disabled={busy} className="min-h-64 w-full rounded-lg border bg-background p-3 font-mono text-sm leading-6 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary" />
-          <p className="mt-2 text-xs text-muted-foreground">Fünf deutsche Buchstaben. Keine automatische Sortierung oder Entfernung von Duplikaten. Leerzeilen werden ignoriert.</p>
+        <section className={panel}><div className="mb-4 flex flex-wrap items-center justify-between gap-3"><h2 className="text-lg font-semibold">Wörterliste</h2></div>
+          <WordList id="worthaft-words" label="Wörterliste, ein Wort pro Zeile" searchLabel="In der Liste suchen" value={words} onChange={v => change(setWords, v)} disabled={busy} />
         </section>
       </TabsContent>
       <TabsContent value="blocked" className="mt-5">
-        <section className={panel}><h2 className="mb-2 text-lg font-semibold">Gesperrte Wörter</h2>
-          <p className="mb-4 text-sm text-muted-foreground">Die bestehende Anti-Wortliste. Änderungen hier entfernen kein Wort automatisch aus der Lösungsliste.</p>
-          <label htmlFor="worthaft-blocked" className="mb-2 block text-sm font-medium">Ein gesperrtes Wort pro Zeile</label>
-          <textarea id="worthaft-blocked" spellCheck={false} value={blocked} onChange={e => change(setBlocked, e.target.value)} disabled={busy} className="min-h-64 w-full rounded-lg border bg-background p-3 font-mono text-sm leading-6 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary" />
-          <p className="mt-2 text-xs text-muted-foreground">Die aktuelle Datenstruktur verlangt auch hier mindestens ein Wort.</p>
+        <section className={panel}><h2 className="mb-4 text-lg font-semibold">Gesperrte Wörter</h2>
+          <WordList id="worthaft-blocked" label="Gesperrte Wörter, ein Wort pro Zeile" searchLabel="In der Sperrliste suchen" value={blocked} onChange={v => change(setBlocked, v)} disabled={busy} />
         </section>
       </TabsContent>
       <TabsContent value="feedback" className="mt-5"><ModerationPanel kind="feedback" load={loadModeration} review={dismissEntry} draftBlock={draftBlock} /></TabsContent>
@@ -186,7 +246,6 @@ function ModerationPanel({ kind, load, review, draftBlock }: { kind: ModerationK
     <h2 className="mb-5 text-lg font-semibold">{kind === 'feedback' ? 'Rückmeldungen prüfen' : 'Wortvorschläge prüfen'}</h2>
     {busy && !page && <p role="status" className="text-sm text-muted-foreground">Einträge werden geladen …</p>}
     {loadFailed && <Button variant="outline" disabled={busy} onClick={() => fetchPage(cursor, 'reload')}>Erneut versuchen</Button>}
-    {kind === 'feedback' && <p className="mt-4 rounded-lg bg-muted p-3 text-sm">Positive Rückmeldungen werden aktuell nur im Spielgerät bestätigt. Diese Ansicht ist keine vollständige Abstimmungsstatistik.</p>}
     {page && <>
       <div className="space-y-3">{!entries.length && <p className="rounded-lg border border-dashed p-6 text-sm text-muted-foreground">{page.entries.length ? 'Keine passenden Einträge auf dieser Seite.' : 'Auf dieser Seite sind keine Einträge vorhanden.'}</p>}
         {entries.map(entry => <article key={entry.id} className="rounded-lg border p-4">
@@ -198,6 +257,5 @@ function ModerationPanel({ kind, load, review, draftBlock }: { kind: ModerationK
       <div className="mt-5 flex flex-wrap items-center justify-between gap-3"><p className="text-xs text-muted-foreground">{page.entries.length} geladen · {entries.length} angezeigt</p><div className="flex flex-wrap gap-2"><Button variant="outline" className="text-foreground" disabled={busy || !history.length} onClick={() => fetchPage(history[history.length - 1], 'back')}>Zurück</Button><Button variant="outline" className="text-foreground" disabled={busy || !page.nextCursor} onClick={() => fetchPage(page.nextCursor, 'next')}>Nächste Seite</Button></div></div>
     </>}
     {message && <p role="status" className="mt-4 rounded-lg bg-muted p-3 text-sm">{message}</p>}
-    <p className="mt-5 text-xs text-muted-foreground">„Löschen“ löscht nur den ausgewählten Eintrag endgültig. Die Wortlisten bleiben unverändert. „Sperren vormerken“ ändert nur deinen Listenentwurf und braucht danach eine getrennte Speicherung.</p>
   </section>;
 }
