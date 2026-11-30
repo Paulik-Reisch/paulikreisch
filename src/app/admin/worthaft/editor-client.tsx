@@ -64,7 +64,7 @@ function WordList({ id, label, searchLabel, value, onChange, disabled }: { id: s
   return <div>
     <div className="mb-4">
       <form className="flex gap-2" onSubmit={e => { e.preventDefault(); search(); }}>
-        <input type="search" value={query} onChange={e => { setQuery(e.target.value); setNote(''); }} autoComplete="off" autoCapitalize="none" spellCheck={false} placeholder="Wort suchen" aria-label={searchLabel} className="h-10 min-w-0 flex-1 rounded-lg border bg-background px-3 font-mono text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary" />
+        <input type="search" value={query} onChange={e => { setQuery(e.target.value); setNote(''); }} autoComplete="off" autoCapitalize="none" spellCheck={false} placeholder="Wort suchen" aria-label={searchLabel} className="h-10 min-w-0 flex-1 rounded-lg border bg-background px-3 font-mono text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-input" />
         <Button type="submit" variant="outline" className="text-foreground">Suchen</Button>
       </form>
       {note && <p role="status" className="mt-2 text-xs text-muted-foreground">{note}</p>}
@@ -74,7 +74,7 @@ function WordList({ id, label, searchLabel, value, onChange, disabled }: { id: s
         onChange={e => { setMark(null); onChange(e.target.value); }}
         onScroll={e => setScroll(e.currentTarget.scrollTop)}
         onPointerDown={() => setMark(null)}
-        disabled={disabled} className={`min-h-64 w-full rounded-lg border bg-background p-3 font-mono text-sm leading-6 ${mark ? 'focus-visible:outline-none' : 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary'}`} />
+        disabled={disabled} className={`min-h-64 w-full rounded-lg border bg-background p-3 font-mono text-sm leading-6 ${mark ? 'focus-visible:outline-none' : 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-input'}`} />
       {mark && (() => {
         const top = metrics.padTop + mark.line * metrics.lineHeight - scroll + metrics.lineHeight - 6;
         const height = area.current?.clientHeight ?? 0;
