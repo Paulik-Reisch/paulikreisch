@@ -52,3 +52,7 @@ python3 scripts/update-wikiland-data.py
 ```
 
 Das Skript prüft den Katalog, ändert aber keine Revisionen. Ein Revisionswechsel kann laufende Rätsel und gespeicherte Hinweise verändern und benötigt eine gesonderte Migrationsstrategie. Der vollständige Wikipedia-Text wird zur Laufzeit über die MediaWiki-API geladen und nicht als Auszug gebündelt.
+
+## Wortformen-Tabellen (Grundformen)
+
+Die Dateien unter `public/wikiland-lemmas/` ordnen Wortformen ihrer Grundform zu (z. B. Autos zu Auto, kennst zu kennen). Sie sind aus der deutschen Lemma-Liste von [michmech/lemmatization-lists](https://github.com/michmech/lemmatization-lists) (Open Database License 1.0, ODbL) abgeleitet. Diese stammt aus Daniel Nabers [Deutschem Morphologie-Lexikon](https://danielnaber.de/morphologie/) (Morphy-Daten; nach Angabe weiterer Nutzer unter CC BY-SA 4.0). Die Tabellen sind ein abgeleiteter Auszug, der nur Formen der Wörter der 32 Artikel enthält. Namensnennung: Daniel Naber, Wolfgang Lezius (Morphy), Michal Boleslav Měchura (Listen). Der Auszug wird unter denselben Bedingungen (ODbL) weitergegeben. Neu erzeugen: `python3 scripts/build-wikiland-lemmas.py`.

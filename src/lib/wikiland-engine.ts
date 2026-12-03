@@ -1,6 +1,7 @@
 import { WIKI_ARTICLES } from './wikiland-data';
 
-export type WikiArticle = { id: string; title: string; paragraphs: string[]; sourceUrl: string; revisionId: number; category: string };
+/** `lemmas` maps a normalized word form to its normalized base form (Autos -> auto, kennst -> kennen). Optional: without it only exact forms match. */
+export type WikiArticle = { id: string; title: string; paragraphs: string[]; sourceUrl: string; revisionId: number; category: string; lemmas?: Readonly<Record<string, string>> };
 export type WikiGame = { version: 1; puzzleId: string; mode: 'daily' | 'free'; date: string; guesses: string[]; hints: string[]; elapsed: number; givenUp: boolean; revisionAware?: boolean; legacyWon?: boolean };
 export type WikiToken = { text: string; word: boolean; key: string };
 export type GuessOutcome = 'hit' | 'miss' | 'duplicate' | 'invalid' | 'finished';
@@ -21,6 +22,12 @@ export function tokenize(text: string): WikiToken[] {
 
 const COMMON_WORDS = new Set('der die das des dem den ein eine einer eines einem einen und oder aber als auch an am auf aus bei bis da dass denn durch ein für gegen im in ins ist mit nach nicht noch nur ob ohne seit so um und vom von vor war waren was wie wird zu zum zur sind wurde werden sich es er sie ihr ihre seiner sein dessen sowie'.split(' ').map(normalizeWord));
 export const isCommonWord = (key: string): boolean => COMMON_WORDS.has(key);
+
+/** Standard form of a normalized word. Base forms that are common words are ignored, so no hidden word can collapse into an always-visible one. */
+export function canonKey(article: WikiArticle | undefined, key: string): string {
+  const lemma = article?.lemmas && Object.prototype.hasOwnProperty.call(article.lemmas, key) ? article.lemmas[key] : undefined;
+  return lemma && !isCommonWord(lemma) ? lemma : key;
+}
 export const getArticle = (id: string): WikiArticle | undefined => WIKI_ARTICLES.find(article => article.id === id);
 
 export function berlinDate(now = new Date()): string {
@@ -53,11 +60,41 @@ function titleKey(article: WikiArticle): string {
 }
 
 function titleWords(article: WikiArticle): WikiToken[] {
-  return tokenize(article.title).filter(token => token.word && !isCommonWord(token.key));
+  return tokenize(article.title).filter(token => token.word && !isCommonWord(token.key)).map(token => ({ ...token, key: canonKey(article, token.key) }));
+}
+
+/** Free starter words: the most frequent non-title words are open from the start, so a round never begins blind. */
+export const STARTER_WORDS = 6;
+const STARTER_MIN_WORDS = 200;
+/** Same word family as a title word: compounds (Vulkanausbruch), inflections (Vulkans, Bienen/Biene) and prefixes. */
+function relatedToTitle(key: string, title: Set<string>): boolean {
+  return [...title].some(word => {
+    if (word.length >= 4 && (key.includes(word) || word.includes(key))) return true;
+    let shared = 0;
+    while (shared < key.length && shared < word.length && key[shared] === word[shared]) shared++;
+    return shared >= 6 || shared >= Math.max(4, Math.min(key.length, word.length) - 2);
+  });
+}
+const starterCache = new WeakMap<WikiArticle, string[]>();
+export function starterWords(article: WikiArticle): string[] {
+  const cached = starterCache.get(article);
+  if (cached) return cached;
+  const title = new Set(titleWords(article).map(token => token.key));
+  const counts = new Map<string, number>();
+  const tokens = article.paragraphs.flatMap(tokenize);
+  // Short texts stay fully hidden: starter words only make sense for a real article.
+  if (tokens.filter(token => token.word).length < STARTER_MIN_WORDS) { starterCache.set(article, []); return []; }
+  tokens.forEach(token => {
+    const key = canonKey(article, token.key);
+    if (token.word && key.length > 3 && !isCommonWord(token.key) && !isCommonWord(key) && !relatedToTitle(key, title)) counts.set(key, (counts.get(key) ?? 0) + 1);
+  });
+  const words = [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'de')).slice(0, STARTER_WORDS).map(([key]) => key);
+  starterCache.set(article, words);
+  return words;
 }
 
 function alreadyFound(game: WikiGame, article: WikiArticle): Set<string> {
-  const found = new Set([...game.guesses, ...game.hints]);
+  const found = new Set([...game.guesses, ...game.hints, ...starterWords(article)].map(key => canonKey(article, key)));
   if (found.has(titleKey(article))) titleWords(article).forEach(token => found.add(token.key));
   return found;
 }
@@ -88,7 +125,7 @@ export function upgradeLegacyGame(game: WikiGame): WikiGame {
 export function isRevealed(token: WikiToken, game: WikiGame, _inTitle = false, article?: WikiArticle): boolean {
   if (!token.word || isCommonWord(token.key) || game.givenUp) return true;
   const facts = gameFacts(game, article);
-  return facts.won || facts.found.has(token.key);
+  return facts.won || facts.found.has(canonKey(facts.article, token.key));
 }
 
 const tokenCache = new WeakMap<WikiArticle, WikiToken[]>();
@@ -106,7 +143,7 @@ function frequencies(article: WikiArticle): Map<string, number> {
   if (cached) return cached;
   const counts = new Map<string, number>();
   allTokens(article).forEach(token => {
-    if (token.word) counts.set(token.key, (counts.get(token.key) ?? 0) + 1);
+    if (token.word) counts.set(canonKey(article, token.key), (counts.get(canonKey(article, token.key)) ?? 0) + 1);
   });
   frequencyCache.set(article, counts);
   return counts;
@@ -116,12 +153,12 @@ function frequencies(article: WikiArticle): Map<string, number> {
 export function hasValidHints(game: WikiGame, article: WikiArticle, legacyArticle?: WikiArticle): boolean {
   const counts = frequencies(article);
   const title = titleKey(article);
-  return game.hints.every(hint => counts.has(hint)) && game.guesses.every(guess => !guess.includes(' ') || guess === title || (!game.revisionAware && !!legacyArticle && guess === titleKey(legacyArticle)));
+  return game.hints.every(hint => counts.has(canonKey(article, hint))) && game.guesses.every(guess => !guess.includes(' ') || guess === title || (!game.revisionAware && !!legacyArticle && guess === titleKey(legacyArticle)));
 }
 
 export function getGuessMatchKeys(article: WikiArticle, guess: string): Set<string> {
   const key = normalizeWord(guess);
-  return new Set(key === titleKey(article) ? titleWords(article).map(token => token.key) : [key]);
+  return new Set(key === titleKey(article) ? titleWords(article).map(token => token.key) : [canonKey(article, key)]);
 }
 
 export function getGuessHits(article: WikiArticle, guess: string): number {
@@ -136,9 +173,9 @@ export function submitGuess(game: WikiGame, input: string, override?: WikiArticl
   const phrase = key.replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
   const fullTitle = phrase === titleKey(article);
   if (!key || key.length > 160 || (!fullTitle && (!/^[\p{L}]+$/u.test(key) || key.length > 80))) return { game, outcome: 'invalid', hits: 0 };
-  const canonical = fullTitle ? phrase : key;
+  const canonical = fullTitle ? phrase : canonKey(article, key);
   const found = alreadyFound(game, article);
-  if (game.guesses.includes(canonical) || found.has(canonical) || isCommonWord(canonical)) return { game, outcome: 'duplicate', hits: 0 };
+  if (game.guesses.includes(canonical) || found.has(canonical) || isCommonWord(canonical) || isCommonWord(key)) return { game, outcome: 'duplicate', hits: 0 };
   const matches = new Set(fullTitle ? titleWords(article).map(token => token.key) : [canonical]);
   const counts = frequencies(article);
   const hits = [...matches].reduce((total, word) => total + (!isCommonWord(word) && !found.has(word) ? counts.get(word) ?? 0 : 0), 0);
@@ -152,8 +189,10 @@ export function applyHint(game: WikiGame, override?: WikiArticle): WikiGame {
   const title = new Set(titleWords(article).map(token => token.key));
   const frequency = new Map<string, number>();
   allTokens(article).forEach(token => {
-    if (token.word && !isCommonWord(token.key) && !found.has(token.key) && !title.has(token.key)) frequency.set(token.key, (frequency.get(token.key) ?? 0) + 1);
+    const key = canonKey(article, token.key);
+    if (token.word && !isCommonWord(token.key) && !isCommonWord(key) && !found.has(key) && !relatedToTitle(key, title)) frequency.set(key, (frequency.get(key) ?? 0) + 1);
   });
-  const key = [...frequency].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'de'))[0]?.[0] ?? titleWords(article).find(token => !found.has(token.key))?.key;
+  const key = [...frequency].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'de'))[0]?.[0];
+  // A hint never reveals the title or its word family; without other words it gives nothing.
   return key ? { ...game, hints: [...game.hints, key] } : game;
 }

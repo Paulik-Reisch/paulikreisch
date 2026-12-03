@@ -140,3 +140,4 @@
 .wikiContent ul { list-style: disc; }
 .wikiContent ol { list-style: decimal; }
 .wikiContent pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+.category { margin: 0 0 4px; font-size: 13px; opacity: 0.7; }

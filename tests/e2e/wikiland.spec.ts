@@ -240,3 +240,41 @@ test('an unavailable Wikipedia API keeps the saved game and offers retry', async
   await expect(attemptCount(page)).toHaveText('1');
   await expect(page.getByRole('article')).toContainText('Wolkenpferd');
 });
+
+test('only the running article text is shown, without captions, edit links, notes or bibliography', async ({ page }) => {
+  await page.route('https://de.wikipedia.org/w/api.php?*', async route => {
+    const revision = Number(new URL(route.request().url()).searchParams.get('oldid'));
+    const article = WIKI_ARTICLES.find(item => item.revisionId === revision)!;
+    const html = '<div class="mw-parser-output"><div class="hatnote">Hinweisbaustein</div><p>Der Text steht hier.<sup class="reference">[1]</sup></p><figure><img alt="Bildtext" src="x.jpg"><figcaption>Bildunterschrift</figcaption></figure><div class="mw-heading mw-heading2"><h2>Abschnitt</h2><span class="mw-editsection">bearbeiten</span></div><p>Noch ein Absatz.</p><table><tr><td>Tabellenzelle</td></tr></table><div class="mw-heading mw-heading2"><h2>Literatur</h2></div><ul><li>Buchtitel, ISBN 978-3-16-148410-0</li></ul><div class="mw-heading mw-heading2"><h2>Weblinks</h2></div><p>Weblinktext</p></div>';
+    await route.fulfill({ json: { parse: { title: article.title, revid: revision, text: html } }, headers: { 'access-control-allow-origin': '*' } });
+  });
+  await page.goto('/game-labs/wikiland');
+  const body = page.getByRole('article', { name: 'Verborgener Wikipedia-Artikel' });
+  await expect(body).toContainText('Thema:');
+  await page.getByRole('button', { name: 'Aufdecken', exact: true }).click();
+  await page.getByRole('button', { name: 'Artikel aufdecken', exact: true }).click();
+  await expect(body).toContainText('Noch ein Absatz');
+  for (const text of ['Bildunterschrift', 'Bildtext', 'bearbeiten', 'ISBN', 'Buchtitel', 'Tabellenzelle', 'Hinweisbaustein', '[1]', 'Weblinktext', 'Literatur']) await expect(body).not.toContainText(text);
+  await expect(body).toContainText('Der Text steht hier.');
+});
+
+test('a plural guess reveals the singular in the article and the history shows the standard form', async ({ page }) => {
+  await page.route('**/wikiland-lemmas/*.json', route => route.fulfill({ json: { autos: 'auto', kennst: 'kennen' } }));
+  await page.route('https://de.wikipedia.org/w/api.php?*', async route => {
+    const revision = Number(new URL(route.request().url()).searchParams.get('oldid'));
+    const article = WIKI_ARTICLES.find(item => item.revisionId === revision)!;
+    const html = '<div class="mw-parser-output"><p>Das Fahrzeugmodell Quarzauto fährt. Ein Zebrafink sieht ein Auto, zwei Autos und viele Autos. Du kennst es gut und wir wollen es kennen.</p></div>';
+    await route.fulfill({ json: { parse: { title: article.title, revid: revision, text: html } }, headers: { 'access-control-allow-origin': '*' } });
+  });
+  await page.goto('/game-labs/wikiland');
+  const body = page.getByRole('article', { name: 'Verborgener Wikipedia-Artikel' });
+  await expect(body).toContainText('Thema:');
+  await page.getByLabel('Dein Wort', { exact: true }).fill('Autos');
+  await page.getByRole('button', { name: 'Raten', exact: true }).click();
+  await expect(body).toContainText(/ein Auto, \d+ Autos und \d+ Autos/);
+  await page.getByText(/^Wortverlauf/).click();
+  await expect(page.getByRole('button', { name: 'auto', exact: true })).toBeVisible();
+  await page.getByLabel('Dein Wort', { exact: true }).fill('kennen');
+  await page.getByRole('button', { name: 'Raten', exact: true }).click();
+  await expect(body).toContainText(/\d+ kennst es \d+ und \d+ \d+ es kennen/);
+});
