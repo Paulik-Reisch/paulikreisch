@@ -1,4 +1,5 @@
-import {customFrame} from './custom.mjs';
+import {customFrame,customChild} from './custom.mjs';
+import {seoHead,faqSection,FAQ_CSS,robotsValue,selectPage,lpUrl,pageIndexable} from './seo.mjs';
 import {escapeHTML as e, validateDocument, HOSTS, MarketingError, UNSUBSCRIBE_TOKEN, WEB_VIEW_TOKEN, NEWSLETTER_WEB_BASE} from './model.mjs';
 export const PUBLIC_HEADERS = {'content-type':'text/html; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff','referrer-policy':'no-referrer','content-security-policy':"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src https://static.paulikreisch.de data:; media-src https://static.paulikreisch.de; font-src https://static.paulikreisch.de; frame-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"};
 const legal = '<a href="https://paulikreisch.de/impressum">Impressum</a> · <a href="https://paulikreisch.de/datenschutz">Datenschutz</a>';
@@ -19,13 +20,18 @@ function newsletterFrame(doc){
   const note=cids.length?`<p class="preview" style="margin:0 0 12px">${missing?`Vorschau: ${missing} cid-Bild(er) ohne Vorschaubild, sie laden hier nicht. Im Versand muss das Bild als Anhang mitgesendet werden.`:'Vorschau nutzt ein eingebettetes Vorschaubild als Stellvertreter. Im Versand wird das cid-Bild als Anhang mitgesendet.'}</p>`:'';
   return `${note}<iframe title="Newsletter-Vorschau" sandbox="" referrerpolicy="no-referrer" srcdoc="${e(child)}" style="display:block;width:100%;height:2400px;border:0;background:white"></iframe>`;
 }
-export function renderPage(doc,{stepSlug=null,preview=false,previewId=null}={}) {
+export function renderPage(doc,{stepSlug=null,preview=false,previewId=null,publishedAt=null}={}) {
   // Revalidate persisted/caller data at the HTML boundary, including URL schemes.
   doc=validateDocument(doc);
-  const customListener = doc.mode==='custom'?'<script>(function(){window.addEventListener("message",function(ev){var f=document.querySelector(\'iframe[title="Customseite"]\');if(!f||ev.source!==f.contentWindow)return;var d=ev.data;if(!d||typeof d!=="object")return;if(d.__prCustomFrame==="height"&&typeof d.value==="number"&&isFinite(d.value)){f.style.height=Math.min(Math.max(Math.ceil(d.value),300),50000)+"px";}else if(d.__prCustomFrame==="scroll"&&typeof d.value==="number"&&isFinite(d.value)){var top=f.getBoundingClientRect().top+(window.scrollY||window.pageYOffset||0)+d.value;var reduce=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;window.scrollTo({top:top,behavior:reduce?"auto":"smooth"});}});})();</script>':'';
-  let body, title;
+  const customListener = doc.mode==='custom'?'<script>(function(){var PREVIEW_ID='+(preview&&previewId&&/^[a-f0-9-]{36}$/.test(previewId)?JSON.stringify(previewId):'null')+';window.addEventListener("message",function(ev){var f=document.querySelector(\'iframe[title="Customseite"]\');if(!f||ev.source!==f.contentWindow)return;var d=ev.data;if(!d||typeof d!=="object")return;if(d.__prCustomFrame==="height"&&typeof d.value==="number"&&isFinite(d.value)){f.style.height=Math.min(Math.max(Math.ceil(d.value),300),50000)+"px";}else if(d.__prCustomFrame==="page"&&typeof d.value==="string"&&/^[a-z0-9-]{1,60}$/.test(d.value)&&PREVIEW_ID){location.href="/preview/"+PREVIEW_ID+(d.value==="home"?"":"?page="+d.value);}else if(d.__prCustomFrame==="scroll"&&typeof d.value==="number"&&isFinite(d.value)){var top=f.getBoundingClientRect().top+(window.scrollY||window.pageYOffset||0)+d.value;var reduce=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;window.scrollTo({top:top,behavior:reduce?"auto":"smooth"});}});})();</script>':'';
+  let body, title, pageSel=null;
   if(doc.mode==='custom'&&doc.kind==='newsletter'){title=doc.subject;body=newsletterFrame(doc);}
-  else if(doc.mode==='custom'){title=doc.title;body=customFrame(doc,{preview});}
+  else if(doc.mode==='custom'){
+    const sel=selectPage(doc,stepSlug);pageSel=sel;title=sel.title;
+    const resolvePage=key=>preview?'#pr-page='+(key||'home'):lpUrl(doc,key);
+    const crawlable=!preview&&doc.kind==='lp'&&pageIndexable(doc,sel.slug);
+    body=customFrame({...doc,code:sel.code},{preview,resolvePage,src:crawlable?'/_frame/'+doc.slug+(sel.slug?'/'+sel.slug:''):null});
+  }
   else if(doc.kind==='lp') {
     const step=stepSlug?doc.steps.find(s=>s.slug===stepSlug):doc.steps[0];
     if(!step) throw new MarketingError(404,'Schritt nicht gefunden.');
@@ -36,7 +42,7 @@ export function renderPage(doc,{stepSlug=null,preview=false,previewId=null}={}) 
     title=doc.title??doc.headlines[0];
     body=`<section class="ad"><div class="eyebrow">${preview?'Anzeigenentwurf':'Anzeige'} · ${e(doc.kind)}</div><h1>${e(title)}</h1>${doc.image?`<img class="image" src="${e(doc.image)}" alt="${e(doc.imageAlt)}">`:''}${paragraphs(doc.body??doc.descriptions.join('\n\n'))}<a class="button" href="${e(doc.target)}" rel="noopener noreferrer">${e(doc.ctaLabel??'Zum Ziel')}</a></section>`;
   }
-  return `<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${e(title)} | Paulik &amp; Reisch</title>${preview?'<meta name="robots" content="noindex,nofollow">':''}<style>${css}${doc.mode==='custom'?'body{background:#fff}main{width:100%;max-width:none;padding:0}main>.preview{margin:0 0 20px;border-left:0;border-right:0;border-radius:0}footer{width:100%;max-width:none}header{display:none}':''}</style></head><body><header><a href="https://paulikreisch.de">PAULIK &amp; REISCH</a><span>BÜCHER &amp; DIGITALES</span></header><main>${preview?'<div class="preview">Private Entwurfsvorschau. Nicht veröffentlicht. Externe Schaltflächen zeigen auf das konfigurierte Ziel.</div>':''}${body}</main><footer>${legal}</footer>${customListener}</body></html>`;
+  return `<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">${seoHead(doc,{title,pageSlug:doc.mode==='custom'?pageSel?.slug??'':(stepSlug??''),preview,publishedAt,pageSeo:pageSel})}<style>${css}${doc.kind==='lp'?FAQ_CSS:''}${doc.mode==='custom'?'body{background:#fff}main{width:100%;max-width:none;padding:0}main>.preview{margin:0 0 20px;border-left:0;border-right:0;border-radius:0}footer{width:100%;max-width:none}header{display:none}':''}</style></head><body><header><a href="https://paulikreisch.de">PAULIK &amp; REISCH</a><span>BÜCHER &amp; DIGITALES</span></header><main>${preview?'<div class="preview">Private Entwurfsvorschau. Nicht veröffentlicht. Externe Schaltflächen zeigen auf das konfigurierte Ziel.</div>':''}${body}</main>${doc.kind==='lp'&&(doc.mode==='custom'?pageSel?.main:(!stepSlug||stepSlug===doc.steps[0].slug))?faqSection(doc):''}<footer>${legal}</footer>${customListener}</body></html>`;
 }
 export function newsletterExport(doc) {
   doc=validateDocument(doc);
@@ -79,3 +85,17 @@ export function renderNewsletterWeb(doc,{origin='https://paulikreisch.de'}={}){
   return `<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">${guard}<title>${e(doc.subject)} | Paulik &amp; Reisch</title></head><body style="margin:0">${html}</body></html>`;
 }
 export const NEWSLETTER_WEB_HEADERS={'content-type':'text/html; charset=utf-8','cache-control':'public, max-age=60','x-content-type-options':'nosniff','x-robots-tag':'noindex, nofollow','referrer-policy':'no-referrer','content-security-policy':NEWSLETTER_CSP};
+
+/** Frame document of an indexed custom LP page, served on its own so crawlers can attribute it to the parent page. */
+export function renderFrame(doc,{pageSlug=''}={}){
+  doc=validateDocument(doc);
+  if(doc.kind!=='lp'||doc.mode!=='custom'||!doc.seo?.index)throw new MarketingError(404,'Nicht gefunden.');
+  const sel=selectPage(doc,pageSlug);
+  return customChild({...doc,code:sel.code},{resolvePage:key=>lpUrl(doc,key)});
+}
+/** Response headers of a public page: robots rule travels as a header as well as a meta tag. */
+export function pageHeaders(doc,{stepSlug=''}={}){
+  if(doc.kind!=='lp')return PUBLIC_HEADERS;
+  const first=doc.mode!=='custom'?doc.steps?.[0]?.slug:'';
+  return {...PUBLIC_HEADERS,'x-robots-tag':robotsValue(doc,{pageSlug:!stepSlug||stepSlug===first||stepSlug==='home'?'':stepSlug})};
+}

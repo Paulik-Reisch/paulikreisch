@@ -8,6 +8,13 @@ function installLinkNavigation(preview) {
     const anchor = event.target?.closest?.('a[href]');
     if (!anchor) return;
     const raw = anchor.getAttribute('href')?.trim();
+    if (raw && raw.startsWith('#pr-page=')) {
+      // Preview only: the parent page owns navigation between the pages of one LP.
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      if (parentOrigin !== 'null') parent.postMessage({__prCustomFrame:'page', value:raw.slice(9)}, parentOrigin);
+      return;
+    }
     if (!raw || raw.startsWith('#')) return;
     let target;
     try { target = new URL(raw, document.baseURI); } catch { return; }

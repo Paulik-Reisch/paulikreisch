@@ -1,4 +1,5 @@
 import { isIP } from 'node:net';
+import { validateSeo, validatePages, checkPages, seoPublicationCheck } from './seo.mjs';
 export class MarketingError extends Error {
   constructor(status, message) { super(message); this.status = status; }
 }
@@ -77,6 +78,7 @@ export function validateDocument(input) {
     base.code={html:text(input.code.html,100000,'HTML'),css:text(input.code.css,100000,'CSS',true),js:text(input.code.js,100000,'JavaScript',true)};
     const paths=new Set();base.files=array(input.files??[],100,'Dateipfade').map(file=>{const path=assetPath(file.path);if(paths.has(path))invalid('Virtueller Pfad doppelt.');paths.add(path);return {path,target:image(file.target)};});
     if(base.files.some(file=>!file.target))invalid('Static-Dateilink fehlt.');
+    if(input.kind==='lp'){base.seo=validateSeo(input.seo);base.favicon=image(input.favicon);base.pages=validatePages(input.pages);checkPages(base);}
     return base;
   }
   base.mode='structured';
@@ -94,6 +96,7 @@ export function validateDocument(input) {
       if (!!step.ctaLabel !== !!(step.next || step.ctaUrl)) invalid('Button-Beschriftung und Ziel gemeinsam ausfüllen.');
       if (step.image && !step.imageAlt) invalid('Bildbeschreibung erforderlich.');
     }
+    base.seo=validateSeo(input.seo);base.favicon=image(input.favicon);
     // Cycles are almost always accidental and make the sales flow unusable.
     for (const step of base.steps) { const visited=new Set(); let current=step; while(current?.next) { if(visited.has(current.slug)) invalid('Funnel darf keinen Kreis enthalten.'); visited.add(current.slug); current=base.steps.find(s=>s.slug===current.next); } }
   } else if (input.kind === 'google') {
@@ -108,7 +111,7 @@ export function validateDocument(input) {
 }
 export const escapeHTML = value => String(value ?? '').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export function publicationCheck(doc) {
-  validateDocument(doc);
+  seoPublicationCheck(validateDocument(doc));
   if (doc.kind === 'newsletter') {
     if (doc.mode !== 'custom') throw new MarketingError(409, 'Nur Newsletter mit eigenem HTML haben eine Browseransicht.');
     // The public view cannot load cid: attachments. A stand-in image is needed for each one.

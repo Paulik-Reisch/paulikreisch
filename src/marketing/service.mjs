@@ -7,7 +7,7 @@ import {validateDocument, publicationCheck, MarketingError, surface} from './mod
  */
 export class MarketingService {
   constructor(storage,{now=()=>new Date().toISOString()}={}) {this.storage=storage;this.now=now;}
-  async list() { return (await this.storage.list()).map(({id,draft,published,revision,updated})=>({id,name:draft.name,slug:draft.slug,kind:draft.kind,campaign:draft.campaign,revision,updated,published:!!published,unpublishedChanges:!!published&&published.revision!==revision})); }
+  async list() { return (await this.storage.list()).map(({id,draft,published,revision,updated})=>({id,name:draft.name,slug:draft.slug,kind:draft.kind,campaign:draft.campaign,indexing:draft.kind==='lp'&&!!draft.seo?.index,revision,updated,published:!!published,unpublishedChanges:!!published&&published.revision!==revision})); }
   async get(id) {const record=await this.storage.get(id); if(!record) throw new MarketingError(404,'Nicht gefunden.'); return record;}
   async create(input,actor) {
     const draft=validateDocument(input),id=randomUUID(),now=this.now();
@@ -28,6 +28,15 @@ export class MarketingService {
       let record=fn(r); if(record)record={...record,updated:this.now(),audit:[...r.audit,{action,actor,at:this.now()}].slice(-100)};
       return {record,value:record??{deleted:true}};
     });
+  }
+  /** Public document plus its publication time (for lastmod and dateModified). */
+  async publicRecord(slug,kind) {const record=await this.storage.findPublished(slug,kind);if(!record?.published)throw new MarketingError(404,'Nicht gefunden.');return {document:record.published.document,at:record.published.at};}
+  /** Published records for crawler files. Short cache: the state file is encrypted and can hold 5 MB. */
+  async publishedRecords(maxAgeMs=60000) {
+    const now=Date.now();
+    if(this.publishedCache&&now-this.publishedCache.at<maxAgeMs)return this.publishedCache.value;
+    const value=(await this.storage.list()).filter(r=>r.published).map(({published})=>({published}));
+    this.publishedCache={at:now,value};return value;
   }
   async public(slug,kind) {const record=await this.storage.findPublished(slug,kind);if(!record?.published)throw new MarketingError(404,'Nicht gefunden.');return record.published.document;}
 }
