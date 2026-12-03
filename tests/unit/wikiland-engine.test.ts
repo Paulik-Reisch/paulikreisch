@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { WIKI_ARTICLES } from '../../src/lib/wikiland-data';
-import { applyHint, berlinDate, createGame, dailyArticle, getGuessHits, hasValidHints, isCommonWord, isRevealed, isWikiDate, isWon, normalizeWord, submitGuess, tokenize, upgradeLegacyGame, type WikiArticle, type WikiGame } from '../../src/lib/wikiland-engine';
+import { getArticle, starterWords, STARTER_WORDS, applyHint, berlinDate, createGame, dailyArticle, getGuessHits, hasValidHints, isCommonWord, isRevealed, isWikiDate, isWon, normalizeWord, submitGuess, tokenize, upgradeLegacyGame, type WikiArticle, type WikiGame } from '../../src/lib/wikiland-engine';
 
 const fixture: WikiArticle = { id: 'wikiland-engine-fixture', title: 'Die blaue Brücke', paragraphs: ['Die blaue Brücke ist eine Brücke über einen Fluss. Der Fluss ist 42 Kilometer lang.', 'Brücken verbinden Orte. Am Fluss wachsen Bäume. Ein Café liegt am Fluss.'], sourceUrl: 'https://de.wikipedia.org/wiki/Br%C3%BCcke', revisionId: 1, category: 'Test' };
 WIKI_ARTICLES.push(fixture);
@@ -77,8 +77,10 @@ test('hints reveal recurring non-title words, remain distinct, and stop after fi
   assert.deepEqual(initial.hints, []);
   assert.equal(submitGuess(hinted, 'Fluss').outcome, 'duplicate');
   let current = hinted;
-  for (let i = 0; i < 30 && !isWon(current); i++) current = applyHint(current);
-  assert.equal(isWon(current), true);
+  for (let i = 0; i < 30; i++) current = applyHint(current);
+  // Hints run out before the title: its words and their word family are never given away.
+  assert.equal(isWon(current), false);
+  assert.ok(current.hints.every(hint => !hint.startsWith('bruecke') && !hint.startsWith('blau')));
   assert.equal(new Set(current.hints).size, current.hints.length);
   assert.equal(applyHint(current), current);
   const givenUp = { ...game(), givenUp: true };
@@ -134,4 +136,80 @@ test('new games do not acquire legacy win status on reload', () => {
   const current = { ...game(), revisionAware: true, guesses: ['blaue', 'bruecke'] };
   const full = { ...fixture, title: 'Die blaue Brücke (Bauwerk)' };
   assert.equal(isWon(upgradeLegacyGame(current), full), false);
+});
+
+test('long articles start with a few free frequent non-title words; short ones do not', () => {
+  const long: WikiArticle = { ...fixture, id: 'starter-long', title: 'Quellfluss', paragraphs: [`${'Gletscher Wasser Gestein Tal Berg Schnee '.repeat(40)}Quellfluss`] };
+  const words = starterWords(long);
+  assert.ok(words.length > 0 && words.length <= STARTER_WORDS);
+  assert.ok(!words.includes('quellfluss'));
+  const started: WikiGame = { ...game(), puzzleId: long.id };
+  assert.equal(isRevealed(tokenize('Gletscher')[0], started, false, long), true);
+  assert.equal(submitGuess(started, 'Gletscher', long).outcome, 'duplicate');
+  assert.equal(isWon(started, long), false);
+  assert.deepEqual(starterWords(fixture), []);
+});
+
+test('starter words never contain, extend or inflect a title word', () => {
+  const body = 'Vulkan Vulkans Vulkanausbruch Ausbruch Magma Lava Asche Krater Gestein '.repeat(30);
+  const article: WikiArticle = { ...fixture, id: 'starter-vulkan', title: 'Vulkan', paragraphs: [body] };
+  const words = starterWords(article);
+  assert.ok(words.includes('magma'));
+  for (const word of words) assert.ok(!word.includes('vulkan'), word);
+  const bees: WikiArticle = { ...fixture, id: 'starter-bienen', title: 'Bienen', paragraphs: ['Biene Bienenstock Bienen Honig Nektar Blüte Königin Wabe '.repeat(30)] };
+  for (const word of starterWords(bees)) assert.ok(!word.startsWith('bien'), word);
+  assert.ok(starterWords(bees).includes('honig'));
+});
+
+test('starter words skip derived adjectives of the title (Magnetismus, magnetische)', () => {
+  const article: WikiArticle = { ...fixture, id: 'starter-magnet', title: 'Magnetismus', paragraphs: ['magnetische magnetischen Magnetfeld Eisen Pol Kraft Strom '.repeat(30)] };
+  const words = starterWords(article);
+  for (const word of words) assert.ok(!word.startsWith('magnet'), word);
+  assert.ok(words.includes('eisen'));
+});
+
+test('hints never reveal a derivative of the title', () => {
+  const article: WikiArticle = { ...fixture, id: 'hint-vulkan', title: 'Vulkan', paragraphs: ['Vulkanausbruch Vulkans Vulkanismus Vulkanausbruch Vulkanausbruch Magma Magma Lava'] };
+  let current: WikiGame = { ...game(), puzzleId: article.id };
+  for (let i = 0; i < 10; i++) current = applyHint(current, article);
+  assert.deepEqual(current.hints, ['magma', 'lava']);
+  assert.equal(isWon(current, article), false);
+});
+
+const formsArticle: WikiArticle = { ...fixture, id: 'forms-fixture', title: 'Das alte Haus', paragraphs: ['Das Auto steht vor dem Haus. Viele Autos und Häuser stehen hier. Ich kenne es, du kennst es, wir wollen es kennen. Ihm gehört nichts.'], lemmas: { autos: 'auto', haeuser: 'haus', hauses: 'haus', kenne: 'kennen', kennst: 'kennen', ihm: 'er' } };
+WIKI_ARTICLES.push(formsArticle);
+const formsGame = (): WikiGame => ({ ...game(), puzzleId: formsArticle.id });
+
+test('plural and conjugated forms count as one word, stored and shown as the standard form', () => {
+  const plural = submitGuess(formsGame(), 'Autos', formsArticle);
+  assert.equal(plural.outcome, 'hit');
+  assert.equal(plural.hits, 2);
+  assert.deepEqual(plural.game.guesses, ['auto']);
+  assert.equal(isRevealed(tokenize('Auto')[0], plural.game, false, formsArticle), true);
+  assert.equal(isRevealed(tokenize('Autos')[0], plural.game, false, formsArticle), true);
+  assert.equal(submitGuess(plural.game, 'Auto', formsArticle).outcome, 'duplicate');
+  const verb = submitGuess(formsGame(), 'kennst', formsArticle);
+  assert.equal(verb.hits, 3);
+  assert.deepEqual(verb.game.guesses, ['kennen']);
+  assert.equal(getGuessHits(formsArticle, 'kenne'), 3);
+});
+
+test('a plural guess reveals the singular and a common base form never hides a word', () => {
+  const result = submitGuess(formsGame(), 'Häuser', formsArticle);
+  assert.equal(result.hits, 3);
+  assert.deepEqual(result.game.guesses, ['haus']);
+  assert.equal(isRevealed(tokenize('Haus')[0], result.game, false, formsArticle), true);
+  const pronoun = submitGuess(formsGame(), 'ihm', formsArticle);
+  assert.equal(pronoun.outcome, 'hit');
+  assert.equal(isRevealed(tokenize('Ihm')[0], pronoun.game, false, formsArticle), true);
+});
+
+test('title forms win as the title, hints and old saves keep working with forms', () => {
+  const won = submitGuess(submitGuess(formsGame(), 'Hauses', formsArticle).game, 'alte', formsArticle);
+  assert.equal(isWon(won.game, formsArticle), true);
+  let current = formsGame();
+  for (let i = 0; i < 20; i++) current = applyHint(current, formsArticle);
+  assert.ok(current.hints.every(hint => hint !== 'haus'));
+  assert.equal(hasValidHints({ ...formsGame(), hints: ['autos', 'kenne'] }, formsArticle), true);
+  assert.deepEqual(getArticle(formsArticle.id)?.lemmas?.autos, 'auto');
 });

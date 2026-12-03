@@ -1,8 +1,18 @@
 import { tokenize, type WikiArticle, type WikiToken } from './wikiland-engine';
 
 /** Only tag names in this set can reach React; remote attributes and URLs never do. */
-const ALLOWED = new Set(['p', 'div', 'span', 'section', 'h2', 'h3', 'h4', 'h5', 'h6', 'ul', 'ol', 'li', 'dl', 'dt', 'dd', 'table', 'thead', 'tbody', 'tfoot', 'tr', 'th', 'td', 'caption', 'blockquote', 'pre', 'code', 'b', 'strong', 'i', 'em', 'small', 'sub', 'sup', 'br', 'hr', 'figure', 'figcaption']);
-const DISCARD = new Set(['script', 'style', 'link', 'meta', 'iframe', 'object', 'embed', 'svg', 'math', 'noscript', 'input', 'button', 'img', 'audio', 'video']);
+const ALLOWED = new Set(['p', 'div', 'span', 'section', 'h2', 'h3', 'h4', 'h5', 'h6', 'ul', 'ol', 'li', 'dl', 'dt', 'dd', 'table', 'thead', 'tbody', 'tfoot', 'tr', 'th', 'td', 'caption', 'blockquote', 'pre', 'code', 'b', 'strong', 'i', 'em', 'small', 'sub', 'sup', 'br', 'hr']);
+const DISCARD = new Set(['script', 'style', 'link', 'meta', 'iframe', 'object', 'embed', 'svg', 'math', 'noscript', 'input', 'button', 'audio', 'video', 'figure', 'figcaption', 'table', 'sup', 'style']);
+/** Page furniture around the running text: edit links, notes, captions, boxes, indexes. */
+const SKIP_CLASSES = ['mw-editsection', 'reference', 'reflist', 'references', 'thumb', 'thumbcaption', 'infobox', 'navbox', 'hatnote', 'dablink', 'rellink', 'toc', 'metadata', 'noprint', 'gallery', 'mw-cite-backlink', 'sistersitebox', 'mw-empty-elt', 'normdaten', 'bildbeschreibung', 'sieheauch', 'hauptartikel', 'mw-references-wrap'];
+/** From one of these headings on, only bibliography and link lists follow. */
+const END_HEADINGS = new Set(['literatur', 'weblinks', 'einzelnachweise', 'anmerkungen', 'siehe auch', 'quellen', 'fußnoten', 'fussnoten', 'belege', 'nachweise', 'referenzen', 'einzelbelege', 'quellenangaben', 'normdaten']);
+const headingText = (element: Element): string | null => {
+  const heading = /^h[1-6]$/.test(element.tagName.toLowerCase()) ? element : element.classList.contains('mw-heading') ? element.querySelector('h1,h2,h3,h4,h5,h6') : null;
+  return heading ? (heading.textContent ?? '').replace(/\[.*?\]/g, '').trim().toLowerCase() : null;
+};
+const isFurniture = (element: Element) => element.getAttribute('role') === 'navigation' || SKIP_CLASSES.some(name => element.classList.contains(name));
+
 export type ArticleNode = { type: 'text'; tokens: WikiToken[] } | { type: 'element'; tag: string; children: ArticleNode[] };
 export type FullWikiArticle = { article: WikiArticle; nodes: ArticleNode[] };
 
@@ -43,13 +53,15 @@ export function prepareWikipediaArticle(base: WikiArticle, title: string, html: 
       textParts.push(alternative);
       return [{ type: 'text', tokens: tokenize(alternative) }];
     }
-    if (DISCARD.has(tag)) return [];
+    if (DISCARD.has(tag) || isFurniture(element)) return [];
     const structural = new Set(['table', 'thead', 'tbody', 'tfoot', 'tr', 'ul', 'ol', 'dl']);
     const children = Array.from(element.childNodes).filter(child => !(structural.has(tag) && child.nodeType === 3 && !child.textContent?.trim())).flatMap(convert);
     if (!ALLOWED.has(tag)) return children;
     return [{ type: 'element', tag, children }];
   }
-  const nodes = Array.from(root.childNodes).filter(node => node.nodeType !== 3 || !!node.textContent?.trim()).flatMap(convert);
+  const top = Array.from(root.childNodes).filter(node => node.nodeType !== 3 || !!node.textContent?.trim());
+  const end = top.findIndex(node => node.nodeType === 1 && END_HEADINGS.has(headingText(node as Element) ?? ''));
+  const nodes = (end >= 0 ? top.slice(0, end) : top).flatMap(convert);
   if (!textParts.some(text => /\p{L}/u.test(text))) throw new Error('Wikipedia returned an empty article.');
   return { article: { ...base, title, paragraphs: textParts }, nodes };
 }

@@ -7,12 +7,21 @@ import { WikipediaIcon } from '@/components/ui/icons/wikipedia-icon';
 import { Logo } from '@/components/ui/logo';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
-import { applyHint, countLetters, createGame, getArticle, getGuessHits, getGuessMatchKeys, hasValidHints, isRevealed, isWon, normalizeWord, submitGuess, tokenize, upgradeLegacyGame, type WikiGame, type WikiToken } from '@/lib/wikiland-engine';
+import { applyHint, canonKey, countLetters, createGame, getArticle, getGuessHits, getGuessMatchKeys, hasValidHints, isRevealed, isWon, normalizeWord, submitGuess, tokenize, upgradeLegacyGame, type WikiGame, type WikiToken } from '@/lib/wikiland-engine';
 import { loadWikiGame, parseWikiGame, saveWikiGame } from '@/lib/wikiland-storage';
 import { fetchWikipediaRevision, prepareWikipediaArticle, type ArticleNode, type FullWikiArticle } from '@/lib/wikiland-wikipedia';
 import styles from './wikiland.module.css';
 
 const SECTION_BATCH = 30;
+
+async function fetchLemmas(id: string, signal: AbortSignal): Promise<Record<string, string> | undefined> {
+  try {
+    const response = await fetch(`/wikiland-lemmas/${id}.json`, { signal });
+    if (!response.ok) return undefined;
+    const data: unknown = await response.json();
+    return data && typeof data === 'object' && !Array.isArray(data) ? data as Record<string, string> : undefined;
+  } catch { return undefined; }
+}
 
 function today() {
   return new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Berlin', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
@@ -25,7 +34,7 @@ function clock(seconds: number) {
 function renderTokens(tokens: WikiToken[], game: WikiGame, article: FullWikiArticle['article'], highlight: Set<string>, inTitle = false) {
   return tokens.map((token, index) => {
     if (!token.word || isRevealed(token, game, inTitle, article)) {
-      const highlighted = token.word && highlight.has(token.key);
+      const highlighted = token.word && highlight.has(canonKey(article, token.key));
       return <span key={index} data-wiki-hit={highlighted || undefined} className={highlighted ? styles.highlight : undefined}>{token.text}</span>;
     }
     const length = countLetters(token.text);
@@ -44,7 +53,7 @@ function matchingSections(full: FullWikiArticle, title: WikiToken[], word: strin
   const sections: number[] = [];
   function addMatches(tokens: WikiToken[], section: number) {
     for (const token of tokens) {
-      if (token.word && keys.has(token.key)) sections.push(section);
+      if (token.word && keys.has(canonKey(full.article, token.key))) sections.push(section);
     }
   }
   function visit(node: ArticleNode, section: number) {
@@ -60,7 +69,7 @@ function matchingSections(full: FullWikiArticle, title: WikiToken[], word: strin
 const ArticleBody = memo(function ArticleBody({ full, game, highlight, limit, onMore }: { full: FullWikiArticle; game: WikiGame; highlight: string; limit: number; onMore: () => void }) {
   const article = full.article;
   const keys = highlight ? getGuessMatchKeys(article, highlight) : new Set<string>();
-  return <><h2 className={styles.articleTitle}>{renderTokens(tokenize(article.title), game, article, keys, true)}</h2><div className={styles.wikiContent}>{full.nodes.slice(0, limit).map((node, index) => renderNode(node, index, game, article, keys))}</div>{limit < full.nodes.length && <button className={styles.secondary} type="button" onClick={onMore}>Weitere Abschnitte anzeigen</button>}{(isWon(game, article) || game.givenUp) && <a href={article.sourceUrl} target="_blank" rel="noreferrer" className={styles.original}>Wikipedia-Artikel öffnen <ArrowUpRight size={16} aria-hidden="true" /></a>}</>;
+  return <><p className={styles.category}>Thema: {article.category}</p><h2 className={styles.articleTitle}>{renderTokens(tokenize(article.title), game, article, keys, true)}</h2><div className={styles.wikiContent}>{full.nodes.slice(0, limit).map((node, index) => renderNode(node, index, game, article, keys))}</div>{limit < full.nodes.length && <button className={styles.secondary} type="button" onClick={onMore}>Weitere Abschnitte anzeigen</button>}{(isWon(game, article) || game.givenUp) && <a href={article.sourceUrl} target="_blank" rel="noreferrer" className={styles.original}>Wikipedia-Artikel öffnen <ArrowUpRight size={16} aria-hidden="true" /></a>}</>;
 }, (a, b) => a.full === b.full && a.game.guesses === b.game.guesses && a.game.hints === b.game.hints && a.game.givenUp === b.game.givenUp && a.highlight === b.highlight && a.limit === b.limit);
 
 export default function WikilandPage() {
@@ -142,8 +151,10 @@ export default function WikilandPage() {
     setLoaded(null);
     setLoadError(null);
     setLimit(SECTION_BATCH);
-    fetchWikipediaRevision(base.revisionId, controller.signal).then(({ title, html }) => {
-      const full = prepareWikipediaArticle(base, title, html, document);
+    // Word forms are optional: without the table only exact words match.
+    const lemmas = fetchLemmas(base.id, controller.signal);
+    fetchWikipediaRevision(base.revisionId, controller.signal).then(async ({ title, html }) => {
+      const full = prepareWikipediaArticle({ ...base, lemmas: await lemmas }, title, html, document);
       if (!hasValidHints(game, full.article, base)) throw new Error('invalid-save');
       if (active) {
         if (!game.revisionAware) setGame(upgradeLegacyGame(game));
@@ -228,7 +239,7 @@ export default function WikilandPage() {
     const next = applyHint(game, article);
     setGame(next);
     const key = next.hints.length > game.hints.length ? next.hints[next.hints.length - 1] : '';
-    const revealed = [...titleTokens, ...paragraphs.flat()].find(token => token.key === key)?.text;
+    const revealed = [...titleTokens, ...paragraphs.flat()].find(token => token.word && canonKey(article, token.key) === key)?.text;
     setHighlight(key);
     setJump(null);
     setMessage(isWon(next, article) ? 'Titel gefunden! Der Artikel ist aufgedeckt.' : revealed ? `Hinweis: „${revealed}“ wurde im Artikel aufgedeckt.` : 'Es gibt kein weiteres verborgenes Wort.');
