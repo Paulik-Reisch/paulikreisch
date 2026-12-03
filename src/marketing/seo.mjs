@@ -28,6 +28,7 @@ export function validateSeo(input) {
     title: text(input.title, 70, 'SEO-Titel', true),
     description: text(input.description, 200, 'Meta-Beschreibung', true),
     canonical: input.canonical ? https(input.canonical) : '',
+    fallback: text(input.fallback, 3000, 'Fallback-Text', true),
     ogImage, ogImageAlt, faq,
   };
 }
@@ -47,6 +48,7 @@ export function validatePages(input) {
       title: text(page.title, 200, 'Seitentitel'),
       seoTitle: text(page.seoTitle, 70, 'SEO-Titel der Seite', true),
       seoDescription: text(page.seoDescription, 200, 'Meta-Beschreibung der Seite', true),
+      fallback: text(page.fallback, 3000, 'Fallback-Text der Seite', true),
       code: {html: text(page.code.html, 100000, 'HTML'), css: text(page.code.css, 100000, 'CSS', true), js: text(page.code.js, 100000, 'JavaScript', true)},
     };
   });
@@ -65,7 +67,7 @@ export const lpUrl = (doc, pageSlug = '') => `https://${HOSTS.lp}/${doc.slug}${p
 
 /** Resolve a page of a custom LP. Falsy or "home" is the start page. */
 export function selectPage(doc, pageSlug) {
-  if (!pageSlug || pageSlug === 'home') return {slug: '', title: doc.title, seoTitle: '', seoDescription: '', code: doc.code, main: true};
+  if (!pageSlug || pageSlug === 'home') return {slug: '', title: doc.title, seoTitle: '', seoDescription: '', fallback: doc.seo?.fallback ?? '', code: doc.code, main: true};
   const page = (doc.pages ?? []).find(p => p.slug === pageSlug);
   if (!page) throw new MarketingError(404, 'Seite nicht gefunden.');
   return {...page, main: false};
@@ -88,7 +90,7 @@ export const robotsValue = (doc, {preview = false, pageSlug = ''} = {}) => previ
 
 /** Everything for <head> of a public or preview LP page. Ads keep their legacy head. */
 export function seoHead(doc, {title, pageSlug = '', preview = false, publishedAt = null, pageSeo = null}) {
-  if (doc.kind !== 'lp') return `<title>${esc(title)} | Paulik &amp; Reisch</title>${preview ? '<meta name="robots" content="noindex,nofollow">' : ''}`;
+  if (doc.kind !== 'lp') return `<title>${esc(title)} | Paulik &amp; Reisch</title><meta name="robots" content="noindex,nofollow">`;
   const seo = doc.seo ?? {};
   const first = doc.mode !== 'custom' ? doc.steps?.[0]?.slug : '';
   const isMain = !pageSlug || pageSlug === 'home' || pageSlug === first;
@@ -145,7 +147,7 @@ export function sitemapXml(records) {
   const rows = indexedEntries(records).map(e => `<url><loc>${esc(e.url)}</loc><lastmod>${esc(String(e.lastmod).slice(0, 10))}</lastmod></url>`).join('');
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${rows}</urlset>\n`;
 }
-export const robotsTxt = host => host === HOSTS.manager ? 'User-agent: *\nDisallow: /\n' : `User-agent: *\nAllow: /\n\nSitemap: https://${HOSTS.lp}/sitemap.xml\n`;
+export const robotsTxt = host => host === HOSTS.manager || host === HOSTS.ads ? 'User-agent: *\nDisallow: /\n' : `User-agent: *\nAllow: /\n\nSitemap: https://${HOSTS.lp}/sitemap.xml\n`;
 export function llmsTxt(records) {
   const rows = indexedEntries(records).map(e => `- [${e.title.replace(/[[\]]/g, '')}](${e.url})${e.description ? ': ' + e.description.replace(/\s+/g, ' ') : ''}`);
   return `# ${SITE.name}: Landingpages\n\n> Aktuelle Landingpages der Bücher von Paulik & Reisch. Hauptseite: ${SITE.url}\n\n${rows.length ? rows.join('\n') : '- Derzeit keine zur Indexierung freigegebenen Landingpages.'}\n`;

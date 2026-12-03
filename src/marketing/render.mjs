@@ -31,6 +31,7 @@ export function renderPage(doc,{stepSlug=null,preview=false,previewId=null,publi
     const resolvePage=key=>preview?'#pr-page='+(key||'home'):lpUrl(doc,key);
     const crawlable=!preview&&doc.kind==='lp'&&pageIndexable(doc,sel.slug);
     body=customFrame({...doc,code:sel.code},{preview,resolvePage,src:crawlable?'/_frame/'+doc.slug+(sel.slug?'/'+sel.slug:''):null});
+    if(doc.kind==='lp'&&sel.fallback)body+=`<noscript><div class="lp-fallback">${paragraphs(sel.fallback)}</div></noscript>`;
   }
   else if(doc.kind==='lp') {
     const step=stepSlug?doc.steps.find(s=>s.slug===stepSlug):doc.steps[0];
@@ -95,7 +96,7 @@ export function renderFrame(doc,{pageSlug=''}={}){
 }
 /** Response headers of a public page: robots rule travels as a header as well as a meta tag. */
 export function pageHeaders(doc,{stepSlug=''}={}){
-  if(doc.kind!=='lp')return PUBLIC_HEADERS;
+  if(doc.kind!=='lp')return {...PUBLIC_HEADERS,'x-robots-tag':'noindex, nofollow'};
   const first=doc.mode!=='custom'?doc.steps?.[0]?.slug:'';
   return {...PUBLIC_HEADERS,'x-robots-tag':robotsValue(doc,{pageSlug:!stepSlug||stepSlug===first||stepSlug==='home'?'':stepSlug})};
 }

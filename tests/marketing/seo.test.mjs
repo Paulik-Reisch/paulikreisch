@@ -1,7 +1,7 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {MarketingService,MemoryStorage} from '../../src/marketing/service.mjs';
 import {createMarketingHandler} from '../../src/marketing/http.mjs';
-import {renderPage,renderFrame} from '../../src/marketing/render.mjs';
+import {renderPage,renderFrame,NEWSLETTER_WEB_HEADERS} from '../../src/marketing/render.mjs';
 import {validateDocument} from '../../src/marketing/model.mjs';
 import {seoAudit,sitemapXml,llmsTxt,robotsTxt} from '../../src/marketing/seo.mjs';
 
@@ -118,9 +118,9 @@ test('GET seo-check is private to the studio session and uses the saved draft',a
   assert.equal((await get(handler,'/api/marketing/documents/'+r.id+'/seo-check','m.paulikreisch.de',false)).status,401);
   const res=await get(handler,'/api/marketing/documents/'+r.id+'/seo-check','m.paulikreisch.de',true);assert.equal(res.status,200);assert.ok((await res.json()).checks.length>5);
 });
-test('ads are unaffected: legacy head, no robots meta on live ads',async()=>{
+test('ads are noindex by default: header, meta and robots.txt',async()=>{
   const {service,handler}=fixture();await publish(service,{kind:'google',slug:'ad',name:'Ad',target:'https://paulikreisch.de/',headlines:['A','B','C'],descriptions:['Beschreibung eins','Beschreibung zwei']});
-  const res=await get(handler,'/ad','ads.paulikreisch.de');assert.equal(res.status,200);assert.equal(res.headers.get('x-robots-tag'),null);assert.doesNotMatch(await res.text(),/name="robots"/);
+  const res=await get(handler,'/ad','ads.paulikreisch.de');assert.equal(res.status,200);assert.equal(res.headers.get('x-robots-tag'),'noindex, nofollow');assert.match(await res.text(),/name="robots" content="noindex,nofollow"/);assert.match(await (await get(handler,'/robots.txt','ads.paulikreisch.de')).text(),/Disallow: \//);
 });
 
 test('breadcrumb uses the public SEO title, never the internal studio name',async()=>{
@@ -141,4 +141,15 @@ test('public pages allow the site icon fallback in img-src; total size limit onl
   assert.match((await get(handler,'/fixture')).headers.get('content-security-policy'),/img-src[^;]*https:\/\/paulikreisch\.de/);
   const big='x'.repeat(100000);
   assert.doesNotThrow(()=>validateDocument({...custom,pages:[],code:{html:big,css:big,js:big}}));
+});
+
+test('custom LP fallback text is rendered in noscript per page and escaped',async()=>{
+  const {service,handler}=fixture();
+  await publish(service,{...custom,seo:{...seo,fallback:'Startseite <b>Text</b>'},pages:[{...custom.pages[0],fallback:'Unterseite Text'}]});
+  const home=await (await get(handler,'/multi')).text();
+  assert.match(home,/<noscript><div class="lp-fallback"><p>Startseite &lt;b&gt;Text&lt;\/b&gt;<\/p><\/div><\/noscript>/);
+  assert.match(await (await get(handler,'/multi/ueber')).text(),/lp-fallback"><p>Unterseite Text/);
+});
+test('newsletter web pages stay noindex',()=>{
+  assert.match(NEWSLETTER_WEB_HEADERS['x-robots-tag'],/noindex/);
 });

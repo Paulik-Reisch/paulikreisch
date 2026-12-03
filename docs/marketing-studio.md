@@ -132,6 +132,9 @@ is switched on for that LP.** Nothing was linked before, so no indexed page is l
 - **Multi-page custom LPs** (`pages`, up to 11 extra pages, 250000 characters of code in total). Start page at `/<slug>`, others at `/<slug>/<page>`. Each page has its own HTML/CSS/JS, title, SEO title and description. Link with `{{page:name}}` (start page: `{{page:home}}`). Live pages resolve it to the real URL, previews navigate inside the preview through a `postMessage` to the parent (the sandboxed frame cannot navigate the studio). Unknown page tokens, duplicate or reserved page URLs are rejected on save. Files and favicon are shared by all pages. Use plain `<a href="{{page:name}}">` links. Page changes from JavaScript (`location.href = '{{page:name}}'`) do not work, because the sandboxed frame cannot navigate the page. Relative links inside indexed custom LPs resolve against `/_frame/...`, so use `{{page:x}}` or absolute URLs. `seo.canonical`, when set, is used for the canonical tag, `og:url` and JSON-LD, and the start page is left out of the sitemap.
 - **Audit.** `GET /api/marketing/documents/<id>/seo-check` (studio session, manager and lp hosts) scores the saved draft: title and description length, social image, favicon, FAQ, one `h1` and alt text and text volume per page, duplicate titles, pages nobody links to. Errors (missing title or description with indexing on) block publishing.
 
+- **Fallback text** (`seo.fallback` for the start page, `fallback` per extra page, up to 3000 characters, custom LPs only). Rendered in a `<noscript>` block in the page HTML, so crawlers that do not render iframes (Bing, most AI crawlers) still get real text. Write it so it matches what the page says.
+- **Ads and newsletter web pages are always `noindex, nofollow`** (header and meta). `ads.paulikreisch.de/robots.txt` disallows everything.
+
 Tests: `tests/marketing/seo.test.mjs`.
 
 ## Verification
