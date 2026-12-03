@@ -117,6 +117,23 @@ a sending system must add sender identity, consent/suppression handling and
 personal unsubscribe URLs. Newsletter publication and delivery remain disabled.
 Real Gmail/Outlook rendering remains a required pre-send acceptance check.
 
+## SEO, AEO, favicon and multi-page landing pages
+
+Per landing page (kind `lp`, structured or custom code). Defaults keep every existing LP unchanged
+except for one rule: **a published LP now sends `noindex,nofollow` (header and meta) until indexing
+is switched on for that LP.** Nothing was linked before, so no indexed page is lost.
+
+- **Indexing switch** (`seo.index`, studio checkbox). On: `index,follow` plus `max-image-preview:large,max-snippet:-1`, a canonical URL (own address, or `seo.canonical`), Open Graph and Twitter card tags, and JSON-LD (`WebPage`, `FAQPage` on the start page, `BreadcrumbList` on subpages). Publishing with indexing on requires an SEO title and a meta description. Previews are always `noindex,noarchive`.
+- **AEO.** `seo.faq` (up to 10 question/answer pairs) renders as a visible "Haeufige Fragen" block under the page and as `FAQPage` data, so the markup never describes hidden content. Google no longer shows FAQ rich results (documented change, 2026), so the value is for readers and answer engines. `https://lp.paulikreisch.de/llms.txt` lists every indexed LP with its description.
+- **Crawler files on lp.\***: `/robots.txt` (allow all, sitemap link), `/sitemap.xml` (published LPs with indexing on, all pages of multi-page custom LPs, first step only for funnels), `/llms.txt`. The manager host serves `Disallow: /`. Sitemap and llms.txt read the published records through a 60 second cache.
+- **Favicon** (`favicon`): a file from static.paulikreisch.de (same validator as images), emitted as `icon` and `apple-touch-icon`. Without one, `/favicon.ico` redirects to the paulikreisch.de icon. Recommended: square PNG, at least 48 x 48 px.
+- **Funnel steps** of structured LPs: only the first step is indexable. Later steps send `noindex,follow`.
+- **Custom code and crawlers.** Custom pages run in an opaque sandboxed iframe. An inline `srcdoc` frame is not reliably attributed to its parent page. Google documents that it tries to associate iframe content with the embedding page and recommends `noindex` plus `indexifembedded` on the framed document (Search Central office hours, December 2023; robots meta tag docs). So when indexing is on, the page embeds `/_frame/<slug>[/<page>]`, served with `X-Robots-Tag: noindex, indexifembedded`, the same strict CSP as before and a CSP `sandbox` directive (opaque origin even when opened directly), `frame-ancestors https://lp.paulikreisch.de`. The route returns 404 for LPs with indexing off. LPs with indexing off keep the inline `srcdoc` frame exactly as before. Attribution by Google is not guaranteed, so the audit also asks for real text in the HTML.
+- **Multi-page custom LPs** (`pages`, up to 11 extra pages, 250000 characters of code in total). Start page at `/<slug>`, others at `/<slug>/<page>`. Each page has its own HTML/CSS/JS, title, SEO title and description. Link with `{{page:name}}` (start page: `{{page:home}}`). Live pages resolve it to the real URL, previews navigate inside the preview through a `postMessage` to the parent (the sandboxed frame cannot navigate the studio). Unknown page tokens, duplicate or reserved page URLs are rejected on save. Files and favicon are shared by all pages.
+- **Audit.** `GET /api/marketing/documents/<id>/seo-check` (studio session, manager and lp hosts) scores the saved draft: title and description length, social image, favicon, FAQ, one `h1` and alt text and text volume per page, duplicate titles, pages nobody links to. Errors (missing title or description with indexing on) block publishing.
+
+Tests: `tests/marketing/seo.test.mjs`.
+
 ## Verification
 
 `npm run check` includes the existing app suite, host-routing tests and 29
