@@ -122,3 +122,23 @@ test('ads are unaffected: legacy head, no robots meta on live ads',async()=>{
   const {service,handler}=fixture();await publish(service,{kind:'google',slug:'ad',name:'Ad',target:'https://paulikreisch.de/',headlines:['A','B','C'],descriptions:['Beschreibung eins','Beschreibung zwei']});
   const res=await get(handler,'/ad','ads.paulikreisch.de');assert.equal(res.status,200);assert.equal(res.headers.get('x-robots-tag'),null);assert.doesNotMatch(await res.text(),/name="robots"/);
 });
+
+test('breadcrumb uses the public SEO title, never the internal studio name',async()=>{
+  const {service,handler}=fixture();await publish(service,{...custom,name:'INTERN-ARBEITSTITEL',seo});
+  const html=await (await get(handler,'/multi/ueber')).text();
+  assert.doesNotMatch(html,/INTERN-ARBEITSTITEL/);
+  assert.match(html,/BreadcrumbList/);
+});
+test('custom canonical is used consistently and the start page leaves the sitemap',async()=>{
+  const {service,handler}=fixture();await publish(service,{...structured,seo:{...seo,canonical:'https://example.com/original'}});
+  const html=await (await get(handler,'/fixture')).text();
+  assert.match(html,/rel="canonical" href="https:\/\/example\.com\/original"/);
+  assert.match(html,/property="og:url" content="https:\/\/example\.com\/original"/);
+  assert.doesNotMatch(await (await get(handler,'/sitemap.xml')).text(),/\/fixture</);
+});
+test('public pages allow the site icon fallback in img-src; total size limit only applies with pages',async()=>{
+  const {service,handler}=fixture();await publish(service,structured);
+  assert.match((await get(handler,'/fixture')).headers.get('content-security-policy'),/img-src[^;]*https:\/\/paulikreisch\.de/);
+  const big='x'.repeat(100000);
+  assert.doesNotThrow(()=>validateDocument({...custom,pages:[],code:{html:big,css:big,js:big}}));
+});

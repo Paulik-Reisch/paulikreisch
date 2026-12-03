@@ -56,7 +56,7 @@ export function validatePages(input) {
 export function checkPages(doc) {
   const pages = doc.pages ?? [];
   const all = [doc.code, ...pages.map(p => p.code)];
-  if (all.reduce((sum, c) => sum + c.html.length + c.css.length + c.js.length, 0) > MAX_CODE_CHARS) invalid('Alle Seiten zusammen: maximal 250000 Zeichen Code.');
+  if (pages.length && all.reduce((sum, c) => sum + c.html.length + c.css.length + c.js.length, 0) > MAX_CODE_CHARS) invalid('Alle Seiten zusammen: maximal 250000 Zeichen Code.');
   const known = new Set(['home', ...pages.map(p => p.slug)]);
   for (const code of all) for (const source of [code.html, code.js]) for (const m of source.matchAll(PAGE_TOKEN)) if (!known.has(m[1])) invalid(`Seitenlink {{page:${m[1]}}} zeigt auf keine vorhandene Seite.`);
 }
@@ -92,14 +92,14 @@ export function seoHead(doc, {title, pageSlug = '', preview = false, publishedAt
   const seo = doc.seo ?? {};
   const first = doc.mode !== 'custom' ? doc.steps?.[0]?.slug : '';
   const isMain = !pageSlug || pageSlug === 'home' || pageSlug === first;
-  const own = lpUrl(doc, isMain ? '' : pageSlug);
+  const own = isMain && seo.canonical ? seo.canonical : lpUrl(doc, isMain ? '' : pageSlug);
   const metaTitle = (isMain ? seo.title : pageSeo?.seoTitle) || pageSeo?.seoTitle || title;
   const description = (isMain ? seo.description : pageSeo?.seoDescription) || pageSeo?.seoDescription || seo.description || '';
   const robots = robotsValue(doc, {preview, pageSlug: isMain ? '' : pageSlug});
   const indexable = !preview && robots.startsWith('index');
   const parts = [`<title>${esc(metaTitle)}${metaTitle.includes('Paulik') ? '' : ' | Paulik &amp; Reisch'}</title>`, `<meta name="robots" content="${robots}">`];
   if (description) parts.push(`<meta name="description" content="${esc(description)}">`);
-  if (indexable) parts.push(`<link rel="canonical" href="${esc(isMain && seo.canonical ? seo.canonical : own)}">`);
+  if (indexable) parts.push(`<link rel="canonical" href="${esc(own)}">`);
   parts.push(doc.favicon ? `<link rel="icon" href="${esc(doc.favicon)}"><link rel="apple-touch-icon" href="${esc(doc.favicon)}">` : '<link rel="icon" href="/favicon.ico">');
   if (indexable) {
     const og = [['og:type', 'website'], ['og:site_name', SITE.name], ['og:locale', 'de_DE'], ['og:title', metaTitle], ['og:url', own]];
@@ -114,7 +114,7 @@ export function seoHead(doc, {title, pageSlug = '', preview = false, publishedAt
     if (publishedAt) page.dateModified = publishedAt;
     const graph = [page];
     if (isMain && seo.faq?.length) graph.push({'@type': 'FAQPage', '@id': own + '#faq', url: own, mainEntity: seo.faq.map(item => ({'@type': 'Question', name: item.q, acceptedAnswer: {'@type': 'Answer', text: item.a}}))});
-    if (!isMain) graph.push({'@type': 'BreadcrumbList', itemListElement: [{'@type': 'ListItem', position: 1, name: doc.name, item: lpUrl(doc)}, {'@type': 'ListItem', position: 2, name: metaTitle, item: own}]});
+    if (!isMain) graph.push({'@type': 'BreadcrumbList', itemListElement: [{'@type': 'ListItem', position: 1, name: seo.title || doc.title || SITE.name, item: lpUrl(doc)}, {'@type': 'ListItem', position: 2, name: metaTitle, item: own}]});
     parts.push(`<script type="application/ld+json">${jsonLd({'@context': 'https://schema.org', '@graph': graph})}</script>`);
   }
   return parts.join('');
@@ -137,7 +137,7 @@ export function indexedEntries(records) {
     const pages = doc.mode === 'custom'
       ? [{slug: '', title: doc.seo.title || doc.title, description: doc.seo.description}, ...(doc.pages ?? []).map(p => ({slug: p.slug, title: p.seoTitle || p.title, description: p.seoDescription}))]
       : [{slug: '', title: doc.seo.title || doc.steps[0].title, description: doc.seo.description}];
-    for (const page of pages) out.push({url: lpUrl(doc, page.slug), title: page.title, description: page.description || '', lastmod: record.published.at, doc});
+    for (const page of pages) if (page.slug || !doc.seo.canonical) out.push({url: lpUrl(doc, page.slug), title: page.title, description: page.description || '', lastmod: record.published.at, doc});
   }
   return out.sort((a, b) => a.url.localeCompare(b.url));
 }
