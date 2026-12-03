@@ -35,3 +35,7 @@ npm run seed:worthaft-lists
 The seed command refuses to overwrite either document if it already exists. To update the lists later, edit the corresponding `words` array in the Firebase console. The word of the day is the entry at (days since 2024-01-01) modulo the list length, so adding, removing or reordering entries changes the future sequence. The sequence uses the Europe/Berlin date for all players.
 
 Firestore client reads remain public. Client writes across the entire database are restricted to the two verified admin accounts configured in `firestore.rules`. Firebase Console access is governed separately by Google Cloud IAM, and Firebase Storage has its own rules.
+
+## Editing lists in the admin panel
+
+On `/admin/worthaft` (Wörter and Gesperrte Wörter) the draft can be changed without editing the text field by hand: "Hinzufügen" appends pasted words (comma, space or line separated, five German letters each) at the end, "Entfernen" removes them. "Mischen" (Wörter only) shuffles the whole draft; by default the current word of the day is pinned to the position the date selects in the new order, so today's solution does not change while every later day does. Nothing is saved until "Änderungen prüfen" and "Listen jetzt speichern" are used, including the schedule confirmation. The logic lives in `src/lib/worthaft-list-tools.ts`.

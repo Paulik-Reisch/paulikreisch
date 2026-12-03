@@ -57,8 +57,9 @@ export function getWorthaftMillisecondsUntilNextDay(now = new Date()): number {
   return nextMidnightUtc - berlinOffset - now.getTime();
 }
 
-export function getWorthaftWordOfTheDay(words: readonly string[], date: string): string {
-  if (words.length === 0) {
+/** Index of the daily word in a list of the given length; the list order sets the schedule. */
+export function getWorthaftWordIndex(listLength: number, date: string): number {
+  if (listLength <= 0) {
     throw new Error('The Worthaft word list must not be empty.');
   }
 
@@ -72,7 +73,10 @@ export function getWorthaftWordOfTheDay(words: readonly string[], date: string):
     (Date.UTC(Number(year), Number(month) - 1, Number(day)) - Date.UTC(2024, 0, 1)) /
       DAY_IN_MILLISECONDS,
   );
-  const wordIndex = ((daysSinceStart % words.length) + words.length) % words.length;
 
-  return uppercaseWorthaftWord(words[wordIndex]);
+  return ((daysSinceStart % listLength) + listLength) % listLength;
+}
+
+export function getWorthaftWordOfTheDay(words: readonly string[], date: string): string {
+  return uppercaseWorthaftWord(words[getWorthaftWordIndex(words.length, date)]);
 }
