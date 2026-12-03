@@ -4,6 +4,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { previewWorthaftListEdit } from '@/lib/worthaft-editor-model';
+import { getWorthaftWordIndex } from '@/lib/worthaft-daily-word';
+import { addWords, removeWords, shuffleWords, type ListToolResult } from '@/lib/worthaft-list-tools';
 import type { EditorResult, ModerationKind, ModerationPage, SaveListsRequest, WorthaftListSnapshot } from '@/lib/worthaft-editor-service';
 
 type Props = {
@@ -20,9 +22,49 @@ const parseText = (text: string) => text.split(/\r?\n/).map(word => word.trim())
 const panel = 'rounded-xl border bg-card p-4 sm:p-6';
 const norm = (value: string) => value.trim().normalize('NFC').toLocaleLowerCase('de');
 
+type ShuffleOptions = { pin?: { word: string; date: string } };
+
+const describe = (verb: string, result: ListToolResult) => {
+  const parts = [`${result.applied.length} ${verb}`];
+  if (result.skipped.length) parts.push(`${result.skipped.length} übersprungen`);
+  if (result.invalid.length) parts.push(`ungültig: ${result.invalid.join(', ')}`);
+  return `${parts.join(', ')}. Noch nicht gespeichert.`;
+};
+
+// Wörter hinzufügen, entfernen und mischen. Wirkt nur auf den Entwurf; gespeichert wird über "Änderungen prüfen".
+function ListTools({ value, onChange, disabled, shuffle }: { value: string; onChange: (value: string) => void; disabled: boolean; shuffle?: ShuffleOptions }) {
+  const [input, setInput] = useState('');
+  const [note, setNote] = useState('');
+  const [keepToday, setKeepToday] = useState(true);
+  const list = () => parseText(value);
+  const apply = (verb: string, run: typeof addWords) => {
+    const result = run(list(), input);
+    if (result.applied.length) { onChange(result.words.join('\n')); setInput(''); }
+    setNote(result.applied.length || result.invalid.length || result.skipped.length ? describe(verb, result) : 'Bitte Wörter eingeben.');
+  };
+  const mix = () => {
+    onChange(shuffleWords(list(), { pin: keepToday ? shuffle?.pin : undefined }).join('\n'));
+    setNote(keepToday && shuffle?.pin ? 'Gemischt, das heutige Wort bleibt. Noch nicht gespeichert.' : 'Gemischt. Noch nicht gespeichert.');
+  };
+  return <div className="mb-4 space-y-2">
+    <div className="flex flex-wrap gap-2">
+      <input type="text" value={input} onChange={e => { setInput(e.target.value); setNote(''); }} disabled={disabled} autoComplete="off" autoCapitalize="none" spellCheck={false}
+        placeholder="Wörter, mit Komma getrennt" aria-label="Wörter hinzufügen oder entfernen"
+        className="h-10 min-w-0 flex-1 basis-56 rounded-lg border bg-background px-3 font-mono text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-input" />
+      <Button type="button" variant="outline" className="text-foreground" disabled={disabled || !input.trim()} onClick={() => apply('hinzugefügt', addWords)}>Hinzufügen</Button>
+      <Button type="button" variant="outline" className="text-foreground" disabled={disabled || !input.trim()} onClick={() => apply('entfernt', removeWords)}>Entfernen</Button>
+      {shuffle && <Button type="button" variant="outline" className="text-foreground" disabled={disabled} onClick={mix}>Mischen</Button>}
+    </div>
+    {shuffle?.pin && <label className="flex cursor-pointer items-center gap-2 text-sm text-muted-foreground">
+      <input type="checkbox" checked={keepToday} onChange={e => setKeepToday(e.target.checked)} className="h-4 w-4 accent-current" />Heutiges Wort beim Mischen behalten
+    </label>}
+    {note && <p role="status" className="text-xs text-muted-foreground">{note}</p>}
+  </div>;
+}
+
 // Liste mit Suche: springt zu einem Wort, setzt den Cursor dorthin, unterstreicht das Wort dezent
 // (bis ins Feld geklickt wird) und scrollt es an die Unterkante, damit die Folgezeile nicht sichtbar ist.
-function WordList({ id, label, searchLabel, value, onChange, disabled }: { id: string; label: string; searchLabel: string; value: string; onChange: (value: string) => void; disabled: boolean }) {
+function WordList({ id, label, searchLabel, value, onChange, disabled, shuffle, tools = true }: { id: string; label: string; searchLabel: string; value: string; onChange: (value: string) => void; disabled: boolean; shuffle?: ShuffleOptions; tools?: boolean }) {
   const [query, setQuery] = useState('');
   const [note, setNote] = useState('');
   const [mark, setMark] = useState<{ line: number; length: number } | null>(null);
@@ -62,6 +104,7 @@ function WordList({ id, label, searchLabel, value, onChange, disabled }: { id: s
     setNote(hits.length > 1 ? `Treffer ${hits.indexOf(line) + 1} von ${hits.length}. Erneut suchen für den nächsten.` : `Zeile ${line + 1} von ${lines.length}.`);
   };
   return <div>
+    {tools && <ListTools value={value} onChange={onChange} disabled={disabled} shuffle={shuffle} />}
     <div className="mb-4">
       <form className="flex gap-2" onSubmit={e => { e.preventDefault(); search(); }}>
         <input type="search" value={query} onChange={e => { setQuery(e.target.value); setNote(''); }} autoComplete="off" autoCapitalize="none" spellCheck={false} placeholder="Wort suchen" aria-label={searchLabel} className="h-10 min-w-0 flex-1 rounded-lg border bg-background px-3 font-mono text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-input" />
@@ -101,6 +144,8 @@ export function WorthaftEditor({ initial, date, saveLists, reloadLists, loadMode
     try { return { data: previewWorthaftListEdit(snapshot, candidate, date), error: '' }; }
     catch { return { data: null, error: 'Beide Listen brauchen mindestens ein Wort. Jedes Wort muss genau fünf deutsche Buchstaben haben.' }; }
   }, [snapshot, candidate, date]);
+  // Heutiges Wort der gespeicherten Liste: bleibt beim Mischen an der Stelle, die das Datum auswählt.
+  const pinWord = snapshot.words.length ? snapshot.words[getWorthaftWordIndex(snapshot.words.length, date)] : undefined;
   const dirty = words !== snapshot.words.join('\n') || blocked !== snapshot.antiWords.join('\n');
   useEffect(() => {
     if (!dirty) return;
@@ -160,7 +205,7 @@ export function WorthaftEditor({ initial, date, saveLists, reloadLists, loadMode
       </TabsList>
       <TabsContent value="words" className="mt-5">
         <section className={panel}><div className="mb-4 flex flex-wrap items-center justify-between gap-3"><h2 className="text-lg font-semibold">Wörterliste</h2></div>
-          <WordList id="worthaft-words" label="Wörterliste, ein Wort pro Zeile" searchLabel="In der Liste suchen" value={words} onChange={v => change(setWords, v)} disabled={busy} />
+          <WordList id="worthaft-words" label="Wörterliste, ein Wort pro Zeile" searchLabel="In der Liste suchen" value={words} onChange={v => change(setWords, v)} disabled={busy} shuffle={{ pin: pinWord ? { word: pinWord, date } : undefined }} />
         </section>
       </TabsContent>
       <TabsContent value="blocked" className="mt-5">
