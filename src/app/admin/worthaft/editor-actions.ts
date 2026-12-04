@@ -5,7 +5,8 @@ import { getSession } from '@/lib/session';
 import { assertAdminMutationOrigin } from '@/lib/admin-request';
 import { WORTHAFT_WORD_LISTS_CACHE_TAG } from '@/lib/worthaft-cache-policy';
 import { saveWorthaftLists, dismissWorthaftEntry, type SaveListsRequest, type ModerationKind } from '@/lib/worthaft-editor-service';
-import { commitWorthaftLists, deleteWorthaftModerationEntry, loadWorthaftEditorLists, loadWorthaftModeration } from '@/lib/worthaft-editor-repository';
+import { resolveWorthaftSuggestion } from '@/lib/worthaft-suggestion-resolution';
+import { commitWorthaftLists, deleteWorthaftModerationEntry, resolveWorthaftSuggestionEntry, loadWorthaftEditorLists, loadWorthaftModeration } from '@/lib/worthaft-editor-repository';
 
 const dependencies = {
   authorize: async () => {
@@ -30,4 +31,11 @@ export async function reloadListsAction() {
 export async function loadModerationAction(kind: ModerationKind, cursor: string | null) {
   await assertAdminMutationOrigin();
   return loadWorthaftModeration(kind, cursor);
+}
+export async function resolveSuggestionAction(kind: unknown, id: unknown, revision: unknown, decision: unknown, acknowledgeSchedule: unknown) {
+  return resolveWorthaftSuggestion(kind, id, revision, decision, acknowledgeSchedule, {
+    authorize: dependencies.authorize,
+    resolve: resolveWorthaftSuggestionEntry,
+    expireLists: dependencies.expireLists,
+  });
 }

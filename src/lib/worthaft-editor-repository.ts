@@ -6,6 +6,7 @@ import { getSession } from './session';
 import { getWorthaftDateString } from './worthaft-daily-word';
 import { WORTHAFT_WORDS_COLLECTION, WORTHAFT_ANTI_WORDS_COLLECTION, WORTHAFT_WORD_LIST_DOCUMENT, parseWorthaftWordList } from './worthaft-word-list-shared';
 import { planWorthaftListWrite } from './worthaft-editor-write-plan';
+import { planSuggestionResolution, type SuggestionDecision } from './worthaft-suggestion-resolution';
 import { assertDocumentId, assertModerationKind, assertRevision, WorthaftEditorError, type ModerationKind, type ModerationPage, type WorthaftListSnapshot, type SaveListsRequest } from './worthaft-editor-service';
 
 const PAGE_SIZE = 25;
@@ -56,7 +57,7 @@ export async function loadWorthaftModeration(kind: ModerationKind, cursor: strin
     const detail = kind === 'feedback'
       ? `${data.vote === 'down' ? 'Negatives Feedback' : data.vote === 'up' ? 'Historisches positives Feedback' : 'Feedback'}${reasons ? `: ${reasons}` : ''}`
       : data.shouldExist === true ? 'Sollte als Wort gelten' : data.shouldExist === false ? 'Sollte nicht als Wort gelten' : 'Vorschlag ohne eindeutige Angabe';
-    return { id: document.id, word, date, detail, reviewed: data.adminReview?.status === 'reviewed', revision: revision(document) };
+    return { id: document.id, word, date, detail, shouldExist: kind === 'suggestions' && typeof data.shouldExist === 'boolean' ? data.shouldExist : null, reviewed: data.adminReview?.status === 'reviewed', revision: revision(document) };
   });
   return { entries, nextCursor: result.size > PAGE_SIZE ? selected[selected.length - 1].id : null };
 }
@@ -83,6 +84,37 @@ export async function commitWorthaftLists(request: SaveListsRequest, actor: stri
     });
   });
   return loadWorthaftEditorLists();
+}
+
+/**
+ * Accept or block one suggestion in a single transaction: the list change and the deletion of the
+ * suggestion commit together or not at all. Reads happen before writes, as Firestore requires.
+ */
+export async function resolveWorthaftSuggestionEntry(id: string, expected: string, decision: SuggestionDecision, acknowledgeSchedule: boolean, actor: string): Promise<{ word: string; overlap: boolean; unchanged: boolean }> {
+  await requireSession();
+  assertDocumentId(id); assertRevision(expected);
+  const db = getAdminDb();
+  const entryRef = db.collection('worthaft-word-suggestions').doc(id);
+  const wordsRef = db.collection(WORTHAFT_WORDS_COLLECTION).doc(WORTHAFT_WORD_LIST_DOCUMENT);
+  const blockedRef = db.collection(WORTHAFT_ANTI_WORDS_COLLECTION).doc(WORTHAFT_WORD_LIST_DOCUMENT);
+  return db.runTransaction(async (transaction: Transaction) => {
+    const date = getWorthaftDateString();
+    const [entry, words, blocked, daily] = await transaction.getAll(entryRef, wordsRef, blockedRef, db.collection('worthaft_daily_words_v1').doc(date));
+    if (revision(entry) !== expected) throw new WorthaftEditorError('Der Vorschlag wurde inzwischen geändert. Bitte neu laden.');
+    const current = listSnapshot(words, blocked);
+    const plan = planSuggestionResolution(current, { word: entry.data()?.word, shouldExist: entry.data()?.shouldExist }, decision);
+    if (plan.words || plan.antiWords) {
+      if (!persistentDailyEnabled()) throw new WorthaftEditorError('Listenänderungen sind noch nicht aktiviert. Die dauerhafte Tageswort-Absicherung muss zuerst freigegeben werden.');
+      if (!daily.exists) throw new WorthaftEditorError('Der heutige Spielstand muss vor Listenänderungen dauerhaft initialisiert sein. Bitte die Spielseite prüfen.');
+      assertDailyWordRecord(daily.data(), date);
+    }
+    if (plan.scheduleMayChange && !acknowledgeSchedule) throw new WorthaftEditorError('Bitte die mögliche Änderung der Tageswortfolge bestätigen.');
+    if (plan.words) transaction.update(wordsRef, { words: plan.words });
+    if (plan.antiWords) transaction.update(blockedRef, { words: plan.antiWords });
+    if (plan.words || plan.antiWords) transaction.create(db.collection('logs').doc(), { user: actor, ...plan.audit, timestamp: FieldValue.serverTimestamp() });
+    transaction.delete(entryRef);
+    return { word: plan.word, overlap: decision === 'block' && current.words.includes(plan.word), unchanged: !plan.words && !plan.antiWords };
+  });
 }
 
 export async function deleteWorthaftModerationEntry(kind: ModerationKind, id: string, expected: string, _actor: string): Promise<void> {

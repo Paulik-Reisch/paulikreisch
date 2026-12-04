@@ -6,7 +6,8 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { previewWorthaftListEdit } from '@/lib/worthaft-editor-model';
 import { getWorthaftWordIndex } from '@/lib/worthaft-daily-word';
 import { addWords, removeWords, shuffleWords, type ListToolResult } from '@/lib/worthaft-list-tools';
-import type { EditorResult, ModerationKind, ModerationPage, SaveListsRequest, WorthaftListSnapshot } from '@/lib/worthaft-editor-service';
+import type { SuggestionDecision } from '@/lib/worthaft-suggestion-resolution';
+import type { EditorResult, ModerationEntry, ModerationKind, ModerationPage, SaveListsRequest, WorthaftListSnapshot } from '@/lib/worthaft-editor-service';
 
 type Props = {
   initial: WorthaftListSnapshot;
@@ -16,6 +17,7 @@ type Props = {
   reloadLists: () => Promise<WorthaftListSnapshot>;
   loadModeration: (kind: ModerationKind, cursor: string | null) => Promise<ModerationPage>;
   dismissEntry: (kind: ModerationKind, id: string, revision: string) => Promise<EditorResult>;
+  resolveSuggestion: (kind: ModerationKind, id: string, revision: string, decision: SuggestionDecision, acknowledgeSchedule: boolean) => Promise<EditorResult>;
   fixture?: boolean;
 };
 const parseText = (text: string) => text.split(/\r?\n/).map(word => word.trim()).filter(Boolean);
@@ -128,7 +130,7 @@ function WordList({ id, label, searchLabel, value, onChange, disabled, shuffle, 
   </div>;
 }
 
-export function WorthaftEditor({ initial, date, saveLists, reloadLists, loadModeration, dismissEntry, fixture = false,readOnly=false }: Props) {
+export function WorthaftEditor({ initial, date, saveLists, reloadLists, loadModeration, dismissEntry, resolveSuggestion, fixture = false,readOnly=false }: Props) {
   const [snapshot, setSnapshot] = useState(initial);
   const [words, setWords] = useState(initial.words.join('\n'));
   const [blocked, setBlocked] = useState(initial.antiWords.join('\n'));
@@ -189,6 +191,11 @@ export function WorthaftEditor({ initial, date, saveLists, reloadLists, loadMode
     setTab('blocked');
   };
 
+  // Eine Entscheidung hat die Listen auf dem Server geändert: Entwurf nur ersetzen, wenn er nicht ungespeichert ist.
+  const listsChanged = async () => {
+    if (dirty) { setFailed(false); setMessage('Die Listen wurden geändert. Dein Entwurf ist veraltet: bitte verwerfen und den aktuellen Stand laden.'); return; }
+    try { reset(await reloadLists()); } catch { setFailed(true); setMessage('Die Listen wurden geändert, konnten aber nicht neu geladen werden. Bitte „Aktuellen Stand laden“ drücken.'); }
+  };
   return <div className="mx-auto max-w-5xl space-y-6">
     <header className="flex flex-wrap items-start justify-between gap-4">
       <div><p className="mb-1 text-xs font-semibold uppercase tracking-widest text-primary">Spielverwaltung</p>
@@ -214,7 +221,7 @@ export function WorthaftEditor({ initial, date, saveLists, reloadLists, loadMode
         </section>
       </TabsContent>
       <TabsContent value="feedback" className="mt-5"><ModerationPanel kind="feedback" load={loadModeration} review={dismissEntry} draftBlock={draftBlock} /></TabsContent>
-      <TabsContent value="suggestions" className="mt-5"><ModerationPanel kind="suggestions" load={loadModeration} review={dismissEntry} draftBlock={draftBlock} /></TabsContent>
+      <TabsContent value="suggestions" className="mt-5"><ModerationPanel kind="suggestions" load={loadModeration} review={dismissEntry} draftBlock={draftBlock} resolve={resolveSuggestion} onListsChanged={listsChanged} readOnly={readOnly} /></TabsContent>
     </Tabs>
     {(tab === 'words' || tab === 'blocked') && <section className={panel} aria-label="Listenänderungen">
       <div className="flex flex-wrap items-center justify-between gap-3"><p className="text-sm text-muted-foreground">{dirty ? 'Ungespeicherter Entwurf' : 'Keine ungespeicherten Änderungen'}</p>
@@ -248,7 +255,7 @@ function ChangeCard({ title, changes }: { title: string; changes: ReturnType<typ
   </div>;
 }
 
-function ModerationPanel({ kind, load, review, draftBlock }: { kind: ModerationKind; load: Props['loadModeration']; review: Props['dismissEntry']; draftBlock: (word: string) => void }) {
+function ModerationPanel({ kind, load, review, draftBlock, resolve, onListsChanged, readOnly = false }: { kind: ModerationKind; load: Props['loadModeration']; review: Props['dismissEntry']; draftBlock: (word: string) => void; resolve?: Props['resolveSuggestion']; onListsChanged?: () => void; readOnly?: boolean }) {
   const [page, setPage] = useState<ModerationPage | null>(null);
   const [cursor, setCursor] = useState<string | null>(null);
   const [history, setHistory] = useState<(string | null)[]>([]);
@@ -286,6 +293,22 @@ function ModerationPanel({ kind, load, review, draftBlock }: { kind: ModerationK
     } catch { setMessage('Markieren nicht bestätigt. Bitte die Seite neu laden.'); }
     finally { setBusy(false); }
   };
+  const [confirming, setConfirming] = useState<string | null>(null);
+  // Akzeptieren/Sperren: Listenänderung und Löschen des Vorschlags passieren auf dem Server in einer Transaktion.
+  const decide = async (entry: ModerationEntry, decision: SuggestionDecision) => {
+    if (!resolve) return;
+    const needsAck = decision === 'accept' && entry.shouldExist === true;
+    if (needsAck && confirming !== entry.id) { setConfirming(entry.id); setMessage(''); return; }
+    setBusy(true); setConfirming(null);
+    try {
+      const result = await resolve(kind, entry.id, entry.revision, decision, needsAck); setMessage(result.message);
+      if (result.success) {
+        setPage(current => current ? { ...current, entries: current.entries.filter(item => item.id !== entry.id) } : current);
+        onListsChanged?.();
+      }
+    } catch { setMessage('Nicht bestätigt. Bitte die Seite neu laden, bevor du es erneut versuchst.'); }
+    finally { setBusy(false); }
+  };
   const entries = page?.entries ?? [];
   return <section className={panel}>
     <h2 className="mb-5 text-lg font-semibold">{kind === 'feedback' ? 'Rückmeldungen prüfen' : 'Wortvorschläge prüfen'}</h2>
@@ -296,7 +319,14 @@ function ModerationPanel({ kind, load, review, draftBlock }: { kind: ModerationK
         {entries.map(entry => <article key={entry.id} className="rounded-lg border p-4">
           <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="font-mono font-semibold uppercase">{entry.word}</h3></div>
           <p className="mt-2 break-words text-sm">{entry.detail}</p><p className="mt-1 text-xs text-muted-foreground">Spieltag: {entry.date || 'nicht angegeben'}</p>
-          <div className="mt-4 flex flex-wrap gap-2"><Button size="sm" variant="outline" className="text-foreground" disabled={busy} onClick={() => mark(entry.id, entry.revision)}>Löschen</Button><Button size="sm" variant="ghost" className="text-foreground" disabled={busy} onClick={() => draftBlock(entry.word)}>Sperren vormerken</Button></div>
+          {resolve ? <>
+            <div className="mt-4 flex flex-wrap gap-2">
+              <Button size="sm" disabled={busy || readOnly || entry.shouldExist === null} onClick={() => decide(entry, 'accept')}>{confirming === entry.id ? 'Bestätigen' : 'Akzeptieren'}</Button>
+              <Button size="sm" variant="outline" className="text-foreground" disabled={busy || readOnly} onClick={() => decide(entry, 'block')}>Sperren</Button>
+              <Button size="sm" variant="ghost" className="text-foreground" disabled={busy} onClick={() => mark(entry.id, entry.revision)}>Löschen</Button>
+            </div>
+            <p className="mt-2 text-xs text-muted-foreground">{confirming === entry.id ? 'Das Wort kommt ans Ende der Wörterliste. Die künftige Tageswortfolge kann sich ändern, das heutige Wort bleibt.' : entry.shouldExist === true ? 'Akzeptieren: ins Wörterbuch aufnehmen. Sperren: auf die Sperrliste.' : entry.shouldExist === false ? 'Akzeptieren und Sperren: auf die Sperrliste.' : 'Unklarer Vorschlag: nur Sperren oder Löschen.'} Der Vorschlag verschwindet danach aus der Liste.</p>
+          </> : <div className="mt-4 flex flex-wrap gap-2"><Button size="sm" variant="outline" className="text-foreground" disabled={busy} onClick={() => mark(entry.id, entry.revision)}>Löschen</Button><Button size="sm" variant="ghost" className="text-foreground" disabled={busy} onClick={() => draftBlock(entry.word)}>Sperren vormerken</Button></div>}
         </article>)}
       </div>
       <div className="mt-5 flex flex-wrap items-center justify-between gap-3"><p className="text-xs text-muted-foreground">{page.entries.length} geladen · {entries.length} angezeigt</p><div className="flex flex-wrap gap-2"><Button variant="outline" className="text-foreground" disabled={busy || !history.length} onClick={() => fetchPage(history[history.length - 1], 'back')}>Zurück</Button><Button variant="outline" className="text-foreground" disabled={busy || !page.nextCursor} onClick={() => fetchPage(page.nextCursor, 'next')}>Nächste Seite</Button></div></div>
