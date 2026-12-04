@@ -39,3 +39,13 @@ Firestore client reads remain public. Client writes across the entire database a
 ## Editing lists in the admin panel
 
 On `/admin/worthaft` (Wörter and Gesperrte Wörter) the draft can be changed without editing the text field by hand: "Hinzufügen" appends pasted words (comma, space or line separated, five German letters each) at the end, "Entfernen" removes them. "Mischen" (Wörter only) shuffles the whole draft; by default the current word of the day is pinned to the position the date selects in the new order, so today's solution does not change while every later day does. Nothing is saved until "Änderungen prüfen" and "Listen jetzt speichern" are used, including the schedule confirmation. The logic lives in `src/lib/worthaft-list-tools.ts`.
+
+## Resolving word suggestions in admin
+
+On `/worthaft` in the admin host, the "Vorschläge" tab offers three actions per player suggestion:
+
+- **Akzeptieren**: a "should exist" suggestion appends the word to the end of the solution list and removes it from the blocked list. This can shift the future daily-word schedule, so the UI asks for a second click and the server requires the acknowledgement. Today's word stays pinned. A "should not exist" suggestion goes to the blocked list. Unclear suggestions cannot be accepted.
+- **Sperren**: adds the word to the blocked list. Solutions are never removed automatically; if the word is still a solution, the result message says so.
+- **Löschen**: deletes the suggestion only.
+
+Accept and block run in one Firestore transaction (`resolveWorthaftSuggestionEntry`): the list change, the audit log entry and the deletion of the suggestion commit together or not at all. The suggestion revision is checked, so a changed suggestion is rejected. The word-list cache is expired only after a confirmed commit. The pure planning logic lives in `src/lib/worthaft-suggestion-resolution.ts`.

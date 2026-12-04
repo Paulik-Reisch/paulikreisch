@@ -8,6 +8,8 @@ export type ModerationEntry = {
   word: string;
   date: string;
   detail: string;
+  /** Suggestions only: what the player voted. Null when unclear or not a suggestion. */
+  shouldExist: boolean | null;
   reviewed: boolean;
   revision: string;
 };
