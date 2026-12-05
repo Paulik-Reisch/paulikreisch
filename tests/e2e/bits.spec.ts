@@ -15,6 +15,8 @@ test('Game Labs links to Bits and client navigation restores the site providers'
   await expect(page.getByText('Alles in Balance.', { exact: true })).toHaveCount(0);
   await expect(page.getByRole('link', { name: 'Game Labs', exact: true })).toHaveCount(0);
   await expect(page.getByRole('link', { name: 'Paulik und Reisch Startseite' })).toHaveAttribute('href', 'https://paulikreisch.de');
+  await expect(page.getByRole('banner').getByRole('heading', { name: 'Bits', exact: true })).toBeVisible();
+  await expect(page.getByRole('contentinfo').getByRole('heading', { name: 'Newsletter' })).toBeVisible();
   await page.getByRole('link', { name: 'Alle Spiele', exact: true }).click();
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   expect(errors).toEqual([]);
@@ -62,6 +64,7 @@ for (const width of [320, 390, 1440]) {
     await page.goto('/game-labs/bits');
     await expect(page.getByRole('group', { name: '6 mal 6 Spielfeld' })).toBeVisible();
     for (const size of [4, 6, 8]) {
+      await page.getByRole('button', { name: 'Einstellungen öffnen' }).click();
       await page.getByRole('button', { name: `${size} × ${size}`, exact: true }).click();
       await expect(page.getByRole('group', { name: `${size} mal ${size} Spielfeld` }).getByRole('button')).toHaveCount(size * size);
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
@@ -77,22 +80,26 @@ for (const width of [320, 390, 1440]) {
 test('confirmation protects progress; hints, reset and win work', async ({ page, context }) => {
   await page.goto('/game-labs/bits');
   await page.getByRole('button', { name: 'Hinweis', exact: true }).click();
-  await expect(page.getByText('1 Hinweis', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Einstellungen öffnen' }).click();
+  await expect(page.getByText(/Hinweise: 1$/)).toBeVisible();
   await page.getByRole('button', { name: '4 × 4', exact: true }).click();
   await expect(page.getByRole('alertdialog')).toBeVisible();
   await page.getByRole('button', { name: 'Weiterspielen', exact: true }).click();
   await expect(page.getByRole('group', { name: '6 mal 6 Spielfeld' })).toBeVisible();
-  await page.getByRole('button', { name: 'Reset', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Einstellungen öffnen' })).toBeFocused();
+  await page.getByRole('button', { name: 'Einstellungen öffnen' }).click();
   await page.getByRole('button', { name: 'Zurücksetzen', exact: true }).click();
-  await expect(page.getByText('0 Hinweise', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Zurücksetzen', exact: true }).click();
+  await page.getByRole('button', { name: 'Einstellungen öffnen' }).click();
+  await expect(page.getByText(/Hinweise: 0$/)).toBeVisible();
   await page.getByRole('button', { name: '4 × 4', exact: true }).click();
   await expect(page.getByRole('group', { name: '4 mal 4 Spielfeld' })).toBeVisible();
   for (let step = 0; step < 16 && await page.getByRole('button', { name: 'Hinweis', exact: true }).isEnabled(); step++) {
     await page.getByRole('button', { name: 'Hinweis', exact: true }).click();
   }
-  await expect(page.getByText('Bit für Bit. Geschafft!', { exact: true })).toBeVisible();
+  await expect(page.getByText('Gelöst!', { exact: true })).toBeVisible();
   await page.reload();
-  await expect(page.getByText('Bit für Bit. Geschafft!', { exact: true })).toBeVisible();
+  await expect(page.getByText('Gelöst!', { exact: true })).toBeVisible();
 
 });
 
@@ -105,7 +112,8 @@ test('corrupt cookies recover and blocked cookies still permit playing', async (
   await page.reload();
   await expect(page.getByText(/Speichern ist in diesem Browser nicht möglich/)).toBeVisible();
   await page.getByRole('button', { name: 'Hinweis', exact: true }).click();
-  await expect(page.getByText('1 Hinweis', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Einstellungen öffnen' }).click();
+  await expect(page.getByText(/Hinweise: 1$/)).toBeVisible();
 });
 
 test('rule check marks conflicting entries and a reload preserves timer and undo', async ({ page, context }) => {
@@ -113,7 +121,9 @@ test('rule check marks conflicting entries and a reload preserves timer and undo
   const state: SavedBits = { version: 1, puzzle, board: [...puzzle.givens], elapsed: 125, hints: 0, history: [], completed: false };
   await context.addCookies([{ name: BITS_COOKIE, value: serializeBitsState(state), domain: '127.0.0.1', path: '/game-labs/bits' }]);
   await page.goto('/game-labs/bits');
-  await expect(page.getByLabel(/Spielzeit 02:/)).toBeVisible();
+  await page.getByRole('button', { name: 'Einstellungen öffnen' }).click();
+  await expect(page.getByText(/^Spielzeit: 02:/)).toBeVisible();
+  await page.keyboard.press('Escape');
   const board = page.getByRole('group', { name: '4 mal 4 Spielfeld' });
   for (let index = 0; index < puzzle.givens.length; index++) {
     if (puzzle.givens[index] === -1) await board.getByRole('button').nth(index).press('0');
@@ -127,11 +137,12 @@ test('rule check marks conflicting entries and a reload preserves timer and undo
 
 test('rules open in a popup, close with Escape and retain keyboard focus', async ({ page }) => {
   await page.goto('/game-labs/bits');
-  const help = page.getByRole('button', { name: 'Spielregeln öffnen' });
+  const help = page.getByRole('button', { name: 'Einstellungen öffnen' });
   await expect(page.getByText('Halbe, halbe.', { exact: true })).toHaveCount(0);
   await help.click();
-  const popup = page.getByRole('dialog', { name: 'So spielst du Bits' });
+  const popup = page.getByRole('dialog', { name: 'Bits-Einstellungen' });
   await expect(popup).toBeVisible();
+  await popup.getByText('So geht’s', { exact: true }).click();
   await expect(popup.getByText('Halbe, halbe.', { exact: true })).toBeVisible();
   const accessibility = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze();
   expect(accessibility.violations).toEqual([]);

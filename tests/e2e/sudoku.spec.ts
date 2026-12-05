@@ -47,8 +47,7 @@ test('keyboard, notes, undo, checks and switching difficulty preserve separate d
   await page.keyboard.press('Control+z');
   await expect(selected).toHaveAccessibleName(/Notizen 2$/);
   await page.keyboard.press('N');
-  const date = await page.locator('time[datetime]').getAttribute('datetime');
-  const puzzle = getDailySudoku(date ?? getSudokuDate(), 'medium');
+  const puzzle = getDailySudoku(getSudokuDate(), 'medium');
   const blankIndex = puzzle.givens.findIndex(cell => cell === 0);
   const wrong = puzzle.solution[blankIndex] === 9 ? 1 : puzzle.solution[blankIndex] + 1;
   await page.keyboard.press(String(wrong));
@@ -58,13 +57,15 @@ test('keyboard, notes, undo, checks and switching difficulty preserve separate d
   await selected.focus();
   await page.keyboard.press('Home');
   await expect(board.getByRole('gridcell').nth(Math.floor(blankIndex / 9) * 9)).toBeFocused();
+  await page.getByRole('button', { name: 'Einstellungen öffnen' }).click();
   await page.getByRole('button', { name: /Diagonal/ }).click();
   const variant = page.getByRole('grid', { name: /Sudoku-Spielfeld Diagonal/ });
   await expect(variant.locator('[data-diagonal]')).toHaveCount(17);
-  await expect(page.getByRole('heading', { name: 'Das X zählt mit' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Einstellungen öffnen' })).toBeFocused();
   await page.screenshot({ path: testInfo.outputPath('daily-sudoku-diagonal-mobile.png'), fullPage: true, animations: 'disabled', style: 'nextjs-portal { visibility: hidden !important; }' });
   await page.reload();
   await expect(variant).toBeVisible();
+  await page.getByRole('button', { name: 'Einstellungen öffnen' }).click();
   await page.getByRole('button', { name: /Mittel/ }).click();
   await expect(board.getByRole('gridcell').nth(blankIndex)).toHaveText(String(wrong));
 });
@@ -95,8 +96,26 @@ test('finishing a daily Sudoku freezes the timer and restores the solved state a
 test('Sudoku’s main controls pass an accessibility scan on the diagonal board', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 850 });
   await page.goto('/sudoku');
+  await page.getByRole('button', { name: 'Einstellungen öffnen' }).click();
   await page.getByRole('button', { name: /Diagonal/ }).click();
   await expect(page.getByRole('grid', { name: /Sudoku-Spielfeld Diagonal/ })).toBeVisible();
   const results = await new AxeBuilder({ page }).include('main').withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze();
   expect(results.violations).toEqual([]);
+});
+
+test('the board has no intro, date or progress panel and the full footer and help remain reachable', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/sudoku');
+  await expect(page.getByRole('banner').getByRole('heading', { name: 'Sudoku' })).toBeVisible();
+  await expect(page.getByRole('contentinfo').getByRole('heading', { name: 'Newsletter' })).toBeVisible();
+  await expect(page.getByText('Neun Zahlen.', { exact: false })).toHaveCount(0);
+  await expect(page.locator('main time, main progress')).toHaveCount(0);
+  await expect(page.getByRole('group', { name: 'Rätselmodi' })).toHaveCount(0);
+  const gear = page.getByRole('button', { name: 'Einstellungen öffnen' });
+  await gear.click();
+  const dialog = page.getByRole('dialog', { name: 'Sudoku-Einstellungen' });
+  await dialog.getByText('So geht’s', { exact: true }).click();
+  await expect(dialog.getByText(/gelb markierten Diagonalen/)).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(gear).toBeFocused();
 });

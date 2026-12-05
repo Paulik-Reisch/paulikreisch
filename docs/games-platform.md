@@ -40,3 +40,13 @@ Use one canonical Games origin and `/konto` for player access, not `/login` (whi
 - Two independent signed-in test contexts and an unauthenticated/other-UID context must prove isolation, conflict handling and offline recovery before rollout. Test server-side limits and rules, old backup schema migration, data export and deleting all subcollections plus the account. Update privacy disclosures before remote syncing. [Rules and authentication](https://firebase.google.com/docs/rules/rules-and-auth) · [Firestore deletion behavior](https://firebase.google.com/docs/firestore/manage-data/delete-data)
 
 **Engineering estimate after staging access and provider choice:** 1–2 workdays for tested account and Worthaft/Sudoku sync; 3–5 total for all four games including migration, conflicts, export/delete and browser verification. DNS, certificate provisioning, access and external review are separate. No account or cloud save code is enabled in the Sudoku/portal release.
+
+## Playing surfaces
+
+Sudoku, Bits and Wikiland use the compact game bar with the publisher mark,
+game identity, catalog link and a keyboard-accessible settings dialog. Round
+options and help live there; the boards, primary actions, and result sharing
+remain directly accessible. Wikiland retains its attribution link beside the
+game. All four games reuse the original site footer. On the staged games host,
+publisher links and the newsletter form destination stay on the main website;
+its read-only games boundary does not accept newsletter submissions.

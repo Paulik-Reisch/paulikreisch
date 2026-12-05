@@ -13,6 +13,7 @@ import { getBrowserAnalyticsId, OPEN_CONSENT } from '@/lib/analytics-consent';
 import { usePathname } from "next/navigation";
 import { AmazonIcon } from '@/components/ui/icons/amazon-icon';
 import { ThemeToggle } from '@/components/theme-toggle';
+import { PUBLIC_ORIGIN } from '@/lib/admin-host-policy';
 import { WorthaftIcon } from "../ui/icons/worthaft-icon";
 
 const initialNewsletterState = { success: undefined, error: undefined, message: undefined };
@@ -36,7 +37,8 @@ function SubmitButton() {
   );
 }
 
-export function Footer() {
+export function Footer({ gamesSurface = false }: { gamesSurface?: boolean } = {}) {
+  const websiteHref = (path: string) => gamesSurface ? PUBLIC_ORIGIN + path : path;
   const formRef = useRef<HTMLFormElement>(null);
   const [state, formAction] = useActionState(subscribeToNewsletterAction, initialNewsletterState);
   const { toast } = useToast();
@@ -108,7 +110,7 @@ export function Footer() {
       <footer className={`bg-white border-t border-[#e8ddd0] py-12 md:py-14 px-5 relative overflow-hidden ${tBar} ${tLine}`}>
         <div className="relative container mx-auto max-w-7xl grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-8 gap-y-10">
           <div className="text-left">
-            <Link href="/" aria-label="Paulik &amp; Reisch – Startseite" className={`inline-flex text-[#1d1a15] transition-colors hover:text-[#9c2d22] ${tInk} ${tAccentHover}`}>
+            <Link href={websiteHref("/")} aria-label="Paulik &amp; Reisch – Startseite" className={`inline-flex text-[#1d1a15] transition-colors hover:text-[#9c2d22] ${tInk} ${tAccentHover}`}>
               <Logo className="w-28 md:w-32" />
             </Link>
             <p className={`mt-2 text-[15px] font-bold text-[#1d1a15] ${tInk}`}>Paulik &amp; Reisch</p>
@@ -133,7 +135,7 @@ export function Footer() {
                 </Link>
               </li>
               <li className="flex">
-                <Link href="/ratgeber" className={`${actionClass} w-[125px] self-start bg-[#2275d3] text-white ${darkTonalBlue}`}>
+                <Link href={websiteHref("/ratgeber")} className={`${actionClass} w-[125px] self-start bg-[#2275d3] text-white ${darkTonalBlue}`}>
                   <LibraryBig className="h-4 w-4 shrink-0" aria-hidden="true" />
                   Ratgeber
                 </Link>
@@ -149,16 +151,16 @@ export function Footer() {
                 <a href="mailto:philipp.l.paulik@gmail.com" className={`font-semibold text-[#1d1a15] hover:text-[#9c2d22] hover:underline underline-offset-4 ${tInk} ${tAccentHover}`}>Philipp</a>
                 <a href="mailto:maximilian.reisch@t-online.de" className={`font-semibold text-[#1d1a15] hover:text-[#9c2d22] hover:underline underline-offset-4 ${tInk} ${tAccentHover}`}>Max</a>
               </div>
-              <Link href="/ueber/autoren" className={`text-[#6b6256] hover:text-[#9c2d22] hover:underline underline-offset-4 ${tMuted2} ${tAccentHover}`}>
+              <Link href={websiteHref("/ueber/autoren")} className={`text-[#6b6256] hover:text-[#9c2d22] hover:underline underline-offset-4 ${tMuted2} ${tAccentHover}`}>
                 Über die Autoren
               </Link>
             </div>
           </div>
 
           {/* Newsletter */}
-          <div className="flex min-w-0 flex-col gap-4 text-left">
+          <div id="newsletter" className="flex min-w-0 flex-col gap-4 text-left">
             <h3 className={`text-[0.72rem] font-bold uppercase tracking-[0.12em] text-[#9c2d22] ${tAccent}`}>Newsletter</h3>
-            <form ref={formRef} action={formAction} className="flex w-full flex-col gap-3">
+            {gamesSurface ? <Link href={websiteHref("/#newsletter")} className={`underline ${tInk}`}>Newsletter auf paulikreisch.de abonnieren</Link> : <form ref={formRef} action={formAction} className="flex w-full flex-col gap-3">
               <div className="grid w-full grid-cols-[0px_minmax(0,1fr)]">
                 <Input type="email" name="email" placeholder="E-Mail-Adresse eingeben" className={`col-start-2 w-full bg-white border-2 border-[#e8ddd0] rounded-[10px] focus-visible:border-[#1d1a15] focus-visible:ring-0 h-11 ${tPanel} ${tLine} ${tInk} ${tFocusEdge}`} required />
               </div>
@@ -167,12 +169,12 @@ export function Footer() {
                 <input type="checkbox" name="consent" value="true" required className={`mt-0.5 h-3.5 w-3.5 shrink-0 rounded-sm border-[#e8ddd0] accent-[#1d1a15] ${tLine} dark:accent-[#ffe14d]`} />
                 <span className="block w-full min-w-0">
                   Ich habe die{' '}
-                  <Link href="/datenschutz" className={`underline decoration-[#e8ddd0] hover:text-[#1d1a15] ${tDeco} dark:hover:text-[#f2ede3]`}>Datenschutzerklärung</Link>
+                  <Link href={websiteHref("/datenschutz")} className={`underline decoration-[#e8ddd0] hover:text-[#1d1a15] ${tDeco} dark:hover:text-[#f2ede3]`}>Datenschutzerklärung</Link>
                   {' '}gelesen und möchte den Newsletter erhalten.
                 </span>
               </label>
               <SubmitButton />
-            </form>
+            </form>}
           </div>
 
         </div>
@@ -202,19 +204,19 @@ export function Footer() {
                   onMouseLeave={() => setMoreMenuHovered(false)}
                 >
                   <Link
-                    href="/impressum"
+                    href={websiteHref("/impressum")}
                     className={`block px-3 py-1.5 text-left text-xs text-[#1d1a15] hover:underline transition-colors ${tInk}`}
                   >
                     Impressum
                   </Link>
                   <Link
-                    href="/datenschutz"
+                    href={websiteHref("/datenschutz")}
                     className={`block px-3 py-1.5 text-left text-xs text-[#1d1a15] hover:underline transition-colors ${tInk}`}
                   >
                     Datenschutz
                   </Link>
                   <Link
-                    href="/cookie-richtlinie"
+                    href={websiteHref("/cookie-richtlinie")}
                     className={`block px-3 py-1.5 text-left text-xs text-[#1d1a15] hover:underline transition-colors ${tInk}`}
                   >
                     Cookie-Richtlinie
@@ -227,31 +229,31 @@ export function Footer() {
                     Cookie-Einstellungen
                   </button>
                   <Link
-                    href="/transparenz"
+                    href={websiteHref("/transparenz")}
                     className={`block px-3 py-1.5 text-left text-xs text-[#1d1a15] hover:underline transition-colors ${tInk}`}
                   >
                     Transparenzhinweise
                   </Link>
                   <Link
-                    href="/agb"
+                    href={websiteHref("/agb")}
                     className={`block px-3 py-1.5 text-left text-xs text-[#1d1a15] hover:underline transition-colors ${tInk}`}
                   >
                     AGB
                   </Link>
                   <Link
-                    href="/widerruf"
+                    href={websiteHref("/widerruf")}
                     className={`block px-3 py-1.5 text-left text-xs text-[#1d1a15] hover:underline transition-colors ${tInk}`}
                   >
                     Widerruf
                   </Link>
                   <Link
-                    href="/urheberrecht"
+                    href={websiteHref("/urheberrecht")}
                     className={`block px-3 py-1.5 text-left text-xs text-[#1d1a15] hover:underline transition-colors ${tInk}`}
                   >
                     Urheberrecht
                   </Link>
                   <Link
-                    href="/barrierefreiheit"
+                    href={websiteHref("/barrierefreiheit")}
                     className={`block px-3 py-1.5 text-left text-xs text-[#1d1a15] hover:underline transition-colors ${tInk}`}
                   >
                     Barrierefreiheit
@@ -286,21 +288,21 @@ export function Footer() {
               >
                   <div className="flex flex-col gap-1">
                     <Link
-                      href="/impressum"
+                      href={websiteHref("/impressum")}
                       className={`block px-3 py-1.5 text-left text-xs text-[#1d1a15] hover:bg-[#f7f2e7] hover:text-[#9c2d22] transition-colors ${tInk} ${tPanelHover} ${tAccentHover}`}
                       onClick={() => setMoreOpen(false)}
                     >
                       Impressum
                     </Link>
                     <Link
-                      href="/datenschutz"
+                      href={websiteHref("/datenschutz")}
                       className={`block px-3 py-1.5 text-left text-xs text-[#1d1a15] hover:bg-[#f7f2e7] hover:text-[#9c2d22] transition-colors ${tInk} ${tPanelHover} ${tAccentHover}`}
                       onClick={() => setMoreOpen(false)}
                     >
                       Datenschutz
                     </Link>
                     <Link
-                      href="/cookie-richtlinie"
+                      href={websiteHref("/cookie-richtlinie")}
                       className={`block px-3 py-1.5 text-left text-xs text-[#1d1a15] hover:bg-[#f7f2e7] hover:text-[#9c2d22] transition-colors ${tInk} ${tPanelHover} ${tAccentHover}`}
                       onClick={() => setMoreOpen(false)}
                     >
@@ -314,35 +316,35 @@ export function Footer() {
                       Cookie-Einstellungen
                     </button>
                     <Link
-                      href="/transparenz"
+                      href={websiteHref("/transparenz")}
                       className={`block px-3 py-1.5 text-left text-xs text-[#1d1a15] hover:bg-[#f7f2e7] hover:text-[#9c2d22] transition-colors ${tInk} ${tPanelHover} ${tAccentHover}`}
                       onClick={() => setMoreOpen(false)}
                     >
                       Transparenzhinweise
                     </Link>
                     <Link
-                      href="/agb"
+                      href={websiteHref("/agb")}
                       className={`block px-3 py-1.5 text-left text-xs text-[#1d1a15] hover:bg-[#f7f2e7] hover:text-[#9c2d22] transition-colors ${tInk} ${tPanelHover} ${tAccentHover}`}
                       onClick={() => setMoreOpen(false)}
                     >
                       AGB
                     </Link>
                     <Link
-                      href="/widerruf"
+                      href={websiteHref("/widerruf")}
                       className={`block px-3 py-1.5 text-left text-xs text-[#1d1a15] hover:bg-[#f7f2e7] hover:text-[#9c2d22] transition-colors ${tInk} ${tPanelHover} ${tAccentHover}`}
                       onClick={() => setMoreOpen(false)}
                     >
                       Widerruf
                     </Link>
                     <Link
-                      href="/urheberrecht"
+                      href={websiteHref("/urheberrecht")}
                       className={`block px-3 py-1.5 text-left text-xs text-[#1d1a15] hover:bg-[#f7f2e7] hover:text-[#9c2d22] transition-colors ${tInk} ${tPanelHover} ${tAccentHover}`}
                       onClick={() => setMoreOpen(false)}
                     >
                       Urheberrecht
                     </Link>
                     <Link
-                      href="/barrierefreiheit"
+                      href={websiteHref("/barrierefreiheit")}
                       className={`block px-3 py-1.5 text-left text-xs text-[#1d1a15] hover:bg-[#f7f2e7] hover:text-[#9c2d22] transition-colors ${tInk} ${tPanelHover} ${tAccentHover}`}
                       onClick={() => setMoreOpen(false)}
                     >
