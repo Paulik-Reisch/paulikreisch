@@ -50,14 +50,14 @@ export function HomePage() {
         </section>
         <section className={styles.preview} aria-labelledby="preview-title">
           <div className={`${styles.wrap} ${styles.previewGrid}`}>
-            <div className={styles.previewImage}>
-              <Image src="/leseprobe/lesende-maus.jpg" alt="Eine lesende Maus mit Brille sitzt in einem Sessel und liest ein Buch" fill sizes="(max-width: 639px) 90vw, 40vw" />
-            </div>
             <div className={styles.previewCopy}>
               <p className={styles.eyebrow}>Leseprobe</p>
               <h2 id="preview-title">Erst mal reinlesen?</h2>
               <p className={styles.body}>Lies ausgewählte Kapitel und wirf einen Blick auf den ganz normalen Schulwahnsinn, bevor Du Dich für das ganze Buch entscheidest.</p>
               <Link className={styles.button} href="/leseprobe">Seiten lesen {arrow}</Link>
+            </div>
+            <div className={styles.previewImage}>
+              <Image src="/leseprobe/lesende-maus.jpg" alt="Eine lesende Maus mit Brille sitzt in einem Sessel und liest ein Buch" fill sizes="(max-width: 959px) 90vw, 42vw" />
             </div>
           </div>
         </section>

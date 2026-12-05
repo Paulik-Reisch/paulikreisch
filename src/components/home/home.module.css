@@ -29,7 +29,7 @@
 .facts dt { font-size: 11px; color: var(--color-muted); }
 .facts dd { margin-top: 8px; font-family: var(--font-display); font-size: 23px; }
 .preview { padding-block: clamp(64px, 9vw, 120px); background: oklch(31% 0.02 70); color: var(--color-paper); }
-.previewGrid { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1fr); align-items: center; gap: clamp(36px, 7vw, 96px); }
+.previewGrid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .9fr); align-items: center; gap: clamp(36px, 7vw, 96px); }
 .previewImage { position: relative; min-height: 360px; aspect-ratio: 4/3; overflow: clip; background: var(--color-paper-deep); }
 .previewImage img { object-fit: cover; object-position: center; }
 .previewImage span { position: absolute; inset: auto 16px 16px; width: fit-content; padding: 9px 12px; background: var(--color-paper); color: var(--color-ink); font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
