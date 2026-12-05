@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import { WorthaftIcon } from '@/components/ui/icons/worthaft-icon';
+import type { WorthaftSettings } from '@/lib/worthaft-settings';
 import type { WorthaftPlayerStats } from '@/lib/worthaft-player-stats';
 import { createStatisticsImage } from '@/lib/worthaft-stats-image';
 import { PlayerStatistics } from './player-statistics';
@@ -16,7 +17,8 @@ type Props = {
   outcome: 'won' | 'lost';
   solution: string;
   attempts: number;
-  duration: string | null;
+  desktopLayout: WorthaftSettings['desktopResultLayout'];
+  mobileLayout: WorthaftSettings['mobileResultLayout'];
   timeToNextGame: string;
   stats: WorthaftPlayerStats;
   shareResult: () => void;
@@ -97,6 +99,8 @@ export default function ResultBanner(props: Props) {
           data-testid="worthaft-result-banner"
           className={styles.banner}
           data-expanded={expanded}
+          data-desktop-layout={props.desktopLayout}
+          data-mobile-layout={props.mobileLayout}
           onOpenAutoFocus={event => { event.preventDefault(); heading.current?.focus(); }}
           onCloseAutoFocus={event => { event.preventDefault(); props.onRestoreFocus(); }}
         >
@@ -137,14 +141,10 @@ export default function ResultBanner(props: Props) {
               <Dialog.Title ref={heading} tabIndex={-1}>{won ? 'Worttastisch!' : 'Leider verloren!'}</Dialog.Title>
               <Dialog.Description className={styles.description}>
                 {won ? <>
-                  Du hast <span className={styles.mobileCopy}>das heutige Wort „</span><WordDefinitionDialog word={props.solution} triggerClassName={styles.solutionLink} /><span className={styles.mobileCopy}>“</span> in <strong>{props.attempts} / 6</strong> {props.attempts === 1 ? 'Versuch' : 'Versuchen'} erraten<span className={styles.desktopCopy}>.</span>
-                  <span className={styles.mobileCopy}>! In <strong className={styles.countdown}>{countdown}</strong> geht die nächste Wortsuche los!</span>
-                </> : <>Das heutige Wort war <strong className={styles.solution}>{props.solution}</strong>.</>}
+                  Du hast das heutige Wort „<WordDefinitionDialog word={props.solution} triggerClassName={styles.solutionLink} />“ in <strong>{props.attempts} / 6</strong> {props.attempts === 1 ? 'Versuch' : 'Versuchen'} erraten!
+                </> : <>Das heutige Wort war <strong className={styles.solution}>{props.solution}</strong>.</>}{' '}
+                In <strong className={styles.countdown}>{countdown}</strong> geht die nächste Wortsuche los!
               </Dialog.Description>
-              {props.duration && <div className={styles.nextGame}>Spielzeit: <strong>{props.duration} Min.</strong></div>}
-              <div className={won ? `${styles.nextGame} ${styles.desktopCountdown}` : styles.nextGame}>
-                Nächste Wortsuche in <strong>{countdown}</strong>
-              </div>
               <div className={styles.actions}>
                 <button type="button" className={styles.primary} onClick={props.shareResult}>
                   <ResultIcon name="share" /> Ergebnis teilen

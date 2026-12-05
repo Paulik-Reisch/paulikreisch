@@ -15,6 +15,8 @@ export type WorthaftSettings = {
   keyWidth: number; keyHeight: number; keySize: number; keyRadius: number;
   tileWidth: number; tileHeight: number; tileRadius: number;
   palette: 'original' | 'classic';
+  desktopResultLayout: 'banner' | 'popup';
+  mobileResultLayout: 'drawer' | 'popup';
   hotTipEnabled: boolean; musicEnabled: boolean; animationsEnabled: boolean;
   repeatConfirmedLetters: boolean;
 };
@@ -24,6 +26,7 @@ export const DEFAULT_WORTHAFT_SETTINGS: WorthaftSettings = {
   tileWidth: 1, tileHeight: 1, tileRadius: 1, palette: 'original',
   hotTipEnabled: true, musicEnabled: false, animationsEnabled: true,
   repeatConfirmedLetters: false,
+  desktopResultLayout: 'banner', mobileResultLayout: 'drawer',
 };
 
 export const normalizeWorthaftSettings = (value: unknown): WorthaftSettings => {
@@ -37,6 +40,8 @@ export const normalizeWorthaftSettings = (value: unknown): WorthaftSettings => {
     if (typeof saved[key] === 'boolean') settings[key] = saved[key];
   }
   if (saved.palette === 'classic') settings.palette = 'classic';
+  if (saved.desktopResultLayout === 'popup') settings.desktopResultLayout = 'popup';
+  if (saved.mobileResultLayout === 'popup') settings.mobileResultLayout = 'popup';
   return settings;
 };
 
