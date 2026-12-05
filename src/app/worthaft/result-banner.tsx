@@ -16,6 +16,7 @@ type Props = {
   outcome: 'won' | 'lost';
   solution: string;
   attempts: number;
+  duration: string | null;
   timeToNextGame: string;
   stats: WorthaftPlayerStats;
   shareResult: () => void;
@@ -137,6 +138,7 @@ export default function ResultBanner(props: Props) {
                 {won ? <>Du hast <strong className={styles.solution}>{props.solution}</strong> in <strong>{props.attempts} / 6</strong> {props.attempts === 1 ? 'Versuch' : 'Versuchen'} erraten.</>
                   : <>Das heutige Wort war <strong className={styles.solution}>{props.solution}</strong>.</>}
               </Dialog.Description>
+              {props.duration && <div className={styles.nextGame}>Spielzeit: <strong>{props.duration} Min.</strong></div>}
               <div className={styles.nextGame}>
                 Nächste Wortsuche in <strong>{props.timeToNextGame || '––:––:––'}</strong>
               </div>

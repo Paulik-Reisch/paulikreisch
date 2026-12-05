@@ -18,7 +18,7 @@ const longDate = new Intl.DateTimeFormat('de-DE', { dateStyle: 'long', timeZone:
 const formatDate = (date: string, formatter: Intl.DateTimeFormat) => formatter.format(new Date(date + 'T12:00:00Z'));
 
 const cards = [
-  { key: 'streak', label: 'Streak', icon: Flame, tone: 'amber', description: 'Gewinne am Stück. Ein Verlust oder ein ausgelassener Tag unterbricht die Serie.' },
+  { key: 'streak', label: 'Streak', icon: Flame, tone: 'amber', description: 'Datierte Siege am Stück. Ein Verlust oder ein ausgelassener Tag unterbricht die Serie.' },
   { key: 'winRate', label: 'Gewinnrate', icon: Trophy, tone: 'blue', description: 'Gewonnene Spiele in Prozent. Die Kurve zeigt, wie sich deine Quote nach jedem Spiel verändert.' },
   { key: 'gameTime', label: 'Geschwindigkeit', icon: Gauge, tone: 'violet', description: 'Aktive Spielzeit pro Partie und im Mittel pro abgegebener Zeile. Spiele ohne vollständige Zeitmessung haben keinen Spielzeit-Wert.' },
   { key: 'lossRate', label: 'Fehlerrate', icon: ArrowDownRight, tone: 'rose', description: 'Anteil der abgeschlossenen Spiele, bei denen du das Wort nach sechs Versuchen nicht gefunden hast.' },
@@ -338,7 +338,7 @@ export function PlayerStatistics({ stats }: { stats: WorthaftPlayerStats }) {
       {card && <Drilldown key={card.key} id={groupId} card={card} stats={stats} panelRef={panelRef} close={close} />}
       <p className={styles.localNote}><ArrowUpRight size={14} aria-hidden="true" />
         <span>Dein Verlauf bleibt auf diesem Gerät. Zeiten stehen nur für Spiele mit Messwerten zur Verfügung.
-          {stats.played > stats.history.length && ' Frühere Spiele zählen zur Gesamtquote, auch wenn ihre Details fehlen.'}</span>
+          {stats.played > stats.history.length && ' Frühere Spiele zählen zur Gesamtquote; für die aktuelle Serie zählen nur datierte Siege.'}</span>
       </p>
     </div>
   );

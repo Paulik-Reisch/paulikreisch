@@ -1307,7 +1307,8 @@ export default function WorthaftGame({
         ? (hotTip.attempt ? `\n🔥 Heißer Tipp in Versuch ${hotTip.attempt} verwendet.` : '\n🔥 Heißer Tipp verwendet.')
         : '';
     const totalTime = rowTimes.reduce((sum, time) => sum + time, 0);
-    const shareTime = rowTimes.length === guesses.length ? ` in ${formatDuration(totalTime)} min` : '';
+    const gameDuration = guesses.length > 0 && rowTimes.length === guesses.length ? formatDuration(totalTime) : null;
+    const shareTime = gameDuration ? ` innerhalb von ${gameDuration} Minuten` : '';
     const sharedResult = `Mein Ergebnis: ${gameState === 'won' ? guesses.length : 'X'} / ${MAX_GUESSES}${shareTime}${tipUsedLine}`;
 
     const shareResults = async () => {
@@ -1452,6 +1453,7 @@ https://paulikreisch.de/worthaft`;
                     onOpenChange={setIsDialogOpen}
                     solution={solution}
                     attempts={guesses.length}
+                    duration={gameDuration}
                     outcome={gameState}
                     stats={statsSummary}
                     timeToNextGame={timeToNextGame}

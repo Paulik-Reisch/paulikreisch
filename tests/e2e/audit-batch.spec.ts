@@ -28,7 +28,7 @@ test('sixth losing row time is present immediately and after reload', async ({ p
   const seconds = Math.floor(stored.rowTimes.reduce((a:number,b:number)=>a+b,0)/1000);
   const duration = `${Math.floor(seconds/60)}:${String(seconds%60).padStart(2,'0')}`;
   await expect(dialog).toContainText(duration);
-  await dialog.getByRole('button', {name:'Teilen',exact:true}).click();
+  await dialog.getByRole('button', {name:'Ergebnis teilen',exact:true}).click();
   const shared = await page.evaluate(() => (window as unknown as {auditShare: ShareData}).auditShare.text);
   expect(shared).toContain(`innerhalb von ${duration} Minuten`);
   expect(shared?.split('\n').filter(line => line.includes('⬛') || line.includes('🟩') || line.includes('🟨'))).toHaveLength(6);
