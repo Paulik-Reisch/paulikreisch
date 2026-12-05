@@ -119,3 +119,9 @@
   .banner { animation: none; }
   .primary,.secondary,.close,.iconButton { transition: none; }
 }
+
+
+/* A win is already available in the submit commit, with no entrance fade. */
+.banner[data-outcome='won'][data-state='open'][role='dialog'] { animation: none; }
+.feedback { min-height: 44px; margin-inline: auto; display: block; padding: 0 .4rem; text-decoration: underline; text-underline-offset: .2em; font-size: .82rem; }
+.feedback:focus-visible { outline: 2px solid hsl(var(--primary)); outline-offset: 3px; }

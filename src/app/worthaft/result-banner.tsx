@@ -24,6 +24,7 @@ type Props = {
   timeToNextGame: string;
   stats: WorthaftPlayerStats;
   shareResult: () => void;
+  openFeedback?: () => void;
   onRestoreFocus: () => void;
 };
 
@@ -101,6 +102,7 @@ export default function ResultBanner(props: Props) {
           data-testid="worthaft-result-banner"
           className={cn(styles.banner, props.mobileLayout === 'popup' && mobileDialog.floating)}
           data-expanded={expanded}
+          data-outcome={props.outcome}
           data-desktop-layout={props.desktopLayout}
           data-mobile-layout={props.mobileLayout}
           onOpenAutoFocus={event => { event.preventDefault(); heading.current?.focus(); }}
@@ -136,6 +138,11 @@ export default function ResultBanner(props: Props) {
                 )}
               </div>
               <p className={styles.status} role="status">{exportMessage || (!image && !exportFailed ? 'Statistikbild wird erstellt …' : '')}</p>
+              {props.openFeedback && (
+                <button type="button" className={styles.feedback} onClick={() => { setExpanded(false); props.openFeedback?.(); }}>
+                  Feedback zum Wort
+                </button>
+              )}
             </div>
           ) : (
             <div className={styles.resultPanel}>
