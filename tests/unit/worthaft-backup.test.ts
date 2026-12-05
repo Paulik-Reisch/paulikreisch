@@ -94,6 +94,9 @@ test('preview leaves data alone, merges dated games and overlapping undated tota
   assert.deepEqual([repeat.newDays, repeat.games, repeat.wins], [0, 9, 6]);
   value(applyWorthaftImport(target, repeat, true));
   assert.deepEqual(JSON.parse(target.getItem(keys.settings)!), settings);
+  const exported = value(exportWorthaftBackup(target, TODAY));
+  const same = value(prepareWorthaftImport(target, value(readWorthaftBackupFile(exported, TODAY)), TODAY, solution));
+  assert.deepEqual(same.writes, {});
 });
 
 test('moves progress for the same puzzle and keeps a divergent local board and timing intact', () => {

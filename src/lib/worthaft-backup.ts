@@ -226,8 +226,8 @@ export function prepareWorthaftImport(
     const losses = counts.losses + Math.max(localRemainder.losses, importedRemainder.losses);
     const summary = computePlayerStats(history, today, { games: wins + losses, wins, streak: 0,
       maxStreak: Math.max(local.stats.maxStreak, incoming.stats.maxStreak) });
-    const stats = { games: summary.played, wins: summary.wins, maxStreak: summary.longestStreak,
-      streak: summary.metrics.streak.value ?? 0 };
+    const stats = { games: summary.played, wins: summary.wins, streak: summary.metrics.streak.value ?? 0,
+      maxStreak: summary.longestStreak };
     if (history.length > MAX_RECORDS || !validStats(stats)) return fail('size');
     const settings = incoming.settings !== null && !equal(local.settings, incoming.settings);
     const writes: WorthaftImportPlan['writes'] = {};
