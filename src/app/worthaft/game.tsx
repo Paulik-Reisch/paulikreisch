@@ -26,6 +26,7 @@ import { Label } from '@/components/ui/label';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import FeedbackDrawer from './FeedbackDrawer';
 import ResultBanner from './result-banner';
+import WorthaftSaveBackup from './save-backup';
 import {
   computePlayerStats, parseWorthaftHistory, upsertWorthaftRecord,
   type WorthaftGameRecord,
@@ -46,6 +47,7 @@ import {
   pauseWorthaftRowTimer,
   readWorthaftRowTimer,
   resumeWorthaftRowTimer,
+  scoreWorthaftGuess,
   writeWorthaftRowTimer,
   type WorthaftRowTimer,
 } from '@/lib/worthaft-game-state';
@@ -407,6 +409,9 @@ const WorthaftSettingsDialog = ({
   setSettings,
   onToggleMute,
   isMuted,
+  dailyDate,
+  solution,
+  beforeBackupReload,
 }: {
   isOpen: boolean;
   onOpenChange: (open: boolean) => void;
@@ -414,6 +419,9 @@ const WorthaftSettingsDialog = ({
   setSettings: (patch: Partial<WorthaftSettings>) => void;
   onToggleMute: () => void;
   isMuted: boolean;
+  dailyDate: string;
+  solution: string;
+  beforeBackupReload: (boardRestored: boolean) => void;
 }) => {
   const isMobile = useIsMobile();
 
@@ -545,6 +553,7 @@ const WorthaftSettingsDialog = ({
             />
           </div>
 
+          <WorthaftSaveBackup today={dailyDate} solution={solution} beforeReload={beforeBackupReload} />
           <Button
             variant="outline"
             className="w-full justify-start gap-2"
@@ -1171,24 +1180,7 @@ export default function WorthaftGame({
             return;
         }
 
-        const newStatuses: LetterStatus[] = Array(WORD_LENGTH).fill('absent');
-        const solutionLetters = solution.split('');
-
-        // First pass for correct letters
-        for (let i = 0; i < WORD_LENGTH; i++) {
-            if (guessWord[i] === solution[i]) {
-                newStatuses[i] = 'correct';
-                solutionLetters[i] = '_';
-            }
-        }
-
-        // Second pass for present letters
-        for (let i = 0; i < WORD_LENGTH; i++) {
-            if (newStatuses[i] !== 'correct' && solutionLetters.includes(guessWord[i])) {
-                newStatuses[i] = 'present';
-                solutionLetters[solutionLetters.indexOf(guessWord[i])] = '_';
-            }
-        }
+        const newStatuses = scoreWorthaftGuess(guessWord, solution);
 
         const newGuess = { guess: guessWord, statuses: newStatuses };
         const newGuesses = [...guesses, newGuess];
@@ -1490,6 +1482,9 @@ https://paulikreisch.de/worthaft`;
                 setSettings={setSettings}
                 onToggleMute={toggleMute}
                 isMuted={isMuted}
+                dailyDate={dailyDate}
+                solution={solution}
+                beforeBackupReload={boardRestored => { if (boardRestored) rowTimerRef.current = null; }}
             />
             {invalidWord && (
                 <InvalidWordModal

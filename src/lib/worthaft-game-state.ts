@@ -106,3 +106,24 @@ export const getFirstEmptyWorthaftIndex = (letters: readonly string[]): number =
   const index = letters.findIndex(letter => !letter);
   return index === -1 ? Math.max(0, letters.length - 1) : index;
 };
+
+// Resolve exact matches before consuming letters for partial matches so an
+// extra duplicate never gets credited for a letter already placed correctly.
+export function scoreWorthaftGuess(guess: string, solution: string) {
+  const available = solution.split('');
+  const statuses: ('correct' | 'present' | 'absent')[] = Array(guess.length).fill('absent');
+  for (let i = 0; i < guess.length; i++) {
+    if (guess[i] === solution[i]) {
+      statuses[i] = 'correct';
+      available[i] = '_';
+    }
+  }
+  for (let i = 0; i < guess.length; i++) {
+    const index = available.indexOf(guess[i]);
+    if (statuses[i] !== 'correct' && index !== -1) {
+      statuses[i] = 'present';
+      available[index] = '_';
+    }
+  }
+  return statuses;
+}
