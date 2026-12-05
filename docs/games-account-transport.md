@@ -60,3 +60,9 @@ The manual preview remains off unless its separate account flag and host configu
 - Worthaft still transfers historical dated results, compatible totals, and optional settings, but no current word, guesses, row timer, or board.
 
 On upload or restore, disjoint dated records are added. Conflicting records retain the destination copy (including completed or unreadable local copies); neither source is wiped. The updated preview continues to use one bounded cloud snapshot per title, so a failed oversized union leaves the source and destination intact. It does not silently truncate longer histories, run in the background, or implement an account purge. Two-device user acceptance and a separately verified Games project are still required before public launch.
+
+## Owner-only two-device pilot on the same origin
+
+The regular `/konto` stays in guest mode on production. For the limited pilot, set the runtime pilot flag `GAMES_ACCOUNT_PILOT=1` and provide the isolated browser configuration described above, then share only the direct `/konto?test=1` link. This uses the same browser origin as the games, so the owner can test without migrating storage to a preview domain. The query switches the interface; it is **not** a credential or an access control.
+
+Deploy `firestore.games-pilot.rules` to the separate Games project only, **not** the general emulator/manual rules. Create the approved tester's `playtestMembers/{Google email}` document with only `enabled: true` through the console. The verified Google email must match exactly. Other visitors are not granted access to anyone's game records, even to their own, and cannot read or enumerate the invite list or create a membership. Client code verifies membership against the server before reading any saves; direct calls are still checked by the rules. Remove or disable the membership and unset the runtime flag to end the pilot. Do not ship publicly or automatically synchronize as part of this test.

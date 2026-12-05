@@ -6,6 +6,7 @@ import { GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut, type 
 import Link from 'next/link';
 import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { getGamesFirebase } from '@/lib/games-account/firebase';
+import { doc, getDocFromServer } from 'firebase/firestore';
 import { readCloudSave, writeCloudSave, type CloudGameSave, type GameId } from '@/lib/games-account/cloud-saves';
 import { applyCloudGameSave, getLocalGameSave, mergeGamesUpload, validateLocalGameSave } from '@/lib/games-account/local-saves';
 import { describeSave, isCurrentTransfer, previewTransfer, type SaveStatus, type TransferDirection, type TransferPreview } from './transfer-state';
@@ -19,7 +20,7 @@ const games = [
 ] as const satisfies readonly { id: GameId; name: string; href: string; about: string }[];
 
 type Session =
-  | { kind: 'starting' | 'off' | 'auth-error' | 'guest' | 'unverified' }
+  | { kind: 'starting' | 'off' | 'auth-error' | 'guest' | 'unverified' | 'pilot-denied' }
   | { kind: 'player'; uid: string; label: string };
 type LocalRead = { ok: true; payload: string | null } | { ok: false };
 type CloudRead = { ok: true; save: CloudGameSave | null } | { ok: false };
@@ -75,7 +76,7 @@ function updatedAt(value: number): string | null {
   return value > 0 && Number.isFinite(date.getTime()) ? dateFormat.format(date) : null;
 }
 
-export default function GamesAccountClient() {
+export default function GamesAccountClient({ pilotOnly }: { pilotOnly: boolean }) {
   const [session, setSession] = useState<Session>({ kind: 'starting' });
   const [rows, setRows] = useState<Partial<Record<GameId, Row>>>({});
   const [busy, setBusy] = useState(false);
@@ -133,9 +134,29 @@ export default function GamesAccountClient() {
         if (!user) {
           setSession({ kind: 'guest' });
         } else if (withVerifiedEmail(user)) {
-          currentUid.current = user.uid;
-          setSession({ kind: 'player', uid: user.uid, label: user.email ?? user.displayName ?? 'Angemeldet' });
-          void refresh(user.uid);
+          const version = sessionVersion.current;
+          const enterAccount = () => {
+            if (!active || version !== sessionVersion.current || connection.auth.currentUser?.uid !== user.uid) return;
+            currentUid.current = user.uid;
+            setSession({ kind: 'player', uid: user.uid, label: user.email ?? user.displayName ?? 'Angemeldet' });
+            void refresh(user.uid);
+          };
+          if (!pilotOnly) {
+            enterAccount();
+          } else if (!user.email || user.email.includes('/')) {
+            setSession({ kind: 'pilot-denied' });
+          } else {
+            // Do not touch local or remote saves until membership is confirmed
+            // by the server, not a local cache or a URL parameter.
+            setSession({ kind: 'starting' });
+            void getDocFromServer(doc(connection.db, 'playtestMembers', user.email)).then(member => {
+              if (!active || version !== sessionVersion.current) return;
+              if (member.data()?.enabled === true) enterAccount();
+              else setSession({ kind: 'pilot-denied' });
+            }).catch(() => {
+              if (active && version === sessionVersion.current) setSession({ kind: 'pilot-denied' });
+            });
+          }
         } else {
           setSession({ kind: 'unverified' });
         }
@@ -155,7 +176,7 @@ export default function GamesAccountClient() {
       invalidateSession();
       dispose?.();
     };
-  }, [choosePreview, invalidateSession, refresh]);
+  }, [choosePreview, invalidateSession, refresh, pilotOnly]);
 
   useEffect(() => {
     function onFocus() {
@@ -295,6 +316,7 @@ export default function GamesAccountClient() {
                 : session.kind === 'off' ? 'Der Konto-Zugang ist auf dieser Umgebung noch deaktiviert. Du kannst alle Spiele lokal weiterspielen.'
                 : session.kind === 'starting' ? 'Verfügbarkeit des Kontos wird geprüft …'
                 : session.kind === 'auth-error' ? 'Das Games-Konto ist gerade nicht erreichbar. Deine lokalen Spielstände bleiben bei dir.'
+                : session.kind === 'pilot-denied' ? 'Dieses Google-Konto hat noch keinen Testzugang. Deine lokalen Spielstände bleiben bei dir.'
                 : session.kind === 'unverified' ? 'Diese Anmeldung kann nicht für Spielstände verwendet werden. Melde dich ab und dann mit einem bestätigten Google-Konto an.'
                 : 'Melde dich nur an, wenn du Spielstände zwischen deinen Geräten übertragen möchtest.'}
             </p>
@@ -302,7 +324,7 @@ export default function GamesAccountClient() {
           {session.kind === 'guest' && <button className={styles.primary} type="button" disabled={busy} onClick={() => void connectAccount()}>
             <LockKeyhole size={18} aria-hidden="true" /> {busy ? 'Anmeldung läuft …' : 'Mit Google anmelden'}
           </button>}
-          {(session.kind === 'player' || session.kind === 'unverified') && <button className={styles.secondary} type="button" disabled={busy} onClick={() => void disconnectAccount()}>Abmelden</button>}
+          {(session.kind === 'player' || session.kind === 'unverified' || session.kind === 'pilot-denied') && <button className={styles.secondary} type="button" disabled={busy} onClick={() => void disconnectAccount()}>Abmelden</button>}
         </section>
 
         {session.kind === 'player' && <section className={styles.collection} aria-labelledby="collection-title" aria-busy={refreshing}>
