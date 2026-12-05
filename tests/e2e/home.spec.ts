@@ -450,3 +450,28 @@ test('core homepage content remains usable without JavaScript', async ({ browser
   await expect(page.locator('details[open]')).toBeVisible();
   await context.close();
 });
+
+
+for (const width of [320, 375, 414, 768, 1440]) {
+  test(`publisher navigation and footer link to Games with the PR logo at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.route(/identitytoolkit|firestore.googleapis.com|securetoken/, route => route.abort());
+    await page.addInitScript(() => localStorage.setItem('hallowelt_cookie_consent', '{}'));
+    await page.goto('/');
+    const footer = page.getByRole('contentinfo');
+    const assertGamesLink = async (container: import('@playwright/test').Locator) => {
+      const games = container.getByRole('link', { name: 'Games', exact: true });
+      await expect(games).toBeVisible();
+      await expect(games).toHaveAttribute('href', 'https://games.paulikreisch.de/');
+      await expect(games.locator('svg[aria-label="Paulik & Reisch"]')).toBeVisible();
+      await expect(container.getByRole('link', { name: 'Worthaft', exact: true })).toHaveCount(0);
+    };
+    await assertGamesLink(footer);
+    if (width < 768) {
+      await page.getByRole('button', { name: 'Menü öffnen' }).click();
+      await assertGamesLink(page.getByRole('dialog', { name: 'Navigation' }));
+    } else {
+      await assertGamesLink(page.locator('header nav'));
+    }
+  });
+}
