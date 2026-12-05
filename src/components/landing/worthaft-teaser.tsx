@@ -1,5 +1,5 @@
 
-import Link from 'next/link';
+import { WORTHAFT_CANONICAL } from '@/lib/games-host-policy';
 import { Button } from '@/components/ui/button';
 import { WorthaftIcon } from '@/components/ui/icons/worthaft-icon';
 
@@ -16,9 +16,7 @@ export function WorthaftTeaser() {
             </p>
           </div>
           <div className="flex flex-col sm:flex-row gap-4 pt-4">
-            <Link href="/worthaft">
-              <Button size="lg">Jetzt spielen</Button>
-            </Link>
+            <Button size="lg" asChild><a href={WORTHAFT_CANONICAL}>Jetzt spielen</a></Button>
           </div>
         </div>
       </div>

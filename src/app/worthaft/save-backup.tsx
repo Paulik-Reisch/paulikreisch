@@ -3,8 +3,11 @@
 import { useId, useRef, useState } from 'react';
 import { Download, Upload } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { downloadWorthaftBackup } from '@/lib/worthaft-backup-download';
+import { PUBLIC_ORIGIN } from '@/lib/admin-host-policy';
+import { WORTHAFT_TRANSFER_PATH } from '@/lib/games-host-policy';
 import {
-  applyWorthaftImport, exportWorthaftBackup, prepareWorthaftImport, readWorthaftBackupFile,
+  applyWorthaftImport, prepareWorthaftImport, readWorthaftBackupFile,
   WORTHAFT_BACKUP_KEYS, WORTHAFT_BACKUP_MAX_BYTES, type WorthaftImportPlan,
 } from '@/lib/worthaft-backup';
 import { getWorthaftDateString } from '@/lib/worthaft-daily-word';
@@ -47,14 +50,8 @@ export default function WorthaftSaveBackup({ today, solution, beforeReload }: {
 
   function saveFile() {
     try {
-      const result = exportWorthaftBackup(window.localStorage, today);
+      const result = downloadWorthaftBackup(today);
       if (!result.ok) { setMessage(errors[result.error]); return; }
-      const url = URL.createObjectURL(new Blob([result.value], { type: 'application/json' }));
-      window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = `worthaft-spielstand-${today}.json`;
-      link.click();
       setMessage('Deine Sicherungsdatei ist zum Download bereit.');
     } catch { setMessage('Die Sicherung konnte nicht heruntergeladen werden.'); }
   }
@@ -113,6 +110,9 @@ export default function WorthaftSaveBackup({ today, solution, beforeReload }: {
           if (file) void previewFile(file);
         }} />
       </div>
+      <a href={`${PUBLIC_ORIGIN}${WORTHAFT_TRANSFER_PATH}`} className="inline-flex min-h-11 items-center text-sm font-medium underline underline-offset-4">
+        Spielstand von der bisherigen Adresse holen
+      </a>
       {(loading || message) && <p role="status" className="text-sm">{loading ? 'Sicherung wird geprüft …' : message}</p>}
       {preview && (
         <div className="space-y-3 rounded-md bg-muted p-3 text-sm">

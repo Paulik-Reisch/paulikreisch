@@ -31,7 +31,6 @@ export async function GET() {
     { path: '/ueber/luin-schiffbauer', priority: 0.6, changefreq: 'monthly' },
     { path: '/games', priority: 0.7, changefreq: 'weekly' },
     { path: '/sudoku', priority: 0.8, changefreq: 'daily' },
-    { path: '/worthaft', priority: 0.8, changefreq: 'weekly' },
     { path: '/worthaft/ueber', priority: 0.6, changefreq: 'monthly' },
     { path: '/ratgeber', priority: 0.85, changefreq: 'weekly' },
     { path: '/ratgeber/satire-schreiben', priority: 0.85, changefreq: 'monthly' },
@@ -73,7 +72,8 @@ export async function GET() {
   }
 
   for (const page of legalPages as Array<{ id: string; lastUpdated: string | Date }>) {
-    if (/^(index-old|admin|internal|login|autoren)(\/|$)/.test(page.id)) continue;
+    if (/^(index-old|admin|internal|login|autoren)(\/|$)/.test(page.id) ||
+      /^(worthaft|worthaft\/spielstand-uebertragen)\/?$/.test(page.id)) continue;
     urls.push({
       loc: `${baseUrl}/${escapeXml(page.id)}`,
       lastmod: toW3C(new Date(page.lastUpdated)),

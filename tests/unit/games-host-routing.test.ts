@@ -28,7 +28,7 @@ test('legacy catalog links move only on the same origin; guest-save URLs remain 
     assert.equal(middleware(request(path, main, 'POST', `https://${main}`)).status, 403);
   }
   for (const host of [main, games]) {
-    for (const path of ['/worthaft', '/wikiland', '/sudoku', '/game-labs/bits', '/game-labs/wikiland/saved-game']) {
+    for (const path of ['/wikiland', '/sudoku', '/game-labs/bits', '/game-labs/wikiland/saved-game']) {
       const res = middleware(request(path, host));
       assert.equal(res.headers.get('location'), null);
       assert.equal(res.headers.get('x-middleware-next'), '1');
@@ -69,4 +69,42 @@ test('Games account and stats pages are exact, read-only Games-host surfaces', (
     assert.equal(middleware(request(path, games, 'POST', `https://${games}`)).status, 403);
     assert.equal(middleware(request(path + '/anything')).status, 404);
   }
+});
+
+
+test('the public Worthaft game moves permanently, while help and the read-only export stay on the apex', () => {
+  for (const host of [main, `www.${main}`]) {
+    for (const method of ['GET', 'HEAD']) {
+      const moved = middleware(request('/worthaft?utm_source=saved', host, method));
+      assert.equal(moved.status, 301);
+      assert.equal(moved.headers.get('location'), `https://${games}/worthaft?utm_source=saved`);
+    }
+    assert.equal(middleware(request('/worthaft', host, 'POST', `https://${host}`)).status, 403);
+  }
+  const game = middleware(request('/worthaft', games));
+  assert.equal(game.headers.get('x-middleware-next'), '1');
+  assert.equal(game.headers.get('x-robots-tag'), null);
+  const howto = middleware(request('/worthaft/ueber', main));
+  assert.equal(howto.headers.get('location'), null);
+  assert.equal(howto.headers.get('x-middleware-next'), '1');
+  const transfer = '/worthaft/spielstand-uebertragen';
+  assert.equal(middleware(request(transfer, main)).headers.get('x-middleware-next'), '1');
+  assert.match(middleware(request(transfer, main)).headers.get('x-robots-tag') ?? '', /noindex/);
+  assert.match(middleware(request(transfer, main)).headers.get('cache-control') ?? '', /no-store/);
+  assert.equal(middleware(request(transfer, main, 'POST')).status, 403);
+  for (const host of [games, 'admin.paulikreisch.de', 'm.paulikreisch.de', 'unknown.example']) {
+    assert.equal(middleware(request(transfer, host)).status, 404);
+  }
+});
+
+test('the Games sitemap contains only the indexable canonical Worthaft page', async () => {
+  const robots = middleware(request('/robots.txt'));
+  assert.equal(robots.status, 200);
+  assert.match(await robots.text(), /Sitemap: https:\/\/games\.paulikreisch\.de\/sitemap\.xml/);
+  const sitemap = middleware(request('/sitemap.xml'));
+  assert.equal(sitemap.status, 200);
+  const body = await sitemap.text();
+  assert.match(body, /<loc>https:\/\/games\.paulikreisch\.de\/worthaft<\/loc>/);
+  assert.equal(body.match(/<loc>/g)?.length, 1);
+  assert.match(middleware(request('/sudoku')).headers.get('x-robots-tag') ?? '', /noindex/);
 });

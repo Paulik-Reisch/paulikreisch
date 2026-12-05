@@ -2,6 +2,9 @@ import { PUBLIC_HOST } from './admin-host-policy';
 
 export const GAMES_HOST = `games.${PUBLIC_HOST}`;
 export const GAMES_ORIGIN = `https://${GAMES_HOST}`;
+export const WORTHAFT_PATH = '/worthaft';
+export const WORTHAFT_CANONICAL = `${GAMES_ORIGIN}${WORTHAFT_PATH}`;
+export const WORTHAFT_TRANSFER_PATH = '/worthaft/spielstand-uebertragen';
 export const GAMES_PLAYER_PATHS = { account: '/konto', stats: '/stats' } as const;
 
 export function isGamesPlayerPath(path: string): boolean {
@@ -41,5 +44,5 @@ export function isGamesAsset(path: string): boolean {
 }
 
 export function isGamesPreviewOnlyPath(path: string): boolean {
-  return isGamesPlayerPath(path) || path === '/games' || /^\/sudoku(?:\/|$)/.test(path);
+  return isGamesPlayerPath(path) || path === WORTHAFT_TRANSFER_PATH || path === '/games' || /^\/sudoku(?:\/|$)/.test(path);
 }

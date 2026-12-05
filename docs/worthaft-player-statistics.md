@@ -16,3 +16,12 @@ A win opens the selected result layout in the same update as the winning guess,
 without a timer, entrance fade, or required feedback step. Reloading a solved
 day opens the same result immediately. Optional word feedback remains accessible
 from the expanded statistics view; the loss and daily rollover flows are unchanged.
+
+## Moving to the Games origin
+
+The game uses `https://games.paulikreisch.de/worthaft`. The old publisher URL
+redirects permanently. The former origin offers a non-indexable, read-only
+`/worthaft/spielstand-uebertragen` utility that downloads the existing local
+JSON backup. The player explicitly imports this on Games using the existing
+preview and confirmation; no data is sent across origins or removed from the
+old browser store.
