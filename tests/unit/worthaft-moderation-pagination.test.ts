@@ -10,7 +10,7 @@ function loader(authorized=true){
  const db={collection:(name:string)=>{calls.push(['collection',name]);let cursor='';let bound=0;const query={orderBy:(field:string,direction:string)=>{calls.push(['orderBy',field,direction]);assert.equal(field,'__name__');assert.equal(direction,'asc');return query},limit:(n:number)=>{calls.push(['limit',n]);bound=n;return query},startAfter:(id:string)=>{calls.push(['startAfter',id]);cursor=id;return query},get:async()=>{const docs=all.filter(x=>x.id>cursor).slice(0,bound);return {docs,size:docs.length}}};return query}};
  const module={exports:{} as Record<string,unknown>};
  const compiled=ts.transpileModule(readFileSync('src/lib/worthaft-editor-repository.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
- vm.runInNewContext(compiled,{module,exports:module.exports,require:(name:string)=>name==='./session'?{getSession:async()=>authorized?{user:'admin'}:null}:name==='./firebase-admin'?{getAdminDb:()=>db}:name==='./worthaft-editor-service'?service:{}});
+ vm.runInNewContext(compiled,{module,exports:module.exports,require:(name:string)=>name==='./worthaft-management-session'?{getWorthaftManagementSession:async()=>authorized?{user:'admin'}:null}:name==='./firebase-admin'?{getAdminDb:()=>db}:name==='./worthaft-editor-service'?service:{}});
  return {load:module.exports.loadWorthaftModeration as (kind:'feedback'|'suggestions',cursor?:string|null)=>Promise<{entries:{id:string}[];nextCursor:string|null}>,calls};
 }
 test('moderation uses ascending document IDs, bounded26 reads,25 entries and stable exclusive cursors for both collections',async()=>{

@@ -8,3 +8,16 @@ test('mutations reject cross-origin and missing CSRF even when signed in',async(
 test('exact host isolation rejects unknown host and LP access to ads workspace',async()=>{const{handler,service}=fixture();assert.equal((await handler(request('/','GET',null,{host:'evil.paulikreisch.de'}))).status,404);const r=await service.create(lp,'fixture');assert.equal((await handler(request('/api/marketing/documents/'+r.id,'GET',null,{host:'ads.paulikreisch.de'}))).status,404);assert.deepEqual(await(await handler(request('/api/marketing/documents','GET',null,{host:'ads.paulikreisch.de'}))).json(),[]);});
 test('auth-only preview is no-store and noindex, public uses snapshot',async()=>{const{handler,service}=fixture();const r=await service.create(lp,'fixture');const preview=await handler(request('/preview/'+r.id));assert.equal(preview.status,200);assert.match(preview.headers.get('cache-control'),/no-store/);assert.match(preview.headers.get('x-robots-tag'),/noindex/);await service.publish(r.id,1,'fixture');assert.equal((await handler(request('/fixture','GET',null,{host:'lp.paulikreisch.de',auth:false}))).status,200);});
 test('streaming body limit enforced before parsing',async()=>{const{handler}=fixture();const response=await handler(request('/api/marketing/documents','POST',{document:{...lp,name:'x'.repeat(400001)}}));assert.equal(response.status,413);});
+
+test('the staged Worthaft link appears on the manager landing only', async () => {
+  const assets = { '/': { body: '<nav aria-label="Formate"></nav>', type: 'text/html' } };
+  const enabled = createMarketingHandler({ assets, showWorthaftManagement: true });
+  const disabled = createMarketingHandler({ assets });
+  const manager = new Request('https://m.paulikreisch.de/');
+  assert.match(await (await enabled(manager)).text(), /<a href="\/worthaft">Worthaft verwalten<\/a>/);
+  assert.doesNotMatch(await (await disabled(manager)).text(), /href="\/worthaft"/);
+  for (const host of ['lp.paulikreisch.de', 'ads.paulikreisch.de']) {
+    assert.equal(await (await enabled(new Request('https://' + host))).text(), assets['/'].body);
+  }
+  assert.equal(await (await enabled(new Request(manager.url, { method: 'HEAD' }))).text(), '');
+});

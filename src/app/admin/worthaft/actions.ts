@@ -2,8 +2,7 @@
 
 import { revalidateTag } from "next/cache";
 import { redirect } from "next/navigation";
-import { assertAdminMutationOrigin } from "@/lib/admin-request";
-import { getSession } from "@/lib/session";
+import { assertWorthaftMutationOrigin, getWorthaftManagementSession } from '@/lib/worthaft-management-session';
 import { refreshWorthaftWordLists } from "@/lib/worthaft-refresh";
 
 /**
@@ -12,14 +11,14 @@ import { refreshWorthaftWordLists } from "@/lib/worthaft-refresh";
  * which cannot notify the app. Admin session required.
  */
 export async function refreshWorthaftWordListsAction(): Promise<void> {
-  await assertAdminMutationOrigin();
+  await assertWorthaftMutationOrigin();
   const result = await refreshWorthaftWordLists({
-    getSession,
+    getSession: getWorthaftManagementSession,
     expireTag: (tag) => revalidateTag(tag, { expire: 0 }),
   });
 
   if (result === "unauthenticated") {
-    redirect("/login");
+    redirect("/worthaft"); // Old admin opens /login; m shows the Studio sign-in link.
   }
 
   redirect("/worthaft?refreshed=1");

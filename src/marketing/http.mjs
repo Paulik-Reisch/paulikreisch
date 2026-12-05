@@ -13,7 +13,10 @@ export async function readBinaryBody(request,maxBytes){const reader=request.body
  * scoped HttpOnly session and checks the current account allowlist/status.
  * auth.login/logout return Responses. Hosting adapter handles auth rate limits.
  */
-export function createMarketingHandler({service,auth,assets,files,links,newsletter,transportTest}){
+export function createMarketingHandler({service,auth,assets,files,links,newsletter,transportTest,showWorthaftManagement=false}){
+  const studioWithWorthaft = showWorthaftManagement && assets['/']
+    ? assets['/'].body.replace('</nav>', '<a href="/worthaft">Worthaft verwalten</a></nav>')
+    : null;
   return async request=>{try{
     const url=new URL(request.url),host=url.hostname,role=Object.entries(HOSTS).find(([,value])=>value===host)?.[0];
     if(!role||url.port)throw new MarketingError(404,'Nicht gefunden.');
@@ -21,7 +24,7 @@ export function createMarketingHandler({service,auth,assets,files,links,newslett
     if(!safe&&request.headers.get('origin')!==`https://${host}`)throw new MarketingError(403,'Andere Herkunft nicht erlaubt.');
     if(path==='/api/marketing/login'&&method==='POST')return await auth.login(request,host);
     if(path==='/api/marketing/logout'&&method==='POST') {const session=await auth.session(request,host);if(!session||request.headers.get('x-csrf-token')!==session.csrf)throw new MarketingError(403,'Sicherheitsprüfung fehlgeschlagen.');return await auth.logout(request,host);}
-    if(safe&&Object.hasOwn(assets,path))return new Response(method==='HEAD'?null:assets[path].body,{headers:{...PRIVATE,'content-type':assets[path].type,'content-security-policy':"default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self'; img-src 'self' data: https://static.paulikreisch.de; font-src 'self' data:; worker-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"}});
+    if(safe&&Object.hasOwn(assets,path))return new Response(method==='HEAD'?null:((path==='/'&&role==='manager'&&studioWithWorthaft)||assets[path].body),{headers:{...PRIVATE,'content-type':assets[path].type,'content-security-policy':"default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self'; img-src 'self' data: https://static.paulikreisch.de; font-src 'self' data:; worker-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"}});
     if(safe&&path==='/' )return new Response(method==='HEAD'?null:assets['/'].body,{headers:{...PRIVATE,'content-type':'text/html;charset=utf-8'}});
     // Crawler files and favicon: public on lp/ads, a blanket disallow on the manager host.
     if(safe&&['/robots.txt','/favicon.ico','/sitemap.xml','/llms.txt'].includes(path)){

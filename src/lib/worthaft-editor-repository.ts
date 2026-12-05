@@ -2,7 +2,7 @@ import 'server-only';
 import {persistentDailyEnabled,assertDailyWordRecord} from './worthaft-persistent-daily';
 import { FieldValue, type DocumentSnapshot, type Transaction } from 'firebase-admin/firestore';
 import { getAdminDb } from './firebase-admin';
-import { getSession } from './session';
+import { getWorthaftManagementSession } from './worthaft-management-session';
 import { getWorthaftDateString } from './worthaft-daily-word';
 import { WORTHAFT_WORDS_COLLECTION, WORTHAFT_ANTI_WORDS_COLLECTION, WORTHAFT_WORD_LIST_DOCUMENT, parseWorthaftWordList } from './worthaft-word-list-shared';
 import { planWorthaftListWrite } from './worthaft-editor-write-plan';
@@ -24,7 +24,7 @@ function listSnapshot(words: DocumentSnapshot, antiWords: DocumentSnapshot): Wor
 }
 
 async function requireSession() {
-  const session = await getSession();
+  const session = await getWorthaftManagementSession();
   if (!session) throw new WorthaftEditorError('Bitte erneut anmelden.');
   return session;
 }
