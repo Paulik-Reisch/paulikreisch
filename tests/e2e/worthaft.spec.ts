@@ -65,7 +65,7 @@ for (const width of [320, 375, 414, 768, 1440]) {
     const skip = page.getByRole('button', { name: 'Überspringen', exact: true });
     await expect(skip).toBeVisible();
     await skip.click();
-    await expect(page.getByText('Gratulation!', { exact: true })).toBeVisible();
+    await expect(page.getByText('Worttastisch!', { exact: true })).toBeVisible();
     expect(requests).toBe(0);
     expect(authRequests).toBe(0);
     await page.getByRole('button', { name: /Was ist das/ }).click();
@@ -76,7 +76,7 @@ for (const width of [320, 375, 414, 768, 1440]) {
     await page.screenshot({ path: `test-results/worthaft-definition-${width}.png`, fullPage: true });
     if (width === 375) {
       await page.reload();
-      await expect(page.getByText('Gratulation!', { exact: true })).toBeVisible({ timeout: 15000 });
+      await expect(page.getByText('Worttastisch!', { exact: true })).toBeVisible({ timeout: 15000 });
       await expect(page.getByRole('button', { name: 'Überspringen', exact: true })).toHaveCount(0);
       expect(requests).toBe(1);
     }
@@ -188,8 +188,71 @@ test('word explanation offers retry after a failed request and returns focus on 
   await expect(page.getByText('Eine Birne ist eine Frucht.', { exact: true })).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(trigger).toBeFocused();
-  await expect(page.getByText('Gratulation!', { exact: true })).toBeVisible();
+  await expect(page.getByText('Worttastisch!', { exact: true })).toBeVisible();
   await trigger.click();
   await expect(page.getByText('Eine Birne ist eine Frucht.', { exact: true })).toBeVisible();
   expect(attempts).toBe(2);
 });
+
+for (const width of [320, 375, 414, 768, 1440]) {
+  test(`Worthaft shows a responsive result banner and personal game history at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: width === 414 ? 'dark' : 'light' });
+    await page.route(/identitytoolkit|firestore.googleapis.com|securetoken/, route => route.abort());
+    await page.addInitScript(() => {
+      const berlin = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Berlin', year: 'numeric', month: '2-digit', day: '2-digit' });
+      const today = berlin.format(new Date());
+      const previous = (days: number) => new Date(Date.parse(today + 'T12:00:00Z') - days * 86_400_000).toISOString().slice(0, 10);
+      localStorage.setItem('hallowelt_cookie_consent', JSON.stringify({ necessary: true, analytics: false, marketing: false }));
+      localStorage.setItem(`worthaft-feedback-${today}`, 'skipped');
+      localStorage.setItem('worthaft-stats', JSON.stringify({ games: 5, wins: 3, streak: 3, maxStreak: 3 }));
+      if (!localStorage.getItem('worthaft-history-v1')) localStorage.setItem('worthaft-history-v1', JSON.stringify([
+        { date: previous(4), outcome: 'won', guesses: 2, rowTimes: [20_000, 30_000] },
+        { date: previous(2), outcome: 'lost', guesses: 6, rowTimes: [15_000, 30_000, 20_000, 30_000, 10_000, 40_000] },
+        { date: previous(1), outcome: 'won', guesses: 4, rowTimes: [9_000, 15_000, 30_000, 20_000] },
+      ]));
+      localStorage.setItem('worthaft-daily-game', JSON.stringify({
+        date: today, status: 'won', guesses: [{ guess: 'BIRNE', statuses: Array(5).fill('correct') }],
+        letterStatuses: {}, rowTimes: [25_000],
+      }));
+      Object.defineProperty(navigator, 'share', { configurable: true, value: (data: ShareData) => {
+        document.documentElement.dataset.sharedResult = data.text;
+        return Promise.resolve();
+      } });
+      Object.defineProperty(navigator, 'canShare', { configurable: true, value: () => false });
+    });
+    await page.goto('/worthaft');
+    const banner = page.getByTestId('worthaft-result-banner');
+    await expect(banner.getByRole('heading', { name: 'Worttastisch!', exact: true })).toBeVisible();
+    if (width >= 768) expect((await banner.boundingBox())!.width).toBe(width);
+    await banner.getByRole('button', { name: 'Ergebnis teilen', exact: true }).click();
+    await expect(page.locator('html')).toHaveAttribute('data-shared-result', /Mein Ergebnis: 1 \/ 6/);
+    await banner.getByRole('button', { name: 'Statistiken', exact: true }).click();
+    await expect(banner.getByRole('heading', { name: 'Spielergebnis & Statistik' })).toBeFocused();
+    for (const [label, expected] of [['Streak', /2\s*Tage/], ['Gewinnrate', /60 %/], ['Fehlerrate', /40 %/], ['Geschwindigkeit', /Pro Zeile/], ['Ø Versuche', /Im Schnitt pro Sieg/], ['Blitzlösungen', /höchstens 3/]] as const) {
+      const tile = banner.getByRole('button', { name: new RegExp('^' + label) });
+      await expect(tile).toContainText(expected);
+      await tile.click();
+      const details = banner.getByRole('region', { name: label + ' im Verlauf' });
+      await expect(details).toBeVisible();
+      await details.getByRole('button', { name: 'Balkendiagramm' }).click();
+      await expect(details.getByRole('button', { name: 'Balkendiagramm' })).toHaveAttribute('aria-pressed', 'true');
+      await details.getByLabel('Spiel im Detail').selectOption({ index: 2 });
+      await expect(details.getByText('Verloren', { exact: true })).toBeVisible();
+      await expect(details.getByRole('list', { name: 'Gemessene Zeilenzeiten' }).locator('li')).toHaveCount(6);
+      await details.getByRole('button', { name: 'Diagramm schließen' }).click();
+      await expect(tile).toBeFocused();
+    }
+    const download = page.waitForEvent('download');
+    await banner.getByRole('button', { name: 'Statistik als Bild teilen', exact: true }).click();
+    expect((await download).suggestedFilename()).toBe('worthaft-statistik.png');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await banner.getByRole('button', { name: 'Zurück zum Ergebnis' }).click();
+    await expect(banner.getByRole('button', { name: 'Statistiken' })).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('button', { name: 'Spielergebnis ansehen' })).toBeFocused();
+    await page.reload();
+    await expect(banner).toBeVisible();
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('worthaft-history-v1')!).length)).toBe(4);
+  });
+}

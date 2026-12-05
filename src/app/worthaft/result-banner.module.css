@@ -1,0 +1,114 @@
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 48;
+  background: rgb(16 25 43 / 24%);
+  backdrop-filter: blur(2px);
+}
+.banner {
+  position: fixed;
+  z-index: 49;
+  left: 0;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  max-height: min(94dvh, 68rem);
+  overscroll-behavior: contain;
+  overflow-y: auto;
+  background: hsl(var(--background));
+  color: hsl(var(--foreground));
+  box-shadow: 0 25px 85px rgb(11 23 48 / 26%);
+  animation: banner-in 220ms ease-out both;
+}
+.banner[data-expanded='true'] {
+  max-height: 92dvh;
+  background: hsl(var(--background));
+}
+@keyframes banner-in {
+  from { opacity: 0; transform: translateY(calc(-50% + 10px)); }
+  to { opacity: 1; transform: translateY(-50%); }
+}
+.banner h2 {
+  margin: 0;
+  font-size: clamp(1.7rem, 3.2vw, 2.85rem);
+  line-height: 1.05;
+  letter-spacing: -.055em;
+  font-weight: 850;
+  overflow-wrap: anywhere;
+}
+.banner h2:focus { outline: none; }
+.resultPanel {
+  position: relative;
+  text-align: center;
+  max-width: 44rem;
+  margin: auto;
+  padding: clamp(2.4rem, 4vw, 3.3rem) 1.1rem 1.8rem;
+}
+.logo { margin: 0 auto .95rem; width: 3.5rem; height: 3.5rem; }
+.description { margin: .7rem auto 0; color: hsl(var(--muted-foreground)); font-size: .99rem; }
+.solution { color: hsl(var(--foreground)); letter-spacing: .045em; }
+.nextGame {
+  margin-top: .55rem;
+  font-size: .83rem;
+  color: hsl(var(--muted-foreground));
+}
+.nextGame strong { font-variant-numeric: tabular-nums; color: hsl(var(--foreground)); }
+.actions {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .55rem;
+  margin-top: 1.35rem;
+}
+.primary,.secondary,.close,.iconButton {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: .5rem;
+  border-radius: .65rem;
+  font-size: .9rem;
+  font-weight: 720;
+  line-height: 1.2;
+  min-height: 2.72rem;
+  padding: .6rem .9rem;
+  transition: background-color 140ms, transform 140ms;
+}
+.primary svg,.secondary svg,.close svg,.iconButton svg { width: 1.12rem; height: 1.12rem; flex: none; }
+.primary { color: #fff; background: #1857d6; }
+.primary:hover { background: #1147b4; }
+.primary:disabled { opacity: .6; cursor: not-allowed; }
+.secondary,.close,.iconButton { color: hsl(var(--foreground)); background: hsl(var(--muted)); }
+.secondary:hover,.close:hover,.iconButton:hover { background: hsl(var(--accent)); }
+.close,.iconButton { padding: 0; width: 2.72rem; }
+.close { position: absolute; top: .75rem; right: max(.75rem, calc((100% - 76rem) / 2)); z-index: 1; }
+.primary:focus-visible,.secondary:focus-visible,.close:focus-visible,.iconButton:focus-visible {
+  outline: 2px solid #2268ff;
+  outline-offset: 3px;
+}
+.definition { display: flex; justify-content: center; margin-top: .75rem; }
+.statsPanel { width: min(100% - 2.5rem, 68rem); margin: 0 auto; padding: 2.25rem 0 1.25rem; text-align: center; }
+.statsHeader { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .55rem; }
+.statsLogo { width: 1.75rem; height: 1.75rem; }
+.statsPanel > .description { margin-bottom: 1.5rem; }
+.status { min-height: 1.2rem; margin-top: .6rem; color: hsl(var(--muted-foreground)); font-size: .82rem; }
+@media (max-width: 639px) {
+  .banner,.banner[data-expanded='true'] { top: auto; bottom: 0; transform: none; max-height: 92dvh; border-radius: 1.3rem 1.3rem 0 0; padding-bottom: env(safe-area-inset-bottom); animation-name: sheet-in; }
+  .statsPanel { width: calc(100% - 1.5rem); padding-top: 3.6rem; }
+  .resultPanel { padding-top: 2.6rem; }
+}
+@keyframes sheet-in { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+@media (prefers-reduced-motion: reduce) {
+  .banner { animation: none; }
+  .primary,.secondary,.close,.iconButton { transition: none; }
+}
+.definition > button {
+  width: auto;
+  min-height: 2rem;
+  height: auto;
+  padding: .3rem .6rem;
+  background: transparent;
+  box-shadow: none;
+  color: hsl(var(--muted-foreground));
+}
+.definition > button:hover { color: hsl(var(--foreground)); background: hsl(var(--muted)); }

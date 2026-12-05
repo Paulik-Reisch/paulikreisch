@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Header } from '@/components/landing/header';
 import { Footer } from '@/components/landing/footer';
@@ -17,7 +17,7 @@ import {
 } from "@/components/ui/dialog";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet";
 import { useIsMobile } from '@/hooks/use-mobile';
-import { Share2, ArrowRight, Delete, HelpCircle, Volume2, VolumeX, Flame, Settings as Gear, Music, Info, Sparkles, Check } from 'lucide-react';
+import { ArrowRight, Delete, HelpCircle, Volume2, VolumeX, Flame, Settings as Gear, Music, Info, Sparkles, Check } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ImageWithLoader as Image } from '@/components/ui/image-with-loader';
@@ -25,7 +25,11 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import FeedbackDrawer from './FeedbackDrawer';
-import WordDefinitionDialog from './WordDefinitionDialog';
+import ResultBanner from './result-banner';
+import {
+  computePlayerStats, parseWorthaftHistory, upsertWorthaftRecord,
+  type WorthaftGameRecord,
+} from '@/lib/worthaft-player-stats';
 import { initializeFirebase } from '@/firebase';
 import { ensureWorthaftAuth } from '@/firebase/on-demand-auth';
 import { addDoc, collection, serverTimestamp } from 'firebase/firestore';
@@ -100,6 +104,8 @@ const useSettings = () => {
 
 const WORD_LENGTH = 5;
 const MAX_GUESSES = 6;
+const HISTORY_KEY = 'worthaft-history-v1';
+const STATS_KEY = 'worthaft-stats';
 
 type LetterStatus = 'correct' | 'present' | 'absent' | 'empty' | 'tbd';
 
@@ -349,132 +355,6 @@ const Grid = ({ guesses, currentGuess, isShaking, currentRowIndex, activeIndex, 
       })}
     </div>
   );
-};
-
-
-const ResultsContent = ({ solution, guesses, gameState, stats, timeToNextGame, shareResults, shareSolution, rowTimes }: {
-    solution: string;
-    guesses: { guess: string; statuses: LetterStatus[] }[];
-    gameState: 'playing' | 'won' | 'lost';
-    stats: { games: number; wins: number; streak: number; maxStreak: number; };
-    timeToNextGame: string;
-    shareResults: () => void;
-    shareSolution: () => void;
-    rowTimes: number[];
-}) => {
-    const winRate = stats.games > 0 ? Math.round((stats.wins / stats.games) * 100) : 0;
-    const totalTime = rowTimes.reduce((sum, t) => sum + t, 0);
-    const formatDurationLocal = (ms: number) => {
-        const totalSeconds = Math.floor(ms / 1000);
-        const minutes = Math.floor(totalSeconds / 60);
-        const seconds = totalSeconds % 60;
-        return `${minutes}:${seconds.toString().padStart(2, '0')}`;
-    };
-
-    return (
-    <>
-        <div className="text-center">
-            <p className="text-sm uppercase font-bold text-muted-foreground">Ergebnis</p>
-            <p className="text-4xl font-bold">{gameState === 'won' ? guesses.length : 'X'} / {MAX_GUESSES}</p>
-            <p className="text-sm text-muted-foreground mt-1">in {formatDurationLocal(totalTime)} Minuten</p>
-        </div>
-
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center my-6">
-            <div className="p-2 bg-muted rounded-lg">
-                <p className="text-xl font-bold">{stats.games}</p>
-                <p className="text-xs text-muted-foreground">Gespielt</p>
-            </div>
-            <div className="p-2 bg-muted rounded-lg">
-                <p className="text-xl font-bold">{winRate}%</p>
-                <p className="text-xs text-muted-foreground">Gewinnrate</p>
-            </div>
-             <div className="p-2 bg-muted rounded-lg">
-                <p className="text-xl font-bold">{stats.streak}</p>
-                <p className="text-xs text-muted-foreground">Gewinn-Serie</p>
-            </div>
-             <div className="p-2 bg-muted rounded-lg">
-                <p className="text-xl font-bold">{stats.maxStreak}</p>
-                <p className="text-xs text-muted-foreground">Beste Serie</p>
-            </div>
-        </div>
-
-        <div className="text-center mb-6">
-            <p className="font-semibold">Nächstes Spiel in:</p>
-            <p className="font-mono text-2xl font-bold">{timeToNextGame || '...'}</p>
-        </div>
-
-
-        <div className="flex items-center gap-2">
-            {gameState === 'won' && <WordDefinitionDialog word={solution} />}
-            <Button size="lg" onClick={shareResults} className="min-w-0 flex-1 gap-2 px-3">
-                <Share2 className="h-5 w-5 shrink-0" aria-hidden="true" />
-                Teilen
-            </Button>
-        </div>
-    </>
-    )
-};
-
-const GameEndDisplay = (props: {
-    isOpen: boolean;
-    onOpenChange: (open: boolean) => void;
-    solution: string;
-    guesses: { guess: string; statuses: LetterStatus[] }[];
-    gameState: 'playing' | 'won' | 'lost';
-    stats: { games: number; wins: number; streak: number; maxStreak: number; };
-    timeToNextGame: string;
-    shareResults: () => void;
-    shareSolution: () => void;
-    rowTimes: number[];
-}) => {
-    const isMobile = useIsMobile();
-    const { isOpen, onOpenChange, ...rest } = props;
-
-    if (isMobile) {
-        return (
-            <Sheet open={isOpen} onOpenChange={onOpenChange}>
-                <SheetContent
-                    side="bottom"
-                    className="p-0 pt-0 max-h-[90vh] overflow-y-auto rounded-xl"
-                    style={{
-                        left: '1rem',
-                        right: '1rem',
-                        bottom: 'calc(env(safe-area-inset-bottom, 0px) + 1rem)',
-                    }}
-                >
-                    <div className="p-6">
-                        <SheetHeader className="text-center">
-                            <SheetTitle className="text-2xl font-bold font-headline">
-                                {rest.gameState === 'won' ? 'Gratulation!' : rest.gameState === 'lost' ? 'Leider verloren!' : 'Du hast bereits gespielt!'}
-                            </SheetTitle>
-                            <SheetDescription className="text-muted-foreground pt-1">
-                                Das heutige Wort: <span className="font-bold text-primary">{rest.solution}</span>
-                            </SheetDescription>
-                        </SheetHeader>
-                        <ResultsContent {...rest} />
-                    </div>
-                </SheetContent>
-            </Sheet>
-        );
-    }
-
-    return (
-        <Dialog open={isOpen} onOpenChange={onOpenChange}>
-            <DialogContent className="p-0 max-w-sm rounded-t-lg overflow-hidden">
-                <div className="p-6">
-                    <DialogHeader>
-                        <DialogTitle className="text-2xl font-bold font-headline text-center">
-                            {rest.gameState === 'won' ? 'Gratulation!' : rest.gameState === 'lost' ? 'Leider verloren!' : 'Du hast bereits gespielt!'}
-                        </DialogTitle>
-                        <DialogDescription className="text-muted-foreground pt-1 text-center">
-                            Das heutige Wort: <span className="font-bold text-primary">{rest.solution}</span>
-                        </DialogDescription>
-                    </DialogHeader>
-                    <ResultsContent {...rest} />
-                </div>
-            </DialogContent>
-        </Dialog>
-    );
 };
 
 
@@ -896,6 +776,10 @@ export default function WorthaftGame({
     const [gameState, setGameState] = useState<'playing' | 'won' | 'lost'>('playing');
     const [letterStatuses, setLetterStatuses] = useState<{ [key: string]: LetterStatus }>({});
     const [stats, setStats] = useState({ games: 0, wins: 0, streak: 0, maxStreak: 0 });
+    const [history, setHistory] = useState<WorthaftGameRecord[]>([]);
+    const statsSummary = useMemo(() => computePlayerStats(history, dailyDate, stats), [history, dailyDate, stats]);
+    const reopenResultRef = useRef<HTMLButtonElement>(null);
+    const completionRef = useRef(false);
     const [isCompletedToday, setIsCompletedToday] = useState(false);
     const [timeToNextGame, setTimeToNextGame] = useState('');
     const [isShaking, setIsShaking] = useState(false);
@@ -933,6 +817,40 @@ export default function WorthaftGame({
         };
         worthaftStorage.setItem('worthaft-daily-game', JSON.stringify(dailyState));
     }, [dailyDate]);
+
+    const recordCompletion = useCallback((record: WorthaftGameRecord) => {
+        const stored = parseWorthaftHistory(worthaftStorage.getItem(HISTORY_KEY));
+        const latest = stored.length ? stored : history;
+        const alreadyRecorded = latest.some(item => item.date === record.date);
+        const nextHistory = upsertWorthaftRecord(latest, record);
+        const previous = parseWorthaftStats(worthaftStorage.getItem(STATS_KEY)) ?? stats;
+        const next = computePlayerStats(nextHistory, dailyDate, {
+            games: previous.games + (alreadyRecorded ? 0 : 1),
+            wins: previous.wins + (!alreadyRecorded && record.outcome === 'won' ? 1 : 0),
+            streak: 0,
+            maxStreak: previous.maxStreak,
+        });
+        const nextStats = {
+            games: next.played, wins: next.wins,
+            streak: next.metrics.streak.value ?? 0, maxStreak: next.longestStreak,
+        };
+        worthaftStorage.setItem(HISTORY_KEY, JSON.stringify(nextHistory));
+        worthaftStorage.setItem(STATS_KEY, JSON.stringify(nextStats));
+        setHistory(nextHistory);
+        setStats(nextStats);
+    }, [dailyDate, history, stats]);
+
+    useEffect(() => {
+        const onStorage = (event: StorageEvent) => {
+            if (event.key === HISTORY_KEY) setHistory(parseWorthaftHistory(event.newValue));
+            if (event.key === STATS_KEY) {
+                const next = parseWorthaftStats(event.newValue);
+                if (next) setStats(next);
+            }
+        };
+        window.addEventListener('storage', onStorage);
+        return () => window.removeEventListener('storage', onStorage);
+    }, []);
 
     useEffect(() => {
         // Initialize audio element on client
@@ -979,14 +897,25 @@ export default function WorthaftGame({
             const wordOfTheDay = dailyWord;
             setSolution(wordOfTheDay);
 
-            const parsedStats = parseWorthaftStats(worthaftStorage.getItem('worthaft-stats'));
+            const parsedStats = parseWorthaftStats(worthaftStorage.getItem(STATS_KEY));
             if (parsedStats) setStats(parsedStats);
 
+            let savedHistory = parseWorthaftHistory(worthaftStorage.getItem(HISTORY_KEY));
             const savedGame = worthaftStorage.getItem('worthaft-daily-game');
             let completedToday = false;
             if (savedGame) {
                 try {
                     const dailyState = parseWorthaftDailyGame(savedGame);
+                    if (dailyState && dailyState.date <= todayStr && dailyState.status !== 'playing') {
+                        const nextHistory = upsertWorthaftRecord(savedHistory, {
+                            date: dailyState.date, outcome: dailyState.status,
+                            guesses: dailyState.guesses.length, rowTimes: dailyState.rowTimes ?? [],
+                        });
+                        if (JSON.stringify(nextHistory) !== JSON.stringify(savedHistory)) {
+                            worthaftStorage.setItem(HISTORY_KEY, JSON.stringify(nextHistory));
+                        }
+                        savedHistory = nextHistory;
+                    }
                     // Invalid data is ignored, not erased. Valid statistics,
                     // settings, feedback decisions and unrelated keys survive.
                     if (dailyState && dailyState.date === todayStr) {
@@ -1018,6 +947,8 @@ export default function WorthaftGame({
                 }
             }
 
+            setHistory(savedHistory);
+            completionRef.current = completedToday;
             if (completedToday) {
                 rowTimerRef.current = null;
                 clearWorthaftRowStart(worthaftStorage);
@@ -1175,7 +1106,7 @@ export default function WorthaftGame({
     };
 
     const handleEnter = useCallback(() => {
-        if (!isWordListReady || gameState !== 'playing') return;
+        if (!isWordListReady || gameState !== 'playing' || completionRef.current) return;
         // Do not submit or edit yesterday's board while fresh server data loads.
         if (getWorthaftDateString() !== dailyDate) { router.refresh(); return; }
 
@@ -1205,25 +1136,18 @@ export default function WorthaftGame({
             setGuesses(newGuesses);
             setLetterStatuses(newLetterStatuses);
             setGameState('won');
+            completionRef.current = true;
             // 🎆 Fireworks — respektiert Animationen-Einstellung
             try {
               const raw = worthaftStorage.getItem('worthaft-settings');
               const parsed = raw ? JSON.parse(raw) : {};
               const animOn = parsed.animationsEnabled !== false;
-              if (animOn) fireWorthaftFireworks();
-            } catch { fireWorthaftFireworks(); }
+              if (animOn && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) fireWorthaftFireworks();
+            } catch { /* Let the result display even if animations are unavailable. */ }
             setRowTimes(newRowTimes);
             setCurrentGuess(Array(WORD_LENGTH).fill('')); // Clear current guess
 
-            const newStreak = (stats.streak || 0) + 1;
-            const newStats = {
-                games: (stats.games || 0) + 1,
-                wins: (stats.wins || 0) + 1,
-                streak: newStreak,
-                maxStreak: Math.max(stats.maxStreak || 0, newStreak)
-            };
-            setStats(newStats);
-            worthaftStorage.setItem('worthaft-stats', JSON.stringify(newStats));
+            recordCompletion({ date: dailyDate, outcome: 'won', guesses: newGuesses.length, rowTimes: newRowTimes });
             rowTimerRef.current = null;
             clearWorthaftRowStart(worthaftStorage);
             saveState(newGuesses, 'won', newLetterStatuses, hotTip, newRowTimes);
@@ -1291,14 +1215,8 @@ export default function WorthaftGame({
             setRowTimes(newRowTimes);
             setGameState('lost');
             setCurrentGuess(Array(WORD_LENGTH).fill('')); // Clear current guess
-            const newStats = {
-                games: (stats.games || 0) + 1,
-                wins: stats.wins || 0,
-                streak: 0,
-                maxStreak: stats.maxStreak || 0
-            };
-            setStats(newStats);
-            worthaftStorage.setItem('worthaft-stats', JSON.stringify(newStats));
+            completionRef.current = true;
+            recordCompletion({ date: dailyDate, outcome: 'lost', guesses: newGuesses.length, rowTimes: newRowTimes });
             rowTimerRef.current = null;
             clearWorthaftRowStart(worthaftStorage);
             saveState(newGuesses, 'lost', newLetterStatuses, hotTip, newRowTimes);
@@ -1321,7 +1239,7 @@ export default function WorthaftGame({
             writeWorthaftRowTimer(worthaftStorage, getTodayString(), 0);
             saveState(newGuesses, 'playing', newLetterStatuses, hotTip, newRowTimes);
         }
-    }, [currentGuess, dailyDate, gameState, guesses, letterStatuses, solution, stats, toast, saveState, hotTip, rowTimes, isWordListReady, antiWords, words, router]);
+    }, [currentGuess, dailyDate, gameState, guesses, letterStatuses, solution, recordCompletion, toast, saveState, hotTip, rowTimes, isWordListReady, antiWords, words, router]);
 
     const handleDelete = () => {
         if (gameState !== 'playing') return;
@@ -1389,7 +1307,8 @@ export default function WorthaftGame({
         ? (hotTip.attempt ? `\n🔥 Heißer Tipp in Versuch ${hotTip.attempt} verwendet.` : '\n🔥 Heißer Tipp verwendet.')
         : '';
     const totalTime = rowTimes.reduce((sum, time) => sum + time, 0);
-    const sharedResult = `Mein Ergebnis: ${gameState === 'won' ? guesses.length : 'X'} / ${MAX_GUESSES} innerhalb von ${formatDuration(totalTime)} Minuten${tipUsedLine}`;
+    const shareTime = rowTimes.length === guesses.length ? ` in ${formatDuration(totalTime)} min` : '';
+    const sharedResult = `Mein Ergebnis: ${gameState === 'won' ? guesses.length : 'X'} / ${MAX_GUESSES}${shareTime}${tipUsedLine}`;
 
     const shareResults = async () => {
         const text = `${sharedResult}
@@ -1403,46 +1322,17 @@ https://paulikreisch.de/worthaft`;
             text: text,
         };
 
-        if (navigator.share) {
-            try {
-                await navigator.share(shareData);
-            } catch (error) {
-                console.log('Teilen abgebrochen', error);
+        try {
+            if (navigator.share) {
+                try { await navigator.share(shareData); return; }
+                catch (error) {
+                    if (error instanceof DOMException && error.name === 'AbortError') return;
+                }
             }
-        } else {
-            navigator.clipboard.writeText(text).then(() => {
-                toast({ title: 'Kopiert!', description: 'Ergebnis in die Zwischenablage kopiert.', duration: 2000 });
-            });
-        }
-    };
-
-    const shareSolution = async () => {
-        const text = `Worthaft – Das Paulik & Reisch Spiel (LÖSUNG GELEAKT 🤫)
-
-${sharedResult}
-
-Lösung: ${solution.toUpperCase()}
-
-${resultGrid}
-
-Jetzt selber spielen:`;
-
-        const shareData = {
-            title: 'Worthaft – Das Paulik & Reisch Spiel (Lösung)',
-            text,
-            url: 'https://paulikreisch.de/worthaft',
-        };
-
-        if (navigator.share) {
-            try {
-                await navigator.share(shareData);
-            } catch (error) {
-                console.log('Teilen abgebrochen', error);
-            }
-        } else {
-            navigator.clipboard.writeText(`${text}\n\nhttps://paulikreisch.de/worthaft`).then(() => {
-                toast({ title: 'Kopiert!', description: 'Lösung in die Zwischenablage kopiert.', duration: 2000 });
-            });
+            await navigator.clipboard.writeText(text);
+            toast({ title: 'Kopiert!', description: 'Ergebnis in die Zwischenablage kopiert.', duration: 2000 });
+        } catch {
+            toast({ title: 'Teilen nicht möglich', description: 'Der Browser erlaubt den Zugriff auf die Zwischenablage nicht.', duration: 3000 });
         }
     };
 
@@ -1519,6 +1409,12 @@ Jetzt selber spielen:`;
                             boardWidth={boardWidth}
                         />
                     </div>
+                    {gameState !== 'playing' && (
+                        <Button ref={reopenResultRef} variant="outline" type="button" className="relative z-10 mt-4"
+                            onClick={() => setIsDialogOpen(true)}>
+                            Spielergebnis ansehen
+                        </Button>
+                    )}
                     {/* Sonnenschein-Halbkreis-Glow hinter der Tastatur (laufende Motion) */}
                     <div
                         aria-hidden
@@ -1550,18 +1446,19 @@ Jetzt selber spielen:`;
                 />
             </div>
             <Footer />
-            <GameEndDisplay
-                            isOpen={isDialogOpen}
-                            onOpenChange={setIsDialogOpen}
-                            solution={solution}
-                            guesses={guesses}
-                            gameState={gameState}
-                            stats={stats}
-                            timeToNextGame={timeToNextGame}
-                            shareResults={shareResults}
-                            shareSolution={shareSolution}
-                            rowTimes={rowTimes}
-                        />
+            {gameState !== 'playing' && (
+                <ResultBanner
+                    open={isDialogOpen}
+                    onOpenChange={setIsDialogOpen}
+                    solution={solution}
+                    attempts={guesses.length}
+                    outcome={gameState}
+                    stats={statsSummary}
+                    timeToNextGame={timeToNextGame}
+                    shareResult={() => void shareResults()}
+                    onRestoreFocus={() => reopenResultRef.current?.focus()}
+                />
+            )}
              <HotTipDisplay
                  isOpen={showHotTipDialog}
                  onOpenChange={setShowHotTipDialog}
@@ -1572,13 +1469,13 @@ Jetzt selber spielen:`;
                  onOpenChange={(open) => {
                      setIsFeedbackOpen(open);
                      if (!open) {
-                         // Feedback abgeschlossen -> Statistik-Popup/drawer zeigen (unabhängig davon,
+                         // Feedback abgeschlossen -> Ergebnisbanner zeigen (unabhängig davon,
                          // ob heute schon Feedback gegeben wurde).
                          setIsDialogOpen(true);
                      }
                  }}
                  onClose={() => {
-                     // „Danke"-Screen geschlossen -> Feedback zu & Ergebnis-Modal auf.
+                     // „Danke"-Screen geschlossen -> Feedback zu & Ergebnisbanner auf.
                      setIsFeedbackOpen(false);
                      setIsDialogOpen(true);
                  }}
