@@ -35,6 +35,11 @@ test('legacy catalog links move only on the same origin; guest-save URLs remain 
     }
   }
   assert.equal(middleware(request('/bits')).headers.get('location'), `https://${games}/game-labs/bits`);
+  for (const host of [main, games]) {
+    for (const legacySudoku of ['/game-labs/sudoku', '/gamelabs/sudoku/']) {
+      assert.equal(middleware(request(legacySudoku + '?x=2', host)).headers.get('location'), `https://${host}/sudoku?x=2`);
+    }
+  }
 });
 
 test('Games host permits game dependencies and blocks other pages, APIs and private surfaces', () => {

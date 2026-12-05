@@ -3,7 +3,7 @@
 ## Branch preview and public routes
 
 - The collection is at `/games`. Legacy catalog entry points `/game-labs` and `/gamelabs` redirect there on the main website. They do not redirect gameplay routes or move saved progress to another origin.
-- `/worthaft`, `/wikiland`, `/sudoku`, and the existing Bits route `/game-labs/bits` remain playable on the main website.
+- `/worthaft`, `/wikiland`, `/sudoku`, and the existing Bits route `/game-labs/bits` remain playable on the main website. Old-style Sudoku links under either spelling of Game Labs redirect to `/sudoku`.
 - The Games host's `/` rewrites internally to the same catalog. Short `/bits` goes to the existing game path because the Bits cookie is path-scoped. The host route table deliberately excludes site admin/login, unrelated web services, and arbitrary write methods. Worthaft's definition request is the only web API allowed there today, using exact same-origin POST.
 - On the staged Games host, mirrored public pages send `X-Robots-Tag: noindex, follow`; the main site's canonical URLs and XML sitemap remain the source of truth. No live DNS or Firebase configuration was changed by this branch.
 

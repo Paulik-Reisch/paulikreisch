@@ -21,6 +21,10 @@ export function isGamesCatalogAlias(path: string): boolean {
   return path === '/game-labs' || path === '/game-labs/' || path === '/gamelabs' || path === '/gamelabs/';
 }
 
+export function isGamesSudokuAlias(path: string): boolean {
+  return /^\/game-?labs\/sudoku\/?$/.test(path);
+}
+
 export function isGamesPage(path: string): boolean {
   return gamePages.has(path);
 }

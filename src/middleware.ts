@@ -1,7 +1,7 @@
 import { SHORT_LINK_HOSTS, SHORT_LINK_CODE } from './lib/short-links';
 import { NextResponse, type NextRequest } from 'next/server';
 import {
-  GAMES_HOST, GAMES_ORIGIN, GAMES_WORD_DEFINITION_PATH, isGamesAsset, isGamesCatalogAlias, isGamesPage,
+  GAMES_HOST, GAMES_ORIGIN, GAMES_WORD_DEFINITION_PATH, isGamesAsset, isGamesCatalogAlias, isGamesPage, isGamesSudokuAlias,
 } from './lib/games-host-policy';
 import { ANALYTICS_HOST, ANALYTICS_ORIGIN, STATIC_HOST, isHiddenManagementPath } from './lib/management-hosts';
 import {
@@ -54,6 +54,7 @@ export function middleware(request: NextRequest) {
     if (path === '/games' || path === '/games/' || isGamesCatalogAlias(path)) return staged(move(GAMES_ORIGIN, '/'));
     // Keep the existing cookie path and permit a human-friendly bookmark.
     if (path === '/bits') return staged(move(GAMES_ORIGIN, '/game-labs/bits'));
+    if (isGamesSudokuAlias(path)) return staged(move(GAMES_ORIGIN, '/sudoku'));
     if (isGamesPage(path)) return staged(NextResponse.next());
     if (isGamesAsset(path)) return NextResponse.next();
     return privateResponse(new NextResponse('Not found', { status: 404 }));
@@ -61,9 +62,10 @@ export function middleware(request: NextRequest) {
 
   const localCatalog = process.env.NODE_ENV !== 'production' &&
     isLocalHost(normalizeHost(request.headers.get('host')));
-  if (isGamesCatalogAlias(path) && (host === PUBLIC_HOST || localCatalog)) {
+  const publicGamesAlias = isGamesCatalogAlias(path) ? '/games' : isGamesSudokuAlias(path) ? '/sudoku' : null;
+  if (publicGamesAlias && (host === PUBLIC_HOST || localCatalog)) {
     if (!safe) return reject();
-    const url = new URL('/games', localCatalog ? request.nextUrl.origin : PUBLIC_ORIGIN);
+    const url = new URL(publicGamesAlias, localCatalog ? request.nextUrl.origin : PUBLIC_ORIGIN);
     url.search = search;
     return NextResponse.redirect(url, 308);
   }
