@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import Link from 'next/link';
+import { PUBLIC_ORIGIN } from '@/lib/admin-host-policy';
 import { ArrowUpRight, Check, CircleHelp, Lightbulb, LockKeyhole, RotateCcw, Undo2 } from 'lucide-react';
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
@@ -136,7 +137,7 @@ export default function BitsPage() {
     <div className={styles.page}>
       <header className={styles.nav}>
         <div className={styles.navInner}>
-          <Link href="/" className={styles.brand} aria-label="Paulik und Reisch Startseite"><Logo className="h-8 w-auto" /><span>Paulik &amp; Reisch</span></Link>
+          <Link href={PUBLIC_ORIGIN} className={styles.brand} aria-label="Paulik und Reisch Startseite"><Logo className="h-8 w-auto" /><span>Paulik &amp; Reisch</span></Link>
           <div className={styles.heading}><span className={styles.titleMark} aria-hidden="true"><i>0</i><i>1</i></span><h1 id="bits-title">Bits</h1></div>
           <button ref={helpButton} className={styles.help} type="button" onClick={() => setRulesOpen(true)} aria-label="Spielregeln öffnen"><CircleHelp size={22} aria-hidden="true" /><span>Spielregeln</span></button>
         </div>
@@ -189,7 +190,7 @@ export default function BitsPage() {
 
         </div>
         {storageFailed && <p className={styles.storageNotice} role="status">Speichern ist in diesem Browser nicht möglich. Du kannst spielen; beim Schließen geht der Fortschritt verloren.</p>}
-        <footer className={styles.footer}><Link href="/cookie-richtlinie">Cookies</Link><Link href="/impressum">Impressum</Link></footer>
+        <footer className={styles.footer}><Link href="/games">Alle Spiele</Link><Link href={`${PUBLIC_ORIGIN}/cookie-richtlinie`}>Cookies</Link><Link href={`${PUBLIC_ORIGIN}/impressum`}>Impressum</Link></footer>
       </main>
 
       <Dialog open={rulesOpen} onOpenChange={setRulesOpen}>

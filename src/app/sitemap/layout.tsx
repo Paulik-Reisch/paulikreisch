@@ -3,7 +3,7 @@ import { pageMetadata } from '@/lib/page-metadata';
 
 export const metadata = pageMetadata({
   title: 'Sitemap',
-  description: 'Die Seitenübersicht von Paulik & Reisch: Bücher, Autoren, Worthaft, Game Labs, Ratgeber und rechtliche Informationen.',
+  description: 'Die Seitenübersicht von Paulik & Reisch: Bücher, Autoren, Worthaft, Spiele, Ratgeber und rechtliche Informationen.',
   path: '/sitemap',
 });
 

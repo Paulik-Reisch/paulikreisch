@@ -2,6 +2,7 @@
 
 import { createElement, memo, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import Link from 'next/link';
+import { PUBLIC_ORIGIN } from '@/lib/admin-host-policy';
 import { ArrowLeft, ArrowUpRight, CircleHelp, Flag, Lightbulb, RotateCw, Share2 } from 'lucide-react';
 import { WikipediaIcon } from '@/components/ui/icons/wikipedia-icon';
 import { Logo } from '@/components/ui/logo';
@@ -261,9 +262,9 @@ export default function WikilandPage() {
     <div className={styles.page}>
       <header className={styles.nav}>
         <div className={styles.navInner}>
-          <Link href="/" className={styles.brand} aria-label="Paulik und Reisch Startseite"><Logo className="h-8 w-auto" /><span>Paulik &amp; Reisch</span></Link>
+          <Link href={PUBLIC_ORIGIN} className={styles.brand} aria-label="Paulik und Reisch Startseite"><Logo className="h-8 w-auto" /><span>Paulik &amp; Reisch</span></Link>
           <div className={styles.heading}><WikipediaIcon /><h1>Wikiland</h1></div>
-          <div className={styles.headerActions}><Link href="/game-labs" className={styles.iconButton} aria-label="Zu Game Labs"><ArrowLeft size={19} aria-hidden="true" /></Link><button ref={helpButton} className={styles.help} type="button" onClick={() => setRulesOpen(true)} aria-label="Spielregeln öffnen"><CircleHelp size={21} aria-hidden="true" /><span>Spielregeln</span></button></div>
+          <div className={styles.headerActions}><Link href="/games" className={styles.iconButton} aria-label="Zur Spieleübersicht"><ArrowLeft size={19} aria-hidden="true" /></Link><button ref={helpButton} className={styles.help} type="button" onClick={() => setRulesOpen(true)} aria-label="Spielregeln öffnen"><CircleHelp size={21} aria-hidden="true" /><span>Spielregeln</span></button></div>
         </div>
       </header>
 
@@ -303,7 +304,7 @@ export default function WikilandPage() {
           </article>
         </div>
 
-        <footer className={styles.footer}><button ref={sourceButton} type="button" onClick={() => setSourceOpen(true)}>Quelle &amp; Lizenz</button><Link href="/cookie-richtlinie">Cookies</Link><Link href="/impressum">Impressum</Link></footer>
+        <footer className={styles.footer}><button ref={sourceButton} type="button" onClick={() => setSourceOpen(true)}>Quelle &amp; Lizenz</button><Link href={`${PUBLIC_ORIGIN}/cookie-richtlinie`}>Cookies</Link><Link href={`${PUBLIC_ORIGIN}/impressum`}>Impressum</Link></footer>
       </main>
 
       <Dialog open={rulesOpen} onOpenChange={setRulesOpen}><DialogContent className={styles.dialog} onCloseAutoFocus={event => { event.preventDefault(); helpButton.current?.focus(); }}><DialogHeader><DialogTitle className={styles.dialogTitle}>So spielst Du Wikiland</DialogTitle><DialogDescription>Finde den Titel des verborgenen Wikipedia-Artikels.</DialogDescription></DialogHeader><ol className={styles.rules}><li><strong>Wörter aufdecken.</strong><p>Gib ein Wort ein. Alle passenden Stellen im Artikel werden sichtbar, und Du siehst die Anzahl der Treffer. Häufige Wörter, Zahlen und Satzzeichen sind schon offen.</p></li><li><strong>Den Titel finden.</strong><p>Decke alle verborgenen Wörter im Titel auf oder rate den vollständigen Titel auf einmal. Dann ist das Rätsel gelöst.</p></li><li><strong>Schreibweise zählt.</strong><p>Groß- und Kleinschreibung spielen keine Rolle. Ä/ae, ö/oe, ü/ue und ß/ss zählen gleich. Andere Wortformen musst Du einzeln versuchen. Doppelte Versuche zählen nicht erneut.</p></li></ol><p className={styles.ruleNote}>Ein Hinweis deckt ein Wort auf und wird mitgezählt. „Aufdecken“ beendet die Runde und zeigt die Lösung. Das Tagesrätsel wechselt um Mitternacht deutscher Zeit.</p></DialogContent></Dialog>

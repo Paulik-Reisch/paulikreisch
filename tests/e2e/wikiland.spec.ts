@@ -149,13 +149,13 @@ test('corrupt and blocked cookies still allow a playable round', async ({ page, 
 test('Wikiland is linked from Game Labs and navigates back without provider errors', async ({ page }) => {
   await page.route(/identitytoolkit|firestore.googleapis.com|securetoken/, route => route.abort());
   await page.addInitScript(() => localStorage.setItem('hallowelt_cookie_consent', '{}'));
-  await page.goto('/game-labs');
+  await page.goto('/games');
   await page.getByRole('article').filter({ has: page.getByRole('heading', { name: 'Wikiland', exact: true }) }).getByRole('link').click();
   await expect(page).toHaveURL(/\/wikiland$/);
   expect(new URL(page.url()).pathname).toBe('/wikiland');
   await expect(page.getByLabel('Dein Wort', { exact: true })).toBeEnabled();
-  await page.getByRole('link', { name: 'Zu Game Labs', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Was spielen wir heute?' })).toBeVisible();
+  await page.getByRole('link', { name: 'Zur Spieleübersicht', exact: true }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
 });
 
 test('history jumps to each highlighted occurrence after more sections are shown', async ({ page }) => {

@@ -72,13 +72,14 @@ const sitemapData: SitemapNode[] = [
   },
   { label: 'Schreibstube', href: '/gpt', icon: FileText, description: 'Die experimentelle Schreib-KI' },
   {
-    label: 'Game Labs (Alpha)',
-    href: '/game-labs',
+    label: 'Spiele',
+    href: '/games',
     icon: Gamepad2,
-    description: 'Experimentelle Mini-Games',
+    description: 'Tägliche Rätsel und Logikspiele von Paulik & Reisch',
     children: [
       { label: 'Bits', href: '/game-labs/bits' },
-      { label: 'Wikiland', href: '/game-labs/wikiland' },
+      { label: 'Wikiland', href: '/wikiland' },
+      { label: 'Sudoku', href: '/sudoku' },
     ],
   },
   {
