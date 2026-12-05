@@ -98,24 +98,11 @@
 .statsPanel > .description { margin-bottom: 1.5rem; }
 .status { min-height: 1.2rem; margin-top: .6rem; color: hsl(var(--muted-foreground)); font-size: .82rem; }
 @media (max-width: 639px) {
-  .banner,.banner[data-expanded='true'] { top: auto; bottom: 0; transform: none; max-height: 92dvh; border-radius: 1.3rem 1.3rem 0 0; padding-bottom: env(safe-area-inset-bottom); animation-name: sheet-in; }
+  .banner,.banner[data-expanded='true'] { top: auto; bottom: 0; transform: none; max-height: 92dvh; border-radius: 1.3rem 1.3rem 0 0; animation-name: sheet-in; }
   .statsPanel { width: calc(100% - 1.5rem); padding-top: 3.6rem; }
   .resultPanel { padding-top: 2.6rem; }
-  .banner[data-mobile-layout='popup'],
-  .banner[data-mobile-layout='popup'][data-expanded='true'] {
-    top: 50%;
-    bottom: auto;
-    left: .75rem;
-    right: .75rem;
-    width: auto;
-    max-width: 30rem;
-    margin-inline: auto;
-    max-height: 88dvh;
-    padding-bottom: 0;
-    border-radius: 1.25rem;
-    transform: translateY(-50%);
-    animation-name: banner-in;
-  }
+  .banner[data-mobile-layout='drawer'] { padding-bottom: env(safe-area-inset-bottom); }
+  .banner[data-mobile-layout='popup'] { max-width: 30rem; border-radius: 1.25rem; }
 }
 @media (min-width: 640px) {
   .banner[data-desktop-layout='popup'] {

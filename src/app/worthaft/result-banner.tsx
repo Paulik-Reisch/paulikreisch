@@ -9,6 +9,8 @@ import { createStatisticsImage } from '@/lib/worthaft-stats-image';
 import { PlayerStatistics } from './player-statistics';
 import { ResultIcon } from './result-icons';
 import WordDefinitionDialog from './WordDefinitionDialog';
+import { cn } from '@/lib/utils';
+import mobileDialog from '@/components/games/mobile-game-dialog.module.css';
 import styles from './result-banner.module.css';
 
 type Props = {
@@ -97,7 +99,7 @@ export default function ResultBanner(props: Props) {
         <Dialog.Overlay className={styles.overlay} />
         <Dialog.Content
           data-testid="worthaft-result-banner"
-          className={styles.banner}
+          className={cn(styles.banner, props.mobileLayout === 'popup' && mobileDialog.floating)}
           data-expanded={expanded}
           data-desktop-layout={props.desktopLayout}
           data-mobile-layout={props.mobileLayout}
