@@ -164,3 +164,21 @@ test('never copies times from a different completed board even when the outcome 
   assert.deepEqual(JSON.parse(target.getItem(keys.history)!), [won(TODAY, 2, [])]);
   assert.deepEqual(JSON.parse(target.getItem(keys.board)!), localBoard);
 });
+
+
+test('older v1 backups leave destination layouts alone, but backups with explicit layout fields restore them', () => {
+  const local = { ...DEFAULT_WORTHAFT_SETTINGS, desktopResultLayout: 'popup', mobileResultLayout: 'popup' };
+  const oldSettings: Partial<typeof settings> = { ...settings };
+  delete oldSettings.desktopResultLayout;
+  delete oldSettings.mobileResultLayout;
+  const target = storage({ [keys.settings]: local });
+  const preview = value(prepareWorthaftImport(target, value(read({ ...fixture, settings: oldSettings })), TODAY, solution));
+  assert.equal(preview.settings, true);
+  value(applyWorthaftImport(target, preview, true));
+  assert.deepEqual(JSON.parse(target.getItem(keys.settings)!), { ...settings, desktopResultLayout: 'popup', mobileResultLayout: 'popup' });
+
+  assert.deepEqual(read({ ...fixture, settings: { ...settings, mobileResultLayout: 'banner' } }), { ok: false, error: 'format' });
+  const explicit = value(prepareWorthaftImport(target, value(read({ ...fixture, settings })), TODAY, solution));
+  value(applyWorthaftImport(target, explicit, true));
+  assert.deepEqual(JSON.parse(target.getItem(keys.settings)!), settings);
+});

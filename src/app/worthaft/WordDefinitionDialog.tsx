@@ -1,13 +1,13 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { BookOpen, HelpCircle, Loader2, RotateCcw } from 'lucide-react';
+import { BookOpen, Loader2, RotateCcw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { useIsMobile } from '@/hooks/use-mobile';
 
-export default function WordDefinitionDialog({ word }: { word: string }) {
+export default function WordDefinitionDialog({ word, triggerClassName }: { word: string; triggerClassName?: string }) {
   const [open, setOpen] = useState(false);
   const [definition, setDefinition] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -90,10 +90,9 @@ export default function WordDefinitionDialog({ word }: { word: string }) {
   return (
     <Root open={open} onOpenChange={setOpen}>
       <Trigger asChild>
-        <Button variant="outline" size="lg" className="min-w-0 flex-1 gap-1.5 whitespace-nowrap px-2 text-xs sm:gap-2 sm:px-3 sm:text-sm">
-          <HelpCircle className="h-5 w-5 shrink-0" aria-hidden="true" />
-          <span>Was ist das?</span>
-        </Button>
+        <button type="button" className={triggerClassName} aria-label={`Bedeutung von ${word}`}>
+          {word}
+        </button>
       </Trigger>
       {isMobile ? (
         <SheetContent side="bottom" className="max-h-[85dvh] overflow-y-auto rounded-t-3xl px-5 pt-6 pb-[max(1.5rem,env(safe-area-inset-bottom))]">

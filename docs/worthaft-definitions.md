@@ -1,6 +1,6 @@
 # Worthaft: KI-Worterklärungen
 
-Nach einem gelösten Spiel kann die Bedeutung des Lösungswortes auf Wunsch geladen werden. Die Erklärung wird als Klartext angezeigt und als KI-generiert gekennzeichnet; sie kann Fehler enthalten.
+Nach einem gelösten Spiel öffnet ein Klick auf das dezent unterstrichene Lösungswort die Erklärung. Es gibt keinen separaten Erklärungsknopf. Die Erklärung wird als Klartext angezeigt und als KI-generiert gekennzeichnet; sie kann Fehler enthalten.
 
 ## Einrichtung
 

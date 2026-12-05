@@ -517,6 +517,25 @@ const WorthaftSettingsDialog = ({
         </TabsContent>
 
         <TabsContent value="game" className="space-y-4 bg-background px-4 py-4 md:border-l md:px-6">
+          <fieldset className="grid gap-3 rounded-md border p-3 sm:grid-cols-2">
+            <legend className="px-1 text-sm font-medium">Spielergebnis anzeigen</legend>
+            <div className="grid min-w-0 gap-1">
+              <Label htmlFor="worthaft-result-desktop">Desktop</Label>
+              <select id="worthaft-result-desktop" className="min-h-11 w-full rounded-md border bg-background px-2 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+                value={settings.desktopResultLayout} onChange={event => setSettings({ desktopResultLayout: event.target.value === 'popup' ? 'popup' : 'banner' })}>
+                <option value="banner">Banner über die ganze Breite</option>
+                <option value="popup">Klassisches Popup</option>
+              </select>
+            </div>
+            <div className="grid min-w-0 gap-1">
+              <Label htmlFor="worthaft-result-mobile">Handy</Label>
+              <select id="worthaft-result-mobile" className="min-h-11 w-full rounded-md border bg-background px-2 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+                value={settings.mobileResultLayout} onChange={event => setSettings({ mobileResultLayout: event.target.value === 'popup' ? 'popup' : 'drawer' })}>
+                <option value="drawer">Drawer von unten</option>
+                <option value="popup">Klassisches Popup</option>
+              </select>
+            </div>
+          </fieldset>
           <div className="flex items-center justify-between rounded-md border p-3">
             <div className="flex items-center gap-2">
               <Flame className="h-5 w-5 text-orange-500" />
@@ -1445,7 +1464,8 @@ https://paulikreisch.de/worthaft`;
                     onOpenChange={setIsDialogOpen}
                     solution={solution}
                     attempts={guesses.length}
-                    duration={gameDuration}
+                    desktopLayout={settings.desktopResultLayout}
+                    mobileLayout={settings.mobileResultLayout}
                     outcome={gameState}
                     stats={statsSummary}
                     timeToNextGame={timeToNextGame}

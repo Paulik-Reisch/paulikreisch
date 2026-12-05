@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import { WorthaftIcon } from '@/components/ui/icons/worthaft-icon';
+import type { WorthaftSettings } from '@/lib/worthaft-settings';
 import type { WorthaftPlayerStats } from '@/lib/worthaft-player-stats';
 import { createStatisticsImage } from '@/lib/worthaft-stats-image';
 import { PlayerStatistics } from './player-statistics';
@@ -16,7 +17,8 @@ type Props = {
   outcome: 'won' | 'lost';
   solution: string;
   attempts: number;
-  duration: string | null;
+  desktopLayout: WorthaftSettings['desktopResultLayout'];
+  mobileLayout: WorthaftSettings['mobileResultLayout'];
   timeToNextGame: string;
   stats: WorthaftPlayerStats;
   shareResult: () => void;
@@ -88,6 +90,7 @@ export default function ResultBanner(props: Props) {
   }
 
   const won = props.outcome === 'won';
+  const countdown = props.timeToNextGame || '––:––:––';
   return (
     <Dialog.Root open={props.open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
@@ -96,6 +99,8 @@ export default function ResultBanner(props: Props) {
           data-testid="worthaft-result-banner"
           className={styles.banner}
           data-expanded={expanded}
+          data-desktop-layout={props.desktopLayout}
+          data-mobile-layout={props.mobileLayout}
           onOpenAutoFocus={event => { event.preventDefault(); heading.current?.focus(); }}
           onCloseAutoFocus={event => { event.preventDefault(); props.onRestoreFocus(); }}
         >
@@ -135,13 +140,11 @@ export default function ResultBanner(props: Props) {
               <WorthaftIcon aria-hidden="true" className={styles.logo} />
               <Dialog.Title ref={heading} tabIndex={-1}>{won ? 'Worttastisch!' : 'Leider verloren!'}</Dialog.Title>
               <Dialog.Description className={styles.description}>
-                {won ? <>Du hast <strong className={styles.solution}>{props.solution}</strong> in <strong>{props.attempts} / 6</strong> {props.attempts === 1 ? 'Versuch' : 'Versuchen'} erraten.</>
-                  : <>Das heutige Wort war <strong className={styles.solution}>{props.solution}</strong>.</>}
+                {won ? <>
+                  Du hast das heutige Wort „<WordDefinitionDialog word={props.solution} triggerClassName={styles.solutionLink} />“ in <strong>{props.attempts} / 6</strong> {props.attempts === 1 ? 'Versuch' : 'Versuchen'} erraten!
+                </> : <>Das heutige Wort war <strong className={styles.solution}>{props.solution}</strong>.</>}{' '}
+                In <strong className={styles.countdown}>{countdown}</strong> geht die nächste Wortsuche los!
               </Dialog.Description>
-              {props.duration && <div className={styles.nextGame}>Spielzeit: <strong>{props.duration} Min.</strong></div>}
-              <div className={styles.nextGame}>
-                Nächste Wortsuche in <strong>{props.timeToNextGame || '––:––:––'}</strong>
-              </div>
               <div className={styles.actions}>
                 <button type="button" className={styles.primary} onClick={props.shareResult}>
                   <ResultIcon name="share" /> Ergebnis teilen
@@ -150,7 +153,6 @@ export default function ResultBanner(props: Props) {
                   <ResultIcon name="stats" /> Statistiken
                 </button>
               </div>
-              {won && <div className={styles.definition}><WordDefinitionDialog word={props.solution} /></div>}
             </div>
           )}
         </Dialog.Content>

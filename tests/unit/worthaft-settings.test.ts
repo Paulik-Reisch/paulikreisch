@@ -66,3 +66,19 @@ test('keeps saved appearance levels instead of replacing them with defaults', ()
     tileRadius: 0,
   });
 });
+
+
+test('legacy settings default to the full-width banner and mobile drawer', () => {
+  const layouts = normalizeWorthaftSettings({ musicEnabled: false });
+  assert.equal(layouts.desktopResultLayout, 'banner');
+  assert.equal(layouts.mobileResultLayout, 'drawer');
+});
+
+test('accepts each popup preference independently and defaults invalid values', () => {
+  const desktopPopup = normalizeWorthaftSettings({ desktopResultLayout: 'popup', mobileResultLayout: 'banner' });
+  assert.equal(desktopPopup.desktopResultLayout, 'popup');
+  assert.equal(desktopPopup.mobileResultLayout, 'drawer');
+  const mobilePopup = normalizeWorthaftSettings({ desktopResultLayout: 'drawer', mobileResultLayout: 'popup' });
+  assert.equal(mobilePopup.desktopResultLayout, 'banner');
+  assert.equal(mobilePopup.mobileResultLayout, 'popup');
+});

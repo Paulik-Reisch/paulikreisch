@@ -68,7 +68,13 @@ for (const width of [320, 375, 414, 768, 1440]) {
     await expect(page.getByText('Worttastisch!', { exact: true })).toBeVisible();
     expect(requests).toBe(0);
     expect(authRequests).toBe(0);
-    await page.getByRole('button', { name: /Was ist das/ }).click();
+    const banner = page.getByTestId('worthaft-result-banner');
+    await expect(banner).toContainText(/Du hast das heutige Wort „.{5}“ in 1 \/ 6 Versuch erraten! In [0-9–]{2}:[0-9–]{2}:[0-9–]{2} geht die nächste Wortsuche los!/);
+    await expect(banner.getByText(/^Spielzeit:/)).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Was ist das?', exact: true })).toHaveCount(0);
+    const meaning = page.getByRole('button', { name: /^Bedeutung von / });
+    await expect(meaning).toHaveText(/^[\p{L}]{5}$/u);
+    await meaning.click();
     await expect(page.getByText('Ein Beispielwort mit einer kurzen deutschen Erklärung.', { exact: true })).toBeVisible();
     expect(requests).toBe(1);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
@@ -96,7 +102,7 @@ test('feedback can also be skipped after selecting a negative vote without submi
   await expect(page.getByRole('button', { name: 'Feedback senden', exact: true })).toBeDisabled();
   await page.getByRole('button', { name: 'Überspringen', exact: true }).click();
   await expect(page.getByText('Leider verloren!', { exact: true })).toBeVisible();
-  await expect(page.getByRole('button', { name: /Was ist das/ })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /^Bedeutung von / })).toHaveCount(0);
   expect(await page.evaluate(() => Object.keys(localStorage).filter(key => key.startsWith('worthaft-feedback-')).map(key => localStorage.getItem(key)))).toEqual(['skipped']);
 });
 
@@ -181,7 +187,7 @@ test('word explanation offers retry after a failed request and returns focus on 
     localStorage.setItem('worthaft-daily-game', JSON.stringify({ date, status: 'won', guesses: [{ guess: 'BIRNE', statuses: Array(5).fill('correct') }], letterStatuses: {}, rowTimes: [1000] }));
   });
   await page.goto('/worthaft');
-  const trigger = page.getByRole('button', { name: /Was ist das/ });
+  const trigger = page.getByRole('button', { name: /^Bedeutung von / });
   await trigger.click();
   await expect(page.getByRole('alert')).toContainText('Die Erklärung ist gerade nicht verfügbar.');
   await page.getByRole('button', { name: /erneut versuchen/i }).click();
@@ -256,3 +262,69 @@ for (const width of [320, 375, 414, 768, 1440]) {
     expect(await page.evaluate(() => JSON.parse(localStorage.getItem('worthaft-history-v1')!).length)).toBe(4);
   });
 }
+
+
+test('Worthaft remembers separate desktop and mobile result layouts and keeps statistics in the popup', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.route(/identitytoolkit|firestore.googleapis.com|securetoken/, route => route.abort());
+  await page.addInitScript(() => {
+    const date = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Berlin', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+    localStorage.setItem('hallowelt_cookie_consent', JSON.stringify({ necessary: true, analytics: false, marketing: false }));
+    localStorage.setItem(`worthaft-feedback-${date}`, 'skipped');
+    if (!localStorage.getItem('worthaft-daily-game')) localStorage.setItem('worthaft-daily-game', JSON.stringify({
+      date, status: 'won', guesses: [{ guess: 'BIRNE', statuses: Array(5).fill('correct') }], letterStatuses: {}, rowTimes: [25000],
+    }));
+  });
+  await page.goto('/worthaft');
+  const banner = page.getByTestId('worthaft-result-banner');
+  await expect(banner).toBeVisible();
+  expect((await banner.boundingBox())!.width).toBeGreaterThan(1400);
+
+  const close = async (label: string) => {
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog', { name: label, exact: true })).toHaveCount(0);
+  };
+  const openSettings = async () => {
+    await page.getByRole('button', { name: 'Einstellungen öffnen' }).click();
+    await page.getByRole('tab', { name: 'Spiel', exact: true }).click();
+  };
+  const openResult = async () => {
+    await page.getByRole('button', { name: 'Spielergebnis ansehen' }).click();
+    await expect(banner).toBeVisible();
+  };
+  const desktop = page.getByRole('combobox', { name: 'Desktop' });
+  const mobile = page.getByRole('combobox', { name: 'Handy' });
+
+  await close('Worttastisch!');
+  await openSettings();
+  await expect(desktop).toHaveValue('banner');
+  await expect(mobile).toHaveValue('drawer');
+  await desktop.selectOption('popup');
+  await expect(mobile).toHaveValue('drawer');
+  await close('Einstellungen');
+  await openResult();
+  let rect = (await banner.boundingBox())!;
+  expect(rect.width).toBeLessThan(560);
+  expect(Math.abs(rect.y + rect.height / 2 - 450)).toBeLessThan(2);
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  rect = (await banner.boundingBox())!;
+  expect(Math.abs(rect.y + rect.height - 844)).toBeLessThan(2);
+  await close('Worttastisch!');
+  await openSettings();
+  await mobile.selectOption('popup');
+  await expect(desktop).toHaveValue('popup');
+  await close('Einstellungen');
+  await openResult();
+  rect = (await banner.boundingBox())!;
+  expect(rect.width).toBeLessThan(390);
+  expect(Math.abs(rect.y + rect.height / 2 - 422)).toBeLessThan(2);
+  await banner.getByRole('button', { name: 'Statistiken', exact: true }).click();
+  await banner.getByRole('button', { name: /^Geschwindigkeit/ }).click();
+  await expect(banner.getByRole('region', { name: 'Geschwindigkeit im Verlauf' }).getByText('0:25 Min.', { exact: true }).first()).toBeVisible();
+  await page.reload();
+  await expect(banner).toBeVisible();
+  await expect(banner).toHaveAttribute('data-desktop-layout', 'popup');
+  await expect(banner).toHaveAttribute('data-mobile-layout', 'popup');
+});

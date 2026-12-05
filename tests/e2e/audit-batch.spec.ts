@@ -25,9 +25,12 @@ test('sixth losing row time is present immediately and after reload', async ({ p
   const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('worthaft-daily-game')!));
   expect(stored.rowTimes).toHaveLength(6);
   expect(stored.rowTimes[5]).toBeGreaterThanOrEqual(2000);
-  const seconds = Math.floor(stored.rowTimes.reduce((a:number,b:number)=>a+b,0)/1000);
+  const secondsExact = stored.rowTimes.reduce((a:number,b:number)=>a+b,0)/1000;
+  const seconds = Math.floor(secondsExact);
+  const statsSeconds = Math.round(secondsExact);
+  const statsDuration = `${Math.floor(statsSeconds/60)}:${String(statsSeconds%60).padStart(2,'0')}`;
   const duration = `${Math.floor(seconds/60)}:${String(seconds%60).padStart(2,'0')}`;
-  await expect(dialog).toContainText(duration);
+  await expect(dialog.getByText(/^Spielzeit:/)).toHaveCount(0);
   await dialog.getByRole('button', {name:'Ergebnis teilen',exact:true}).click();
   const shared = await page.evaluate(() => (window as unknown as {auditShare: ShareData}).auditShare.text);
   expect(shared).toContain(`innerhalb von ${duration} Minuten`);
@@ -35,7 +38,12 @@ test('sixth losing row time is present immediately and after reload', async ({ p
 
   await page.reload();
   await expect(dialog).toBeVisible();
-  await expect(dialog).toContainText(duration);
+  await expect(dialog.getByText(/^Spielzeit:/)).toHaveCount(0);
+  await dialog.getByRole('button', { name: 'Statistiken', exact: true }).click();
+  const stats = page.getByRole('dialog', { name: 'Spielergebnis & Statistik', exact: true });
+  await stats.getByRole('button', { name: /^Geschwindigkeit/ }).click();
+  const details = stats.getByRole('region', { name: 'Geschwindigkeit im Verlauf' });
+  await expect(details.getByText(`${statsDuration} Min.`, { exact: true }).first()).toBeVisible();
 });
 
 test('newsletter confirm and unsubscribe states stay safe and functional with mocked submits', async ({ page }) => {

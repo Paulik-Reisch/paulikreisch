@@ -21,6 +21,12 @@ type LocalStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 type Stats = typeof EMPTY_WORTHAFT_STATS;
 type BackupData = { board: SavedDailyGame | null; history: WorthaftGameRecord[]; stats: Stats; settings: WorthaftSettings | null };
 type BackupFile = BackupData & { format: 'worthaft-backup'; version: 1 };
+const resultLayoutKeys = ['desktopResultLayout', 'mobileResultLayout'] as const;
+type ResultLayoutKey = (typeof resultLayoutKeys)[number];
+const isResultLayoutKey = (key: string): key is ResultLayoutKey =>
+  resultLayoutKeys.some(candidate => candidate === key);
+type DecodedBackupData = BackupData & { absentResultLayouts: ResultLayoutKey[] };
+
 type BackupError = 'format' | 'version' | 'size' | 'local' | 'changed' | 'write' | 'rollback';
 type Failure = { ok: false; error: BackupError };
 type Result<T> = { ok: true; value: T } | Failure;
@@ -95,7 +101,7 @@ function validStats(value: Stats) {
     && value.wins <= value.games;
 }
 
-export function readWorthaftBackupFile(raw: string, today: string): Result<BackupData> {
+export function readWorthaftBackupFile(raw: string, today: string): Result<DecodedBackupData> {
   if (new TextEncoder().encode(raw).byteLength > WORTHAFT_BACKUP_MAX_BYTES) return fail('size');
   try {
     const data: unknown = JSON.parse(raw);
@@ -106,12 +112,18 @@ export function readWorthaftBackupFile(raw: string, today: string): Result<Backu
       Object.keys(EMPTY_WORTHAFT_STATS).every(key => typeof (data.stats as Record<string, unknown>)[key] === 'number')
       ? parseWorthaftStats(JSON.stringify(data.stats)) : null;
     const board = data.board === null ? null : parseWorthaftDailyGame(JSON.stringify(data.board));
-    const settings = data.settings === null ? null : normalizeWorthaftSettings(data.settings);
+    const rawSettings = data.settings;
+    const settings = rawSettings === null ? null : normalizeWorthaftSettings(rawSettings);
     if (!history || !stats || !validStats(stats) ||
       (data.board !== null && (!board || !validBoardShape(board, today))) ||
-      (data.settings !== null && (!isObject(data.settings) || !settings ||
-        !Object.entries(settings).every(([key, value]) => (data.settings as Record<string, unknown>)[key] === value)))) return fail('format');
-    return success({ board: board && cleanBoard(board), history, stats, settings });
+      (rawSettings !== null && (!isObject(rawSettings) || !settings ||
+        !Object.entries(settings).every(([key, value]) => rawSettings[key] === value ||
+          (isResultLayoutKey(key) && !Object.prototype.hasOwnProperty.call(rawSettings, key)))))) return fail('format');
+    // Version 1 was shipped before either layout field existed. Missing
+    // options must not overwrite the choices made on the destination device.
+    const absentResultLayouts = isObject(rawSettings)
+      ? resultLayoutKeys.filter(key => !Object.prototype.hasOwnProperty.call(rawSettings, key)) : [];
+    return success({ board: board && cleanBoard(board), history, stats, settings, absentResultLayouts });
   } catch { return fail('format'); }
 }
 
@@ -188,7 +200,7 @@ function compareBoards(local: SavedDailyGame | null, incoming: SavedDailyGame | 
 }
 
 export function prepareWorthaftImport(
-  storage: Pick<LocalStorage, 'getItem'>, incoming: BackupData, today: string, solution: string,
+  storage: Pick<LocalStorage, 'getItem'>, incoming: DecodedBackupData, today: string, solution: string,
 ): Result<WorthaftImportPlan> {
   try {
     const before = snapshot(storage);
@@ -230,11 +242,16 @@ export function prepareWorthaftImport(
     const stats = { games: summary.played, wins: summary.wins, streak: summary.metrics.streak.value ?? 0,
       maxStreak: summary.longestStreak };
     if (history.length > MAX_RECORDS || !validStats(stats)) return fail('size');
-    const settings = incoming.settings !== null && !equal(local.settings, incoming.settings);
+    const restoredSettings = incoming.settings && normalizeWorthaftSettings({
+      ...incoming.settings,
+      ...Object.fromEntries(incoming.absentResultLayouts.flatMap(key =>
+        local.settings ? [[key, local.settings[key]]] : [])),
+    });
+    const settings = restoredSettings !== null && !equal(local.settings, restoredSettings);
     const writes: WorthaftImportPlan['writes'] = {};
     if (!equal(local.history, history)) writes[WORTHAFT_BACKUP_KEYS.history] = JSON.stringify(history);
     if (!equal(local.stats, stats)) writes[WORTHAFT_BACKUP_KEYS.stats] = JSON.stringify(stats);
-    if (settings) writes[WORTHAFT_BACKUP_KEYS.settings] = JSON.stringify(incoming.settings);
+    if (settings) writes[WORTHAFT_BACKUP_KEYS.settings] = JSON.stringify(restoredSettings);
     if (board === 'adopt') {
       writes[WORTHAFT_BACKUP_KEYS.board] = JSON.stringify(retainedBoard);
       writes[WORTHAFT_BACKUP_KEYS.timer] = null;
