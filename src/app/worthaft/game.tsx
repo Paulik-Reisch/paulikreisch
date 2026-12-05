@@ -4,7 +4,8 @@ import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Header } from '@/components/landing/header';
 import { Footer } from '@/components/landing/footer';
-import { WordGameHeader, WordGameFooter } from '@/components/games/word-game-chrome';
+import { GameHeader } from '@/components/games/game-chrome';
+import { WorthaftIcon } from '@/components/ui/icons/worthaft-icon';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
@@ -21,7 +22,6 @@ import { useIsMobile } from '@/hooks/use-mobile';
 import { ArrowRight, Delete, HelpCircle, Volume2, VolumeX, Flame, Settings as Gear, Music, Info, Sparkles, Check } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ImageWithLoader as Image } from '@/components/ui/image-with-loader';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -1397,7 +1397,7 @@ https://paulikreisch.de/worthaft`;
                 type="application/ld+json"
                 dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
             />
-            {gamesSurface ? <WordGameHeader /> : <Header />}
+            {gamesSurface ? <GameHeader title="Worthaft" icon={<WorthaftIcon />} /> : <Header />}
             <main className="flex-1 py-2 md:py-3">
                 <div className="w-full max-w-sm mx-auto px-4 sm:px-0 flex flex-col items-center justify-start">
                     <div className="w-full mx-auto" style={{ maxWidth: `${boardWidth}px` }}>
@@ -1446,21 +1446,7 @@ https://paulikreisch.de/worthaft`;
                     </div>
                 </div>
             </main>
-            {/* Sonnenschein-Glow am unteren Rand über dem Footer */}
-            <div
-                aria-hidden
-                className="pointer-events-none fixed inset-x-0 bottom-0 z-0 h-64 overflow-hidden"
-                style={{ maskImage: 'linear-gradient(to top, rgba(0,0,0,1) 0%, rgba(0,0,0,0.6) 35%, transparent 100%)', WebkitMaskImage: 'linear-gradient(to top, rgba(0,0,0,1) 0%, rgba(0,0,0,0.6) 35%, transparent 100%)' }}
-            >
-                <Image
-                    src="/worthaft-sunshine.png"
-                    alt=""
-                    fill
-                    className="object-cover object-bottom opacity-70 animate-warm-glow"
-                    priority={false}
-                />
-            </div>
-            {gamesSurface ? <WordGameFooter /> : <Footer />}
+            <Footer gamesSurface={gamesSurface} />
             {gameState !== 'playing' && (
                 <ResultBanner
                     open={isDialogOpen}

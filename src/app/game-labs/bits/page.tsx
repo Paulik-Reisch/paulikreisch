@@ -1,9 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
-import Link from 'next/link';
-import { PUBLIC_ORIGIN } from '@/lib/admin-host-policy';
-import { ArrowUpRight, Check, CircleHelp, Lightbulb, LockKeyhole, RotateCcw, Undo2 } from 'lucide-react';
+import { ArrowUpRight, Check, Lightbulb, LockKeyhole, RotateCcw, Undo2 } from 'lucide-react';
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
@@ -11,7 +9,7 @@ import {
 import { generatePuzzle, getConflicts, getHint, isSolved, type Cell, type Size } from '@/lib/bits-engine';
 import { loadBitsState, saveBitsState, type SavedBits } from '@/lib/bits-storage';
 import styles from './bits.module.css';
-import { Logo } from '@/components/ui/logo';
+import { GameHeader, GameSettingsButton } from '@/components/games/game-chrome';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 
 function freshGame(size: Size): SavedBits {
@@ -26,7 +24,7 @@ function clock(seconds: number) {
 
 export default function BitsPage() {
   const [game, setGame] = useState<SavedBits | null>(null);
-  const [message, setMessage] = useState('Ein kleiner Moment. Dein Rätsel wird vorbereitet.');
+  const [message, setMessage] = useState('');
   const [storageFailed, setStorageFailed] = useState(false);
   const [rulesOpen, setRulesOpen] = useState(false);
   const [visible, setVisible] = useState(true);
@@ -42,7 +40,6 @@ export default function BitsPage() {
   useEffect(() => {
     const saved = loadBitsState();
     setGame(saved ?? freshGame(6));
-    setMessage(saved ? 'Willkommen zurück. Dein Spielstand ist wieder da.' : 'Ein Feld antippen: leer → 0 → 1 → leer.');
     const onVisibility = () => setVisible(!document.hidden);
     onVisibility();
     document.addEventListener('visibilitychange', onVisibility);
@@ -64,7 +61,7 @@ export default function BitsPage() {
     setConflicts([]);
     setHintCell(null);
     setFocused(0);
-    setMessage('Frisches Rätsel, klarer Kopf. Los geht’s.');
+    setMessage('');
   }
 
   function requestNew(size: Size) {
@@ -82,7 +79,7 @@ export default function BitsPage() {
     setGame({ ...game, board, completed, history: [...game.history, game.board].slice(-20), hints: game.hints + (explanation ? 1 : 0) });
     setConflicts([]);
     setHintCell(explanation ? index : null);
-    setMessage(completed ? 'Geschafft! Alle Bits sitzen. Lust auf die nächste Runde?' : explanation ?? '');
+    setMessage(explanation ?? '');
   }
 
   function undo() {
@@ -130,30 +127,16 @@ export default function BitsPage() {
     }
   }
 
-  const filled = game?.board.filter(cell => cell !== -1).length ?? 0;
-  const total = game?.board.length ?? 36;
 
   return (
     <div className={styles.page}>
-      <header className={styles.nav}>
-        <div className={styles.navInner}>
-          <Link href={PUBLIC_ORIGIN} className={styles.brand} aria-label="Paulik und Reisch Startseite"><Logo className="h-8 w-auto" /><span>Paulik &amp; Reisch</span></Link>
-          <div className={styles.heading}><span className={styles.titleMark} aria-hidden="true"><i>0</i><i>1</i></span><h1 id="bits-title">Bits</h1></div>
-          <button ref={helpButton} className={styles.help} type="button" onClick={() => setRulesOpen(true)} aria-label="Spielregeln öffnen"><CircleHelp size={22} aria-hidden="true" /><span>Spielregeln</span></button>
-        </div>
-      </header>
+      <GameHeader title="Bits" icon={<span className={styles.titleMark}><i>0</i><i>1</i></span>}>
+        <GameSettingsButton ref={helpButton} onClick={() => setRulesOpen(true)} />
+      </GameHeader>
 
-      <main className={styles.main} aria-labelledby="bits-title">
+      <main className={styles.main}>
         <p id="bits-controls" className="sr-only">Felder antippen: leer, 0, 1, leer. Pfeiltasten zum Navigieren, 0 und 1 zum Setzen, Entf zum Leeren. Felder mit Schloss sind vorgegeben.</p>
-        <div className={styles.layout}>
-          <section className={styles.play} aria-label="Bits spielen">
-            <div className={styles.gameHead}>
-              <div className={styles.sizes} role="group" aria-label="Spielfeldgröße">
-                {([4, 6, 8] as Size[]).map(size => <button key={size} type="button" aria-pressed={game?.puzzle.size === size} disabled={!game} onClick={() => requestNew(size)}>{size} × {size}</button>)}
-              </div>
-              <span className={styles.time} aria-label={`Spielzeit ${game ? clock(game.elapsed) : '00:00'}`}>{game ? clock(game.elapsed) : '00:00'}</span>
-            </div>
-
+        <section className={styles.play} aria-label="Bits spielen">
             {game ? <>
               <div className={`${styles.board} ${game.completed ? styles.solved : ''}`} style={{ gridTemplateColumns: `repeat(${game.puzzle.size}, minmax(0, 1fr))` }} role="group" aria-label={`${game.puzzle.size} mal ${game.puzzle.size} Spielfeld`} aria-describedby="bits-controls">
                 {game.board.map((cell, index) => {
@@ -174,39 +157,43 @@ export default function BitsPage() {
                   ><span>{cell === -1 ? '' : cell}</span>{locked && <LockKeyhole className={styles.lock} size={10} aria-hidden="true" />}{invalid && <span className={styles.errorMark} aria-hidden="true">!</span>}</button>;
                 })}
               </div>
-              <div className={styles.progress}><span>{game.completed ? 'Alles im Gleichgewicht.' : `${filled} von ${total} Feldern gefüllt`}</span><span>{game.hints} {game.hints === 1 ? 'Hinweis' : 'Hinweise'}</span></div>
-              <div className={styles.progressTrack} aria-hidden="true"><span style={{ width: `${filled / total * 100}%` }} /></div>
             </> : <div className={styles.loading}>Dein Rätsel entsteht …</div>}
 
             <div className={styles.tools}>
               <button type="button" onClick={undo} disabled={!game?.history.length || game.completed}><Undo2 size={18} aria-hidden="true" /><span>Zurück</span></button>
               <button type="button" onClick={hint} disabled={!game || game.completed}><Lightbulb size={18} aria-hidden="true" /><span>Hinweis</span></button>
               <button type="button" onClick={check} disabled={!game || game.completed}><Check size={18} aria-hidden="true" /><span>Prüfen</span></button>
-              <button type="button" onClick={() => game && setPending({ kind: 'reset', size: game.puzzle.size })} disabled={!game || game.completed || !game.history.length}><RotateCcw size={18} aria-hidden="true" /><span>Reset</span></button>
             </div>
-            <div className={`${styles.message} ${game?.completed ? styles.win : ''}`} role="status" aria-live="polite" aria-atomic="true">{game?.completed && <strong>Bit für Bit. Geschafft!</strong>}{message}</div>
-            <button type="button" className={styles.newGame} disabled={!game} onClick={() => game && requestNew(game.puzzle.size)}>{game?.completed ? 'Noch eine Runde' : 'Neues Rätsel'}<ArrowUpRight size={18} aria-hidden="true" /></button>
-          </section>
-
-        </div>
+            <div className={`${styles.message} ${game?.completed ? styles.win : ''}`} role="status" aria-live="polite" aria-atomic="true">{game?.completed && <strong>Gelöst!</strong>}{message}</div>
+            {game?.completed && <button type="button" className={styles.newGame} onClick={() => requestNew(game.puzzle.size)}>Noch eine Runde<ArrowUpRight size={18} aria-hidden="true" /></button>}
+        </section>
         {storageFailed && <p className={styles.storageNotice} role="status">Speichern ist in diesem Browser nicht möglich. Du kannst spielen; beim Schließen geht der Fortschritt verloren.</p>}
-        <footer className={styles.footer}><Link href="/games">Alle Spiele</Link><Link href={`${PUBLIC_ORIGIN}/cookie-richtlinie`}>Cookies</Link><Link href={`${PUBLIC_ORIGIN}/impressum`}>Impressum</Link></footer>
       </main>
 
       <Dialog open={rulesOpen} onOpenChange={setRulesOpen}>
-        <DialogContent className={styles.rulesDialog} onCloseAutoFocus={event => { event.preventDefault(); helpButton.current?.focus(); }}>
-          <DialogHeader><DialogTitle className={styles.rulesTitle}>So spielst Du Bits</DialogTitle><DialogDescription>Zwei Zeichen, drei Regeln. Bring Nullen und Einsen ins Gleichgewicht.</DialogDescription></DialogHeader>
+        <DialogContent className={styles.rulesDialog} onCloseAutoFocus={event => { event.preventDefault(); if (!pending) helpButton.current?.focus(); }}>
+          <DialogHeader><DialogTitle className={styles.rulesTitle}>Bits-Einstellungen</DialogTitle><DialogDescription>Wähle die Spielfeldgröße oder lies die Regeln nach.</DialogDescription></DialogHeader>
+          <div className={styles.sizes} role="group" aria-label="Spielfeldgröße">
+            {([4, 6, 8] as Size[]).map(size => <button key={size} type="button" aria-pressed={game?.puzzle.size === size} disabled={!game} onClick={() => { if (!game || size === game.puzzle.size) return; setRulesOpen(false); requestNew(size); }}>{size} × {size}</button>)}
+          </div>
+          <p className={styles.time}>Spielzeit: {game ? clock(game.elapsed) : '00:00'} · Hinweise: {game?.hints ?? 0}</p>
+          <div className={styles.tools}>
+            <button type="button" disabled={!game} onClick={() => { if (game) { setRulesOpen(false); requestNew(game.puzzle.size); } }}><ArrowUpRight size={18} aria-hidden="true" />Neues Rätsel</button>
+            <button type="button" disabled={!game || game.completed || !game.history.length} onClick={() => { if (game) { setRulesOpen(false); setPending({ kind: 'reset', size: game.puzzle.size }); } }}><RotateCcw size={18} aria-hidden="true" />Zurücksetzen</button>
+          </div>
+          <details className={styles.helpDetails}><summary>So geht’s</summary>
             <ol className={styles.rules}>
               <li><span className={styles.ruleNumber}>01</span><div><h3>Halbe, halbe.</h3><p>Jede Zeile und jede Spalte enthält gleich viele Nullen und Einsen.</p><div className={styles.example} aria-hidden="true"><i>0</i><b>1</b><b>1</b><i>0</i></div></div></li>
               <li><span className={styles.ruleNumber}>02</span><div><h3>Aller guten Dinge sind zwei.</h3><p>Drei gleiche Zeichen direkt nebeneinander oder untereinander sind tabu.</p><div className={`${styles.example} ${styles.badExample}`} aria-hidden="true"><i>0</i><i>0</i><i>0</i><span>×</span></div></div></li>
               <li><span className={styles.ruleNumber}>03</span><div><h3>Jede Reihe ein Original.</h3><p>Keine zwei Zeilen und keine zwei Spalten dürfen identisch sein.</p></div></li>
             </ol>
             <div className={styles.instructions}><h3>Einfach antippen.</h3><p>Leer → <strong>0</strong> → <strong>1</strong> → leer. Felder mit Schloss sind vorgegeben.</p><p>Mit Tastatur: Pfeiltasten zum Navigieren, <kbd>0</kbd> / <kbd>1</kbd> zum Setzen, <kbd>Entf</kbd> zum Leeren.</p></div>
+          </details>
         </DialogContent>
       </Dialog>
 
       <AlertDialog open={pending !== null} onOpenChange={open => { if (!open) setPending(null); }}>
-        <AlertDialogContent className={styles.confirmDialog}>
+        <AlertDialogContent className={styles.confirmDialog} onCloseAutoFocus={event => { event.preventDefault(); helpButton.current?.focus(); }}>
           <AlertDialogHeader><AlertDialogTitle>{pending?.kind === 'reset' ? 'Dieses Rätsel zurücksetzen?' : 'Ein neues Rätsel starten?'}</AlertDialogTitle><AlertDialogDescription>{pending?.kind === 'reset' ? 'Alle eigenen Einträge, Hinweise und die Spielzeit werden zurückgesetzt. Die Vorgaben bleiben gleich.' : 'Dein aktueller Spielstand wird ersetzt. Dieser Schritt lässt sich nicht rückgängig machen.'}</AlertDialogDescription></AlertDialogHeader>
           <AlertDialogFooter><AlertDialogCancel>Weiterspielen</AlertDialogCancel><AlertDialogAction onClick={() => {
             if (!pending || !game) return;

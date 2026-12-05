@@ -1,11 +1,9 @@
 'use client';
 
 import { createElement, memo, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
-import Link from 'next/link';
-import { PUBLIC_ORIGIN } from '@/lib/admin-host-policy';
-import { ArrowLeft, ArrowUpRight, CircleHelp, Flag, Lightbulb, RotateCw, Share2 } from 'lucide-react';
+import { ArrowUpRight, Flag, Lightbulb, RotateCw, Share2 } from 'lucide-react';
 import { WikipediaIcon } from '@/components/ui/icons/wikipedia-icon';
-import { Logo } from '@/components/ui/logo';
+import { GameHeader, GameSettingsButton } from '@/components/games/game-chrome';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { applyHint, canonKey, countLetters, createGame, getArticle, getGuessHits, getGuessMatchKeys, hasValidHints, isRevealed, isWon, normalizeWord, submitGuess, tokenize, upgradeLegacyGame, type WikiGame, type WikiToken } from '@/lib/wikiland-engine';
@@ -92,6 +90,8 @@ export default function WikilandPage() {
   const [jump, setJump] = useState<{ word: string; occurrence: number } | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const helpButton = useRef<HTMLButtonElement>(null);
+  const giveUpButton = useRef<HTMLButtonElement>(null);
+  const confirmationOrigin = useRef<'game' | 'settings'>('settings');
   const sourceButton = useRef<HTMLButtonElement>(null);
   const articleRef = useRef<HTMLElement>(null);
   const full = game && loaded?.id === game.puzzleId ? loaded.full : null;
@@ -260,23 +260,13 @@ export default function WikilandPage() {
 
   return (
     <div className={styles.page}>
-      <header className={styles.nav}>
-        <div className={styles.navInner}>
-          <Link href={PUBLIC_ORIGIN} className={styles.brand} aria-label="Paulik und Reisch Startseite"><Logo className="h-8 w-auto" /><span>Paulik &amp; Reisch</span></Link>
-          <div className={styles.heading}><WikipediaIcon /><h1>Wikiland</h1></div>
-          <div className={styles.headerActions}><Link href="/games" className={styles.iconButton} aria-label="Zur Spieleübersicht"><ArrowLeft size={19} aria-hidden="true" /></Link><button ref={helpButton} className={styles.help} type="button" onClick={() => setRulesOpen(true)} aria-label="Spielregeln öffnen"><CircleHelp size={21} aria-hidden="true" /><span>Spielregeln</span></button></div>
-        </div>
-      </header>
+      <GameHeader title="Wikiland" icon={<WikipediaIcon />}>
+        <GameSettingsButton ref={helpButton} onClick={() => setRulesOpen(true)} />
+      </GameHeader>
 
       <main className={styles.main}>
-        <div className={styles.gameBar}>
-          <div className={styles.modes} role="group" aria-label="Spielmodus"><button type="button" aria-pressed={game?.mode === 'daily'} disabled={!game || !ready} onClick={() => requestGame('daily')}>Tagesrätsel</button><button type="button" aria-pressed={game?.mode === 'free'} disabled={!game || !ready} onClick={() => requestGame('free')}>Freie Runde</button></div>
-          <span className={styles.date}>{game?.mode === 'daily' ? game.date.split('-').reverse().join('.') : 'Freies Spiel'}</span>
-        </div>
-
         <div className={styles.layout}>
           <section className={styles.controls} aria-label="Wörter raten">
-            <div className={styles.stats}><div><strong>{game?.guesses.length ?? 0}</strong><span>Versuche</span></div><div><strong>{game?.hints.length ?? 0}</strong><span>Hinweise</span></div><div><strong>{game ? clock(game.elapsed) : '00:00'}</strong><span>Spielzeit</span></div></div>
             {finished ? <div className={styles.result}>
               <h2>{won ? 'Titel gefunden!' : 'Artikel aufgedeckt'}</h2><p>{won ? 'Du hast das Rätsel gelöst.' : 'Beim nächsten Artikel geht’s weiter.'}</p>
               <button className={styles.primary} type="button" onClick={share}><Share2 size={17} aria-hidden="true" /> Ergebnis kopieren</button>
@@ -286,7 +276,7 @@ export default function WikilandPage() {
                 <label htmlFor="wiki-guess">Dein Wort</label>
                 <div className={styles.inputRow}><input ref={inputRef} id="wiki-guess" type="text" maxLength={100} value={input} onChange={event => setInput(event.target.value)} placeholder="Wort oder vollständiger Titel" autoComplete="off" autoCapitalize="none" spellCheck={false} disabled={!game || !ready} /><button type="submit" disabled={!game || !ready || !input.trim()}>Raten</button></div>
               </form>
-              <div className={styles.tools}><button type="button" onClick={hint} disabled={!game || !ready}><Lightbulb size={17} aria-hidden="true" /> Hinweis</button><button type="button" onClick={() => setPending('giveup')} disabled={!game || !ready}><Flag size={16} aria-hidden="true" /> Aufdecken</button><button type="button" onClick={() => requestGame('free')} disabled={!game || !ready} aria-label="Neuen Artikel starten"><RotateCw size={17} aria-hidden="true" /></button></div>
+              <div className={styles.tools}><button type="button" onClick={hint} disabled={!game || !ready}><Lightbulb size={17} aria-hidden="true" /> Hinweis</button><button ref={giveUpButton} type="button" onClick={() => { confirmationOrigin.current = 'game'; setPending('giveup'); }} disabled={!game || !ready}><Flag size={16} aria-hidden="true" /> Aufdecken</button></div>
             </>}
             <div className={styles.message} role="status" aria-live="polite" aria-atomic="true">{message}</div>
             {storageFailed && <p className={styles.storageNotice} role="status">Dein Fortschritt lässt sich gerade nicht speichern. Du kannst weiterspielen; nach dem Schließen fehlen die letzten Züge.</p>}
@@ -304,14 +294,26 @@ export default function WikilandPage() {
           </article>
         </div>
 
-        <footer className={styles.footer}><button ref={sourceButton} type="button" onClick={() => setSourceOpen(true)}>Quelle &amp; Lizenz</button><Link href={`${PUBLIC_ORIGIN}/cookie-richtlinie`}>Cookies</Link><Link href={`${PUBLIC_ORIGIN}/impressum`}>Impressum</Link></footer>
+        <button ref={sourceButton} className={styles.sourceButton} type="button" onClick={() => setSourceOpen(true)}>Quelle &amp; Lizenz</button>
       </main>
 
-      <Dialog open={rulesOpen} onOpenChange={setRulesOpen}><DialogContent className={styles.dialog} onCloseAutoFocus={event => { event.preventDefault(); helpButton.current?.focus(); }}><DialogHeader><DialogTitle className={styles.dialogTitle}>So spielst Du Wikiland</DialogTitle><DialogDescription>Finde den Titel des verborgenen Wikipedia-Artikels.</DialogDescription></DialogHeader><ol className={styles.rules}><li><strong>Wörter aufdecken.</strong><p>Gib ein Wort ein. Alle passenden Stellen im Artikel werden sichtbar, und Du siehst die Anzahl der Treffer. Häufige Wörter, Zahlen und Satzzeichen sind schon offen.</p></li><li><strong>Den Titel finden.</strong><p>Decke alle verborgenen Wörter im Titel auf oder rate den vollständigen Titel auf einmal. Dann ist das Rätsel gelöst.</p></li><li><strong>Schreibweise zählt.</strong><p>Groß- und Kleinschreibung spielen keine Rolle. Ä/ae, ö/oe, ü/ue und ß/ss zählen gleich. Andere Wortformen musst Du einzeln versuchen. Doppelte Versuche zählen nicht erneut.</p></li></ol><p className={styles.ruleNote}>Ein Hinweis deckt ein Wort auf und wird mitgezählt. „Aufdecken“ beendet die Runde und zeigt die Lösung. Das Tagesrätsel wechselt um Mitternacht deutscher Zeit.</p></DialogContent></Dialog>
+      <Dialog open={rulesOpen} onOpenChange={setRulesOpen}>
+        <DialogContent className={styles.dialog} onCloseAutoFocus={event => { event.preventDefault(); if (!pending) helpButton.current?.focus(); }}>
+          <DialogHeader><DialogTitle className={styles.dialogTitle}>Wikiland-Einstellungen</DialogTitle><DialogDescription>Wähle einen Spielmodus oder schau in die Spielregeln.</DialogDescription></DialogHeader>
+          <div className={styles.modes} role="group" aria-label="Spielmodus">
+            <button type="button" aria-pressed={game?.mode === 'daily'} disabled={!game || !ready} onClick={() => { confirmationOrigin.current = 'settings'; setRulesOpen(false); requestGame('daily'); }}>Tagesrätsel</button>
+            <button type="button" aria-pressed={game?.mode === 'free'} disabled={!game || !ready} onClick={() => { confirmationOrigin.current = 'settings'; setRulesOpen(false); requestGame('free'); }}>{game?.mode === 'free' ? 'Neue freie Runde' : 'Freie Runde'}</button>
+          </div>
+            <div className={styles.stats}><div><strong>{game?.guesses.length ?? 0}</strong><span>Versuche</span></div><div><strong>{game?.hints.length ?? 0}</strong><span>Hinweise</span></div><div><strong>{game ? clock(game.elapsed) : '00:00'}</strong><span>Spielzeit</span></div></div>
+          <details className={styles.helpDetails}><summary>So geht’s</summary>
+            <ol className={styles.rules}><li><strong>Wörter aufdecken.</strong><p>Gib ein Wort ein. Alle passenden Stellen im Artikel werden sichtbar, und Du siehst die Anzahl der Treffer. Häufige Wörter, Zahlen und Satzzeichen sind schon offen.</p></li><li><strong>Den Titel finden.</strong><p>Decke alle verborgenen Wörter im Titel auf oder rate den vollständigen Titel auf einmal. Dann ist das Rätsel gelöst.</p></li><li><strong>Schreibweise zählt.</strong><p>Groß- und Kleinschreibung spielen keine Rolle. Ä/ae, ö/oe, ü/ue und ß/ss zählen gleich. Andere Wortformen musst Du einzeln versuchen. Doppelte Versuche zählen nicht erneut.</p></li></ol><p className={styles.ruleNote}>Ein Hinweis deckt ein Wort auf und wird mitgezählt. „Aufdecken“ beendet die Runde und zeigt die Lösung. Das Tagesrätsel wechselt um Mitternacht deutscher Zeit.</p>
+          </details>
+        </DialogContent>
+      </Dialog>
 
       <Dialog open={sourceOpen} onOpenChange={setSourceOpen}><DialogContent className={styles.dialog} onCloseAutoFocus={event => { event.preventDefault(); sourceButton.current?.focus(); }}><DialogHeader><DialogTitle className={styles.dialogTitle}>Quelle &amp; Lizenz</DialogTitle><DialogDescription>Text: Wikipedia-Mitwirkende. Die feste Artikelversion wird für das Rätsel geschwärzt und vereinfacht dargestellt.</DialogDescription></DialogHeader><div className={styles.sourceLinks}><a href="https://creativecommons.org/licenses/by-sa/4.0/deed.de" target="_blank" rel="noreferrer">Creative Commons BY-SA 4.0</a>{article && <><a href={article.sourceUrl} target="_blank" rel="noreferrer">Wikipedia-Original öffnen (verrät die Lösung)</a><a href={`https://de.wikipedia.org/w/index.php?oldid=${article.revisionId}&action=history`} target="_blank" rel="noreferrer">Bearbeitungsgeschichte und Mitwirkende</a></>}<p>Wikipedia-Logo: Wikimedia / Nohat, Konzept Paullusmagnus. Unveränderte Grafik mit animiertem Lichtreflex.</p><a href="https://commons.wikimedia.org/wiki/File:Wikipedia-logo-v2.svg" target="_blank" rel="noreferrer">Logo-Quelle · CC BY-SA 3.0</a><p>Wikiland ist ein unabhängiges Spiel von Paulik &amp; Reisch, kein Angebot der Wikimedia Foundation.</p></div></DialogContent></Dialog>
 
-      <AlertDialog open={pending !== null} onOpenChange={open => { if (!open) setPending(null); }}><AlertDialogContent className={styles.dialog}><AlertDialogHeader><AlertDialogTitle>{pending === 'giveup' ? 'Den Artikel aufdecken?' : 'Den Artikel wechseln?'}</AlertDialogTitle><AlertDialogDescription>{pending === 'giveup' ? 'Die Runde wird beendet und der vollständige Artikel sichtbar. Sie zählt als aufgedeckt, nicht als gelöst.' : 'Dein aktueller Spielstand wird durch die neue Runde ersetzt. Dieser Schritt lässt sich nicht rückgängig machen.'}</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel>Weiterraten</AlertDialogCancel><AlertDialogAction onClick={() => { if (!game || !pending) return; if (pending === 'giveup') { setGame({ ...game, givenUp: true }); setMessage('Der Artikel ist aufgedeckt.'); } else start(pending); setPending(null); }}>{pending === 'giveup' ? 'Artikel aufdecken' : 'Neue Runde starten'}</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog>
+      <AlertDialog open={pending !== null} onOpenChange={open => { if (!open) setPending(null); }}><AlertDialogContent className={styles.dialog} onCloseAutoFocus={event => { event.preventDefault(); (confirmationOrigin.current === 'game' ? giveUpButton.current ?? helpButton.current : helpButton.current)?.focus(); }}><AlertDialogHeader><AlertDialogTitle>{pending === 'giveup' ? 'Den Artikel aufdecken?' : 'Den Artikel wechseln?'}</AlertDialogTitle><AlertDialogDescription>{pending === 'giveup' ? 'Die Runde wird beendet und der vollständige Artikel sichtbar. Sie zählt als aufgedeckt, nicht als gelöst.' : 'Dein aktueller Spielstand wird durch die neue Runde ersetzt. Dieser Schritt lässt sich nicht rückgängig machen.'}</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel>Weiterraten</AlertDialogCancel><AlertDialogAction onClick={() => { if (!game || !pending) return; if (pending === 'giveup') { setGame({ ...game, givenUp: true }); setMessage('Der Artikel ist aufgedeckt.'); } else start(pending); setPending(null); }}>{pending === 'giveup' ? 'Artikel aufdecken' : 'Neue Runde starten'}</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog>
     </div>
   );
 }

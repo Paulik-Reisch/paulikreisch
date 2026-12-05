@@ -1,34 +1,33 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
-import Link from 'next/link';
-import { ArrowDownLeft, ArrowLeft, ArrowUpRight, Check, ChevronDown, CircleHelp, Eraser, Gauge, Grid3X3, Pencil, RotateCcw, Share2, Timer, Undo2, X } from 'lucide-react';
-import { Logo } from '@/components/ui/logo';
+import { ArrowDownLeft, Check, Eraser, Grid3X3, Pencil, RotateCcw, Share2, Timer, Undo2 } from 'lucide-react';
+import { GameHeader, GameSettingsButton } from '@/components/games/game-chrome';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { getDailySudoku, getSudokuDate, isSolvedSudoku, type SudokuMode } from '@/lib/daily-sudoku';
 import { advanceSudokuClock, decodeSudoku, encodeSudoku, formatSudokuClock, moveSudoku, startSudoku, sudokuStorageKey, undoSudoku } from '@/lib/sudoku-play-state';
 import styles from './sudoku.module.css';
 
 const modes = [
-  { id: 'easy', title: 'Leicht', type: 'Klassisch', intro: 'Mehr vorgegebene Zahlen für einen entspannten Einstieg.' },
-  { id: 'medium', title: 'Mittel', type: 'Klassisch', intro: 'Ein paar sichere Züge zum Start. Den Rest kombinierst du.' },
-  { id: 'hard', title: 'Schwer', type: 'Klassisch', intro: 'Weniger Anhaltspunkte. Nutze Notizen, um Kandidaten zu vergleichen.' },
-  { id: 'diagonal', title: 'Diagonal', type: 'Variante X', intro: 'Zusätzlich zu Reihen, Spalten und Blöcken enthalten beide markierten Diagonalen die Zahlen 1 bis 9.' },
-] as const satisfies readonly { id: SudokuMode; title: string; type: string; intro: string }[];
+  { id: 'easy', title: 'Leicht', type: 'Klassisch' },
+  { id: 'medium', title: 'Mittel', type: 'Klassisch' },
+  { id: 'hard', title: 'Schwer', type: 'Klassisch' },
+  { id: 'diagonal', title: 'Diagonal', type: 'Variante X' },
+] as const satisfies readonly { id: SudokuMode; title: string; type: string }[];
 
 const modeKey = 'paulik-reisch:sudoku:mode:v1';
-const germanDate = new Intl.DateTimeFormat('de-DE', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Berlin' });
 const digits = Array.from({ length: 9 }, (_, i) => i + 1);
 const rows = Array.from({ length: 9 }, (_, i) => i);
 const puzzleNumber = (date: string) => date.slice(5).split('-').reverse().join('.');
 type Puzzle = ReturnType<typeof getDailySudoku>;
 
 function iconProps() { return { size: 18, 'aria-hidden': true } as const; }
-function formatDate(date: string) { return germanDate.format(new Date(`${date}T12:00:00Z`)); }
 function isMode(value: string | null): value is SudokuMode { return modes.some(mode => mode.id === value); }
 
 export default function SudokuGame({ initialDate }: { initialDate: string }) {
   const [date, setDate] = useState(initialDate);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [mode, setMode] = useState<SudokuMode>('medium');
   const puzzle = useMemo(() => getDailySudoku(date, mode), [date, mode]);
 
@@ -53,50 +52,45 @@ export default function SudokuGame({ initialDate }: { initialDate: string }) {
 
   function chooseMode(next: SudokuMode) {
     setMode(next);
+    setSettingsOpen(false);
     try { localStorage.setItem(modeKey, next); } catch {
       // The board itself shows a storage warning if local storage is unavailable.
     }
   }
 
   return (
-    <main className={styles.page}>
-      <div className={styles.wrap}>
-        <header className={styles.nav}>
-          <Link className={styles.brand} href="/" aria-label="Paulik & Reisch, Startseite"><Logo className={styles.logo} /><span>Paulik <b>&amp;</b> Reisch</span></Link>
-          <Link className={styles.back} href="/games"><ArrowLeft {...iconProps()} /><span>Alle Spiele</span></Link>
-        </header>
-        <section className={styles.intro} aria-labelledby="sudoku-title">
-          <div className={styles.heading}>
-            <h1 id="sudoku-title">Sudoku<span>.</span></h1>
-            <p>Neun Zahlen. Jeden Tag ein neues Rätsel.</p>
+    <div className={styles.page}>
+      <Dialog open={settingsOpen} onOpenChange={setSettingsOpen}>
+        <GameHeader title="Sudoku" icon={<Grid3X3 />}>
+          <DialogTrigger asChild><GameSettingsButton /></DialogTrigger>
+        </GameHeader>
+        <DialogContent className={styles.settings}>
+          <DialogHeader><DialogTitle>Sudoku-Einstellungen</DialogTitle><DialogDescription>Wähle die Schwierigkeit. Jeder Modus behält seinen eigenen Spielstand.</DialogDescription></DialogHeader>
+          <div className={styles.modeSelector} role="group" aria-label="Rätselmodi">
+            {modes.map((item, index) => (
+              <button type="button" className={styles.modeButton} key={item.id} aria-pressed={mode === item.id} onClick={() => chooseMode(item.id)}>
+                <span className={styles.modeIcon} aria-hidden="true">{item.id === 'diagonal' ? <ArrowDownLeft size={17} /> : index + 1}</span>
+                <span><span className={styles.modeTitle}>{item.title}</span><small>{item.type}</small></span>
+              </button>
+            ))}
           </div>
-          <div className={styles.day} role="group" aria-label={`Tagesrätsel für den ${formatDate(date)}`}>
-            <span className={styles.dayGlyph} aria-hidden="true"><Grid3X3 size={24} strokeWidth={2.25}/></span>
-            <div><span className={styles.dayLabel}>Tagesrätsel</span><time dateTime={date}>{formatDate(date)}</time></div>
-          </div>
-        </section>
-
-        <div className={styles.modeSelector} role="group" aria-label="Rätselmodi">
-          {modes.map((item, index) => (
-            <button type="button" className={styles.modeButton} key={item.id} aria-pressed={mode === item.id} onClick={() => chooseMode(item.id)}>
-              <span className={styles.modeIcon} aria-hidden="true">{item.id === 'diagonal' ? <ArrowDownLeft size={17} /> : `0${index + 1}`}</span>
-              <span><span className={styles.modeTitle}>{item.title}</span><small>{item.type}</small></span>
-            </button>
-          ))}
-        </div>
-
-        <PlayBoard key={`${date}:${mode}`} puzzle={puzzle} />
-
-        <footer className={styles.footer}>
-          <span>Ein Spiel von Paulik &amp; Reisch</span>
-          <Link href="/worthaft">Worthaft spielen <ArrowUpRight size={14} aria-hidden="true" /></Link>
-        </footer>
-      </div>
-    </main>
+          <details className={styles.rules}>
+            <summary>So geht’s</summary>
+            <p>In jeder Reihe, jeder Spalte und jedem 3×3-Block kommen die Ziffern 1 bis 9 genau einmal vor. Vorgegebene Zahlen bleiben stehen.</p>
+            <p>Bei Diagonal gilt das zusätzlich für die beiden gelb markierten Diagonalen.</p>
+            <p>Wähle ein Feld und setze eine Zahl. Notizen markieren mögliche Ziffern. „Prüfen“ zeigt Fehler, ohne die Lösung zu verraten.</p>
+            <p>Mit Tastatur: Pfeiltasten zum Navigieren, 1–9 zum Eingeben, N für Notizen, Entf zum Löschen.</p>
+          </details>
+        </DialogContent>
+      </Dialog>
+      <main className={styles.wrap}>
+        <PlayBoard key={`${date}:${mode}`} puzzle={puzzle} paused={settingsOpen} />
+      </main>
+    </div>
   );
 }
 
-function PlayBoard({ puzzle }: { puzzle: Puzzle }) {
+function PlayBoard({ puzzle, paused }: { puzzle: Puzzle; paused: boolean }) {
   const mode = modes.find(item => item.id === puzzle.mode) ?? modes[1];
   const { givens, solution, date } = puzzle;
   const key = sudokuStorageKey(date, puzzle.mode);
@@ -107,6 +101,7 @@ function PlayBoard({ puzzle }: { puzzle: Puzzle }) {
   const [selected, setSelected] = useState(() => Math.max(0, givens.findIndex(cell => cell === 0)));
   const [notesMode, setNotesMode] = useState(false);
   const [wrongCells, setWrongCells] = useState<number[]>([]);
+  const [resetOpen, setResetOpen] = useState(false);
   const [notice, setNotice] = useState('');
   const [visible, setVisible] = useState(true);
   const cellRefs = useRef<(HTMLButtonElement | null)[]>([]);
@@ -114,7 +109,6 @@ function PlayBoard({ puzzle }: { puzzle: Puzzle }) {
   const givenCount = givens.filter(Boolean).length;
   const target = 81 - givenCount;
   const filled = state.cells.filter(Boolean).length - givenCount;
-  const progress = target ? Math.round((filled / target) * 100) : 0;
   const selectedNumber = state.cells[selected];
 
   useEffect(() => {
@@ -146,7 +140,7 @@ function PlayBoard({ puzzle }: { puzzle: Puzzle }) {
   }, [givens, key, loaded, state, storageFailed, storageUncertain]);
 
   useEffect(() => {
-    if (!loaded || !visible || !state.started || solved) return;
+    if (!loaded || !visible || !state.started || solved || paused || resetOpen) return;
     let last = performance.now();
     const interval = window.setInterval(() => {
       if (document.hidden) return;
@@ -157,7 +151,7 @@ function PlayBoard({ puzzle }: { puzzle: Puzzle }) {
       setState(previous => isSolvedSudoku(previous.cells, puzzle) ? previous : advanceSudokuClock(previous, elapsed));
     }, 1000);
     return () => window.clearInterval(interval);
-  }, [loaded, puzzle, solved, state.started, visible]);
+  }, [loaded, paused, puzzle, resetOpen, solved, state.started, visible]);
 
   function enter(digit: number, index = selected) {
     if (!loaded || solved) return;
@@ -255,12 +249,12 @@ function PlayBoard({ puzzle }: { puzzle: Puzzle }) {
   }
 
   return (
-    <div className={styles.play}>
       <section className={styles.boardShell} aria-label="Tagesrätsel lösen">
         <div className={styles.boardTop}>
-          <div className={styles.boardMode}><span className={styles.liveDot} aria-hidden="true" />{mode.title}<span className={styles.boardType}>{mode.type}</span></div>
+          <div className={styles.boardMode}>{mode.title}</div>
           <p className={styles.timer} role="timer" aria-label={`Spielzeit ${formatSudokuClock(state.seconds)}`}><Timer size={17} aria-hidden="true" /><span>{formatSudokuClock(state.seconds)}</span></p>
         </div>
+        <p id="sudoku-controls" className="sr-only">Pfeiltasten zum Navigieren, 1–9 zum Eingeben, N für Notizen, Entf zum Löschen.</p>
         <div className={styles.board} role="grid" aria-label={`Sudoku-Spielfeld ${mode.title}`} aria-describedby="sudoku-controls" data-testid="sudoku-board">
           {rows.map(row => <div key={row} role="row" className={styles.boardRow}>{rows.map(col => tile(row * 9 + col))}</div>)}
         </div>
@@ -273,28 +267,9 @@ function PlayBoard({ puzzle }: { puzzle: Puzzle }) {
           <button type="button" disabled={solved} onClick={() => enter(0)}><Eraser {...iconProps()} />Löschen</button>
           <button type="button" className={styles.primaryTool} disabled={!loaded || solved} onClick={check}><Check {...iconProps()} />Prüfen</button>
         </div>
-        <p className={styles.message} data-solved={solved || undefined} role="status">{notice || (solved ? 'Rätsel gelöst!' : filled === target ? 'Das Feld ist voll. Prüfe, welche Zahlen noch nicht stimmen.' : '')}</p>
-      </section>
-
-      <aside className={styles.rail}>
-        <section className={styles.statusCard} aria-labelledby="sudoku-status-title">
-          <div className={styles.statusTop}><Gauge size={23} strokeWidth={2.2} aria-hidden="true" /><h2 id="sudoku-status-title">{solved ? 'Gelöst!' : 'Dein Fortschritt'}</h2></div>
-          <div className={styles.progressNumbers}><strong>{solved ? '100' : progress}<span>%</span></strong><span>{filled} von {target}<br />freien Feldern</span></div>
-          <progress value={filled} max={Math.max(1, target)} aria-label="Ausgefüllte freie Felder" />
-          <p className={styles.statusDetail}>{solved ? `Tagesrätsel gelöst in ${formatSudokuClock(state.seconds)}.` : mode.intro}</p>
-          {solved && <button className={styles.share} type="button" onClick={share}><Share2 {...iconProps()} />Ergebnis teilen</button>}
-        </section>
-
-        {puzzle.mode === 'diagonal' && <section className={styles.variant} aria-labelledby="sudoku-variant-title"><X size={20} aria-hidden="true" /><div><h2 id="sudoku-variant-title">Das X zählt mit</h2><p>Auf jeder der beiden gelben Diagonalen steht jede Ziffer genau einmal.</p></div></section>}
-
-        <details className={styles.rules}>
-          <summary><CircleHelp size={20} aria-hidden="true" /><span>So geht’s</span><ChevronDown size={16} aria-hidden="true" /></summary>
-          <p>In jeder Reihe, jeder Spalte und jedem 3×3-Block kommen die Ziffern 1 bis 9 genau einmal vor. Vorgegebene Zahlen bleiben stehen.</p>
-          <p>Tippe auf ein Feld und wähle eine Ziffer. Mit Notizen kannst du mehrere mögliche Ziffern markieren. „Prüfen“ zeigt Fehler, verrät aber keine Lösung.</p>
-        </details>
-        <p id="sudoku-controls" className={styles.keyboardHint}>Tastatur: Pfeile zum Navigieren, 1–9 zum Eingeben, N für Notizen, Entf zum Löschen.</p>
-
-        {(state.started || storageUncertain) && !solved && <AlertDialog>
+        <p className={styles.message} role="status">{notice || (!solved && filled === target ? 'Das Feld ist voll. Prüfe, welche Zahlen noch nicht stimmen.' : '')}</p>
+        {solved && <div className={styles.result}><h2>Gelöst!</h2><button className={styles.share} type="button" onClick={share}><Share2 {...iconProps()} />Ergebnis teilen</button></div>}
+        {(state.started || storageUncertain) && !solved && <AlertDialog open={resetOpen} onOpenChange={setResetOpen}>
           <AlertDialogTrigger asChild><button type="button" className={styles.reset}><RotateCcw size={15} aria-hidden="true" />Rätsel neu starten</button></AlertDialogTrigger>
           <AlertDialogContent className="max-w-[calc(100%-2rem)] sm:max-w-md">
             <AlertDialogHeader><AlertDialogTitle>Dieses Rätsel neu starten?</AlertDialogTitle><AlertDialogDescription>Deine Einträge, Notizen und Zeit für diese Schwierigkeit heute werden gelöscht. Andere Rätsel bleiben unverändert.</AlertDialogDescription></AlertDialogHeader>
@@ -303,7 +278,6 @@ function PlayBoard({ puzzle }: { puzzle: Puzzle }) {
         </AlertDialog>}
         {storageFailed && <p className={styles.storage} role="status">Dieser Browser speichert gerade nicht. Du kannst im offenen Tab weiterspielen.</p>}
         {storageUncertain && <p className={styles.storage} role="status">Der alte Spielstand konnte nicht gelesen werden und bleibt unverändert. Starte dieses Rätsel bewusst neu, wenn du wieder speichern möchtest.</p>}
-      </aside>
-    </div>
+      </section>
   );
 }

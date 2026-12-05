@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { GameFooter } from '@/components/games/game-footer';
 
 export const metadata: Metadata = {
   title: 'Bits – das Logikspiel mit 0 und 1',
@@ -14,5 +15,5 @@ export const metadata: Metadata = {
 };
 
 export default function BitsLayout({ children }: { children: React.ReactNode }) {
-  return <>{children}</>;
+  return <>{children}<GameFooter /></>;
 }

@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { GameFooter } from '@/components/games/game-footer';
 import { getSudokuDate } from '@/lib/daily-sudoku';
 import SudokuGame from './sudoku-game';
 
@@ -18,5 +19,5 @@ export const metadata: Metadata = {
 
 export default function SudokuPage() {
   const date = getSudokuDate();
-  return <SudokuGame key={date} initialDate={date} />;
+  return <><SudokuGame key={date} initialDate={date} /><GameFooter /></>;
 }
