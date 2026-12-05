@@ -48,6 +48,20 @@ test('The local stats page shows real history without writing browser storage', 
   expect(await page.evaluate(() => localStorage.getItem('worthaft-history-v1'))).toEqual(saved);
 });
 
+test('An open Stats tab rolls the current streak over at Berlin midnight without losing history', async ({ page, baseURL }) => {
+  const origin = await useLocalGamesOrigin(page, baseURL!);
+  await page.clock.install({ time: new Date('2026-01-02T22:59:30.000Z') });
+  const won = '[{"date":"2026-01-01","outcome":"won","guesses":2,"rowTimes":[1000,1000]}]';
+  await page.addInitScript(saved => localStorage.setItem('worthaft-history-v1', saved), won);
+  await page.goto(origin + '/stats', { waitUntil: 'domcontentloaded' });
+  const streak = page.getByRole('button', { name: /Streak/ });
+  await expect(streak.getByText('Tag', { exact: true }).locator('..')).toHaveText(/^1\s*Tag$/);
+  await page.clock.fastForward(31_000);
+  await expect(streak.getByText('Tage', { exact: true }).locator('..')).toHaveText(/^0\s*Tage$/);
+  await expect(page.getByRole('button', { name: /Gewinnrate/ })).toContainText('100 %');
+  expect(await page.evaluate(() => localStorage.getItem('worthaft-history-v1'))).toEqual(won);
+});
+
 test('The mobile dock stays below Sudoku dialogs and the playing surface remains scrollable', async ({ page, baseURL }) => {
   const origin = await useLocalGamesOrigin(page, baseURL!);
   await page.setViewportSize({ width: 375, height: 690 });

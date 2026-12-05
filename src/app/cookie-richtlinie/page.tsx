@@ -36,30 +36,30 @@ export default function CookieRichtliniePage() {
             </p>
             <h3>Bits: Spielstand auf Deinem Gerät</h3>
             <p>
-              Das Spiel Bits speichert beim Spielen den aktuellen Spielstand, die Rastergröße,
-              Spielzeit, Hinweise und bis zu 20 Rückgängig-Schritte im eigenen Cookie „pr_bits_v1“.
-              Es gilt nur für /game-labs/bits und läuft spätestens ein Jahr nach der letzten Speicherung ab.
-              Bits benötigt kein Konto und verwendet keine Analyse- oder Marketingdienste.
-              Über Deine Browser-Einstellungen kannst Du den Cookie entfernen.
-              Bei blockierten Cookies bleibt das Spiel für die aktuelle Sitzung spielbar.
+              Bits speichert für das Tagesrätsel das Raster, die Spielzeit, Hinweise und bis zu 20
+              Rückgängig-Schritte im lokalen Speicher Deines Browsers („pr-bits-daily-v1:“ mit Datum).
+              Neue Runden schreiben keine Spielstand-Cookies. Der frühere Cookie „pr_bits_v1“ bleibt
+              unverändert und läuft spätestens ein Jahr nach seiner letzten Speicherung ab.
+              Die Tagesstände bleiben bis zum Löschen der Website-Daten in diesem Browser gespeichert
+              und werden nicht automatisch auf andere Geräte übertragen.
             </p>
             <h3>Wikiland: Spielstand auf Deinem Gerät</h3>
             <p>
-              Wikiland speichert die aktuelle Runde, Rateversuche, aufgedeckte Hinweise und die Spielzeit
-              in bis zu vier Cookies je Spieladresse („pr_wikiland_v1_0“ bis „pr_wikiland_v1_3“).
-              Beide Adressen (/wikiland und /game-labs/wikiland) verwenden denselben Spielstand.
-              Die Cookies laufen spätestens ein Jahr nach der letzten Speicherung ab.
-              Das Spiel benötigt kein Konto und verwendet keine Analyse- oder Marketingdienste.
-              Du kannst die Cookies über Deine Browser-Einstellungen entfernen. Bei blockierten Cookies
-              bleibt die Runde spielbar; der Fortschritt kann dann beim Schließen verloren gehen.
+              Wikiland speichert Tagesrätsel, Rateversuche, Hinweise und Spielzeit im lokalen
+              Browserspeicher („pr_wikiland_v2:day:“ mit Datum). Beide Spieladressen auf derselben
+              Domain verwenden diesen Stand. Frühere Spielstand-Cookies („pr_wikiland_v1_0“ bis
+              „pr_wikiland_v1_3“) werden nur zum Übernehmen alter Stände gelesen und nicht neu
+              geschrieben. Sie laufen spätestens ein Jahr nach ihrer letzten Speicherung ab.
+              Du kannst Spielstände über die Browser-Einstellungen entfernen. Es gibt keine automatische
+              Übertragung zwischen Geräten oder Domains.
             </p>
             <h3>Sudoku: Spielstand auf Deinem Gerät</h3>
             <p>
-              Sudoku speichert den gewählten Schwierigkeitsgrad und je Tagesrunde das aktuelle Raster,
-              Bleistiftnotizen und aktive Spielzeit im lokalen Browserspeicher.
+              Sudoku speichert je Tagesrätsel das aktuelle Raster, Bleistiftnotizen und aktive
+              Spielzeit im lokalen Browserspeicher. Frühere Spielstände behalten ihre Einträge.
               Das Spiel benötigt kein Konto und synchronisiert diese Daten nicht automatisch.
-              Mit dem Zurücksetzen der Runde entfernst Du ihren Fortschritt. Über die Browser-Einstellungen
-              kannst Du sämtliche gespeicherten Spielstände auf diesem Gerät entfernen.
+              Über die Browser-Einstellungen kannst Du die gespeicherten Spielstände auf diesem Gerät
+              entfernen.
             </p>
             <h3>Analyse &amp; Leistung</h3>
             <p>

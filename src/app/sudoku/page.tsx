@@ -6,7 +6,7 @@ import SudokuGame from './sudoku-game';
 export const dynamic = 'force-dynamic';
 
 const title = 'Sudoku des Tages';
-const description = 'Jeden Tag ein neues Sudoku. Spiele leicht, mittel, schwer oder mit zwei Diagonalen. Kostenlos, direkt im Browser.';
+const description = 'Jeden Tag ein neues Sudoku. Alle spielen das gleiche Tagesrätsel. Klassisch, Diagonal, Hyper oder Anti-Springer. Kostenlos, direkt im Browser.';
 const canonical = 'https://paulikreisch.de/sudoku';
 
 export const metadata: Metadata = {

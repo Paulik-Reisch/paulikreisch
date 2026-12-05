@@ -1,13 +1,13 @@
 'use client';
 
 import { createElement, memo, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
-import { ArrowUpRight, Flag, Lightbulb, RotateCw, Share2 } from 'lucide-react';
+import { ArrowUpRight, Flag, Lightbulb, Share2 } from 'lucide-react';
 import { WikipediaIcon } from '@/components/ui/icons/wikipedia-icon';
 import { GameHeader, GameSettingsButton } from '@/components/games/game-chrome';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
-import { applyHint, canonKey, countLetters, createGame, getArticle, getGuessHits, getGuessMatchKeys, hasValidHints, isRevealed, isWon, normalizeWord, submitGuess, tokenize, upgradeLegacyGame, type WikiGame, type WikiToken } from '@/lib/wikiland-engine';
-import { loadWikiGame, parseWikiGame, saveWikiGame } from '@/lib/wikiland-storage';
+import { applyHint, berlinDate, canonKey, countLetters, createDailyGame, getArticle, getGuessHits, getGuessMatchKeys, hasValidHints, isRevealed, isWon, normalizeWord, starterOccurrences, submitGuess, tokenize, upgradeLegacyGame, type WikiGame, type WikiToken } from '@/lib/wikiland-engine';
+import { loadWikiGame, migrateLegacyWikiGame, saveWikiGame, wikiDayKey } from '@/lib/wikiland-storage';
 import { fetchWikipediaRevision, prepareWikipediaArticle, type ArticleNode, type FullWikiArticle } from '@/lib/wikiland-wikipedia';
 import mobileDialog from '@/components/games/mobile-game-dialog.module.css';
 import styles from './wikiland.module.css';
@@ -23,18 +23,15 @@ async function fetchLemmas(id: string, signal: AbortSignal): Promise<Record<stri
   } catch { return undefined; }
 }
 
-function today() {
-  return new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Berlin', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
-}
-
 function clock(seconds: number) {
   return `${Math.floor(seconds / 60).toString().padStart(2, '0')}:${(seconds % 60).toString().padStart(2, '0')}`;
 }
 
-function renderTokens(tokens: WikiToken[], game: WikiGame, article: FullWikiArticle['article'], highlight: Set<string>, inTitle = false) {
+function renderTokens(tokens: WikiToken[], game: WikiGame, article: FullWikiArticle['article'], highlight: Set<string>, inTitle = false, starters?: Set<WikiToken>) {
   return tokens.map((token, index) => {
-    if (!token.word || isRevealed(token, game, inTitle, article)) {
-      const highlighted = token.word && highlight.has(canonKey(article, token.key));
+    const found = isRevealed(token, game, inTitle, article);
+    if (starters?.has(token) || found) {
+      const highlighted = token.word && found && highlight.has(canonKey(article, token.key));
       return <span key={index} data-wiki-hit={highlighted || undefined} className={highlighted ? styles.highlight : undefined}>{token.text}</span>;
     }
     const length = countLetters(token.text);
@@ -42,10 +39,10 @@ function renderTokens(tokens: WikiToken[], game: WikiGame, article: FullWikiArti
   });
 }
 
-function renderNode(node: ArticleNode, index: number, game: WikiGame, article: FullWikiArticle['article'], highlight: Set<string>): React.ReactNode {
-  if (node.type === 'text') return <span key={index}>{renderTokens(node.tokens, game, article, highlight)}</span>;
+function renderNode(node: ArticleNode, index: number, game: WikiGame, article: FullWikiArticle['article'], highlight: Set<string>, starters: Set<WikiToken>): React.ReactNode {
+  if (node.type === 'text') return <span key={index}>{renderTokens(node.tokens, game, article, highlight, false, starters)}</span>;
   if (node.tag === 'br' || node.tag === 'hr') return createElement(node.tag, { key: index });
-  return createElement(node.tag, { key: index }, node.children.map((child, childIndex) => renderNode(child, childIndex, game, article, highlight)));
+  return createElement(node.tag, { key: index }, node.children.map((child, childIndex) => renderNode(child, childIndex, game, article, highlight, starters)));
 }
 
 function matchingSections(full: FullWikiArticle, title: WikiToken[], word: string) {
@@ -69,38 +66,47 @@ function matchingSections(full: FullWikiArticle, title: WikiToken[], word: strin
 const ArticleBody = memo(function ArticleBody({ full, game, highlight, limit, onMore }: { full: FullWikiArticle; game: WikiGame; highlight: string; limit: number; onMore: () => void }) {
   const article = full.article;
   const keys = highlight ? getGuessMatchKeys(article, highlight) : new Set<string>();
-  return <><p className={styles.category}>Thema: {article.category}</p><h2 className={styles.articleTitle}>{renderTokens(tokenize(article.title), game, article, keys, true)}</h2><div className={styles.wikiContent}>{full.nodes.slice(0, limit).map((node, index) => renderNode(node, index, game, article, keys))}</div>{limit < full.nodes.length && <button className={styles.secondary} type="button" onClick={onMore}>Weitere Abschnitte anzeigen</button>}{(isWon(game, article) || game.givenUp) && <a href={article.sourceUrl} target="_blank" rel="noreferrer" className={styles.original}>Wikipedia-Artikel öffnen <ArrowUpRight size={16} aria-hidden="true" /></a>}</>;
-}, (a, b) => a.full === b.full && a.game.guesses === b.game.guesses && a.game.hints === b.game.hints && a.game.givenUp === b.game.givenUp && a.highlight === b.highlight && a.limit === b.limit);
+  const { date, starterReveal } = game;
+  const starters = useMemo(() => {
+    const tokens: WikiToken[] = [];
+    function collect(node: ArticleNode) {
+      if (node.type === 'text') tokens.push(...node.tokens);
+      else node.children.forEach(collect);
+    }
+    full.nodes.forEach(collect);
+    return starterOccurrences(date, starterReveal, article, tokens);
+  }, [date, starterReveal, article, full.nodes]);
+  return <><p className={styles.category}>Thema: {article.category}</p><h2 className={styles.articleTitle}>{renderTokens(tokenize(article.title), game, article, keys, true)}</h2><div className={styles.wikiContent}>{full.nodes.slice(0, limit).map((node, index) => renderNode(node, index, game, article, keys, starters))}</div>{limit < full.nodes.length && <button className={styles.secondary} type="button" onClick={onMore}>Weitere Abschnitte anzeigen</button>}{(isWon(game, article) || game.givenUp) && <a href={article.sourceUrl} target="_blank" rel="noreferrer" className={styles.original}>Wikipedia-Artikel öffnen <ArrowUpRight size={16} aria-hidden="true" /></a>}</>;
+}, (a, b) => a.full === b.full && a.game.guesses === b.game.guesses && a.game.hints === b.game.hints && a.game.givenUp === b.game.givenUp && a.game.legacyWon === b.game.legacyWon && a.game.date === b.game.date && a.game.starterReveal === b.game.starterReveal && a.highlight === b.highlight && a.limit === b.limit);
 
 export default function WikilandPage() {
   const [game, setGame] = useState<WikiGame | null>(null);
+  const gameRef = useRef(game);
   const [input, setInput] = useState('');
-  const [loaded, setLoaded] = useState<{ id: string; full: FullWikiArticle } | null>(null);
+  const [loaded, setLoaded] = useState<{ id: string; date: string; full: FullWikiArticle } | null>(null);
   const [loadError, setLoadError] = useState<'network' | 'invalid' | null>(null);
   const [retry, setRetry] = useState(0);
   const [limit, setLimit] = useState(SECTION_BATCH);
   const [message, setMessage] = useState('');
   const [storageFailed, setStorageFailed] = useState(false);
-  const [canSave, setCanSave] = useState(true);
   const [visible, setVisible] = useState(true);
   const [rulesOpen, setRulesOpen] = useState(false);
   const [sourceOpen, setSourceOpen] = useState(false);
-  const [pending, setPending] = useState<'daily' | 'free' | 'giveup' | null>(null);
+  const [pending, setPending] = useState(false);
   const [sort, setSort] = useState<'recent' | 'hits'>('recent');
   const [highlight, setHighlight] = useState('');
   const [jump, setJump] = useState<{ word: string; occurrence: number } | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const helpButton = useRef<HTMLButtonElement>(null);
   const giveUpButton = useRef<HTMLButtonElement>(null);
-  const confirmationOrigin = useRef<'game' | 'settings'>('settings');
   const sourceButton = useRef<HTMLButtonElement>(null);
   const articleRef = useRef<HTMLElement>(null);
-  const full = game && loaded?.id === game.puzzleId ? loaded.full : null;
+  const full = game && loaded?.id === game.puzzleId && loaded.date === game.date ? loaded.full : null;
   const article = full?.article;
   const ready = !!article;
   const won = game && article ? isWon(game, article) : false;
   const finished = won || !!game?.givenUp;
-  const gameId = game ? `${game.mode}:${game.date}:${game.puzzleId}` : '';
+  const gameId = game ? `${game.date}:${game.puzzleId}` : '';
   const titleTokens = useMemo(() => article ? tokenize(article.title) : [], [article]);
   const paragraphs = useMemo(() => article?.paragraphs.map(tokenize) ?? [], [article]);
   const guessedWords = game?.guesses;
@@ -112,40 +118,77 @@ export default function WikilandPage() {
 
   useEffect(() => {
     const controller = new AbortController();
-    async function restore() {
-      let saved = loadWikiGame();
-      if (!saved && location.pathname === '/wikiland') {
-        // The old cookie is only sent to URLs under /game-labs/wikiland.
-        try {
-          const response = await fetch('/game-labs/wikiland/saved-game', { signal: controller.signal });
-          if (response.status !== 204) {
-            saved = response.ok ? parseWikiGame(await response.text()) : null;
-            if (!saved) throw new Error('Save lookup failed');
-          }
-        } catch {
-          if (controller.signal.aborted) return;
-          // Keep the old save intact if we could not check it.
-          setCanSave(false);
-          setStorageFailed(true);
-        }
-      }
-      if (controller.signal.aborted) return;
-      const date = today();
-      setGame(saved && (saved.mode === 'free' || saved.date === date) ? saved : createGame('daily', date));
+    const migrationTimeout = window.setTimeout(() => controller.abort(), 3000);
+    let active = true;
+    let activeDate = berlinDate();
+    let initialReady = false;
+    const local = loadWikiGame(activeDate);
+    if (local) setGame(local);
+
+    void migrateLegacyWikiGame(controller.signal).then(legacy => {
+      if (!active) return;
+      initialReady = true;
+      const date = berlinDate();
+      activeDate = date;
+      const compatible = legacy.find(save => save.mode === 'daily' && save.date === date);
+      setGame(current => current?.date === date ? current : loadWikiGame(date) ?? compatible ?? createDailyGame(date));
+    }).finally(() => window.clearTimeout(migrationTimeout));
+
+    function checkDate() {
+      if (!initialReady) return;
+      const date = berlinDate();
+      if (date === activeDate) return;
+      activeDate = date;
+      setGame(loadWikiGame(date) ?? createDailyGame(date));
+      setInput('');
+      setMessage('');
+      setHighlight('');
+      setJump(null);
+      setPending(false);
+      setStorageFailed(false);
     }
-    void restore();
-    const onVisibility = () => setVisible(!document.hidden);
+
+    function onVisibility() {
+      setVisible(!document.hidden);
+      if (!document.hidden) checkDate();
+    }
+
+    function onStorage(event: StorageEvent) {
+      if (event.key !== wikiDayKey(activeDate) || !event.newValue) return;
+      const saved = loadWikiGame(activeDate);
+      if (!saved) return;
+      setGame(current => {
+        if (!current || current.date !== saved.date) return current;
+        const guesses = new Set(saved.guesses);
+        const hints = new Set(saved.hints);
+        if (!current.guesses.every(word => guesses.has(word)) || !current.hints.every(word => hints.has(word))) return current;
+        if ((current.givenUp && !saved.givenUp) || (current.legacyWon && !saved.legacyWon)) return current;
+        return { ...saved, elapsed: Math.max(current.elapsed, saved.elapsed) };
+      });
+    }
+
     onVisibility();
+    const midnight = window.setInterval(checkDate, 1000);
+    window.addEventListener('focus', checkDate);
+    window.addEventListener('storage', onStorage);
     document.addEventListener('visibilitychange', onVisibility);
     return () => {
+      active = false;
       controller.abort();
+      window.clearTimeout(migrationTimeout);
+      window.clearInterval(midnight);
+      window.removeEventListener('focus', checkDate);
+      window.removeEventListener('storage', onStorage);
       document.removeEventListener('visibilitychange', onVisibility);
     };
   }, []);
 
+  useEffect(() => { gameRef.current = game; }, [game]);
+  const puzzleId = game?.puzzleId;
+  const puzzleDate = game?.date;
   useEffect(() => {
-    if (!game?.puzzleId) return;
-    const base = getArticle(game.puzzleId);
+    if (!puzzleId || !puzzleDate) return;
+    const base = getArticle(puzzleId);
     if (!base) return;
     const controller = new AbortController();
     const timeout = window.setTimeout(() => controller.abort(), 20000);
@@ -157,14 +200,14 @@ export default function WikilandPage() {
     const lemmas = fetchLemmas(base.id, controller.signal);
     fetchWikipediaRevision(base.revisionId, controller.signal).then(async ({ title, html }) => {
       const full = prepareWikipediaArticle({ ...base, lemmas: await lemmas }, title, html, document);
-      if (!hasValidHints(game, full.article, base)) throw new Error('invalid-save');
-      if (active) {
-        if (!game.revisionAware) setGame(upgradeLegacyGame(game));
-        setLoaded({ id: base.id, full });
-      }
+      const current = gameRef.current;
+      if (!active || current?.puzzleId !== puzzleId || current.date !== puzzleDate) return;
+      if (!hasValidHints(current, full.article, base)) throw new Error('invalid-save');
+      if (!current.revisionAware) setGame(upgradeLegacyGame(current));
+      setLoaded({ id: base.id, date: puzzleDate, full });
     }).catch((error: unknown) => { if (active) setLoadError(error instanceof Error && error.message === 'invalid-save' ? 'invalid' : 'network'); }).finally(() => window.clearTimeout(timeout));
     return () => { active = false; controller.abort(); window.clearTimeout(timeout); };
-  }, [game?.puzzleId, retry]);
+  }, [puzzleId, puzzleDate, retry]);
 
   useEffect(() => {
     if (!gameId || !ready || finished || !visible || rulesOpen || sourceOpen || pending) return;
@@ -173,8 +216,8 @@ export default function WikilandPage() {
   }, [gameId, ready, finished, visible, rulesOpen, sourceOpen, pending]);
 
   useEffect(() => {
-    if (game && ready && canSave) setStorageFailed(!saveWikiGame(game));
-  }, [game, ready, canSave]);
+    if (game && ready) setStorageFailed(!saveWikiGame(game));
+  }, [game, ready]);
 
   useEffect(() => {
     if (!jump) return;
@@ -196,26 +239,9 @@ export default function WikilandPage() {
     setJump({ word, occurrence });
   }
 
-  function start(mode: 'daily' | 'free') {
-    setGame(createGame(mode, today(), game?.puzzleId));
-    setInput('');
-    setMessage('');
-    setHighlight('');
-    setJump(null);
-    inputRef.current?.focus();
-    window.scrollTo({ top: 0, behavior: 'instant' });
-  }
-
-  function requestGame(mode: 'daily' | 'free') {
-    if (!game) return;
-    if (mode === 'daily' && game.mode === 'daily' && game.date === today()) return;
-    if (!finished && (game.guesses.length || game.hints.length)) setPending(mode);
-    else start(mode);
-  }
-
   function guess(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!game || !article || finished) return;
+    if (!game || game.date !== berlinDate() || !article || finished) return;
     const result = submitGuess(game, input, article);
     if (result.outcome === 'invalid') {
       setMessage('Gib ein einzelnes Wort oder den vollständigen Titel ein.');
@@ -237,7 +263,7 @@ export default function WikilandPage() {
   }
 
   function hint() {
-    if (!game || !article || finished) return;
+    if (!game || game.date !== berlinDate() || !article || finished) return;
     const next = applyHint(game, article);
     setGame(next);
     const key = next.hints.length > game.hints.length ? next.hints[next.hints.length - 1] : '';
@@ -249,7 +275,7 @@ export default function WikilandPage() {
 
   async function share() {
     if (!game) return;
-    const text = `Wikiland · ${game.mode === 'daily' ? game.date : 'Freie Runde'}\n${won ? 'Titel gefunden' : 'Artikel aufgedeckt'} · ${game.guesses.length} Versuche · ${game.hints.length} Hinweise · ${clock(game.elapsed)}\nhttps://paulikreisch.de/wikiland`;
+    const text = `Wikiland · ${game.date}\n${won ? 'Titel gefunden' : 'Artikel aufgedeckt'} · ${game.guesses.length} Versuche · ${game.hints.length} Hinweise · ${clock(game.elapsed)}\nhttps://paulikreisch.de/wikiland`;
     try {
       await navigator.clipboard.writeText(text);
       setMessage('Dein Ergebnis ist kopiert – ohne die Lösung zu verraten.');
@@ -271,16 +297,15 @@ export default function WikilandPage() {
             {finished ? <div className={styles.result}>
               <h2>{won ? 'Titel gefunden!' : 'Artikel aufgedeckt'}</h2><p>{won ? 'Du hast das Rätsel gelöst.' : 'Beim nächsten Artikel geht’s weiter.'}</p>
               <button className={styles.primary} type="button" onClick={share}><Share2 size={17} aria-hidden="true" /> Ergebnis kopieren</button>
-              <button className={styles.secondary} type="button" onClick={() => start('free')}><RotateCw size={17} aria-hidden="true" /> Nächste freie Runde</button>
             </div> : <>
               <form onSubmit={guess} className={styles.form}>
                 <label htmlFor="wiki-guess">Dein Wort</label>
                 <div className={styles.inputRow}><input ref={inputRef} id="wiki-guess" type="text" maxLength={100} value={input} onChange={event => setInput(event.target.value)} placeholder="Wort oder vollständiger Titel" autoComplete="off" autoCapitalize="none" spellCheck={false} disabled={!game || !ready} /><button type="submit" disabled={!game || !ready || !input.trim()}>Raten</button></div>
               </form>
-              <div className={styles.tools}><button type="button" onClick={hint} disabled={!game || !ready}><Lightbulb size={17} aria-hidden="true" /> Hinweis</button><button ref={giveUpButton} type="button" onClick={() => { confirmationOrigin.current = 'game'; setPending('giveup'); }} disabled={!game || !ready}><Flag size={16} aria-hidden="true" /> Aufdecken</button></div>
+              <div className={styles.tools}><button type="button" onClick={hint} disabled={!game || !ready}><Lightbulb size={17} aria-hidden="true" /> Hinweis</button><button ref={giveUpButton} type="button" onClick={() => setPending(true)} disabled={!game || !ready}><Flag size={16} aria-hidden="true" /> Aufdecken</button></div>
             </>}
             <div className={styles.message} role="status" aria-live="polite" aria-atomic="true">{message}</div>
-            {storageFailed && <p className={styles.storageNotice} role="status">Dein Fortschritt lässt sich gerade nicht speichern. Du kannst weiterspielen; nach dem Schließen fehlen die letzten Züge.</p>}
+            {storageFailed && <p className={styles.storageNotice} role="status">Dein Fortschritt lässt sich gerade nicht speichern. Lass diesen Tab offen, damit Deine letzten Züge nicht verloren gehen.</p>}
             <details className={styles.history}>
               <summary>Wortverlauf <span>{guesses.length}</span></summary>
               <div className={styles.historyBody}>
@@ -291,7 +316,7 @@ export default function WikilandPage() {
           </section>
 
           <article ref={articleRef} className={styles.article} aria-label="Verborgener Wikipedia-Artikel">
-            {full && game ? <ArticleBody full={full} game={game} highlight={highlight} limit={limit} onMore={() => setLimit(value => value + SECTION_BATCH)} /> : loadError ? <div role="alert">{loadError === 'invalid' ? <><p>Der gespeicherte Hinweis passt nicht zur Artikelversion. Der Spielstand wurde nicht überschrieben.</p><button type="button" className={styles.secondary} onClick={() => start('free')}>Neue freie Runde starten</button></> : <><p>Der Wikipedia-Artikel konnte nicht geladen werden. Dein Spielstand bleibt erhalten.</p><button type="button" className={styles.secondary} onClick={() => setRetry(value => value + 1)}>Erneut versuchen</button></>}</div> : <p className={styles.loading}>Der Wikipedia-Artikel wird geladen …</p>}
+            {full && game ? <ArticleBody full={full} game={game} highlight={highlight} limit={limit} onMore={() => setLimit(value => value + SECTION_BATCH)} /> : loadError ? <div role="alert">{loadError === 'invalid' ? <p>Der gespeicherte Hinweis passt nicht zur Artikelversion. Der Spielstand wurde nicht überschrieben.</p> : <><p>Der Wikipedia-Artikel konnte nicht geladen werden. Dein Spielstand bleibt erhalten.</p><button type="button" className={styles.secondary} onClick={() => setRetry(value => value + 1)}>Erneut versuchen</button></>}</div> : <p className={styles.loading}>Der Wikipedia-Artikel wird geladen …</p>}
           </article>
         </div>
 
@@ -300,21 +325,26 @@ export default function WikilandPage() {
 
       <Dialog open={rulesOpen} onOpenChange={setRulesOpen}>
         <DialogContent className={`${styles.dialog} ${mobileDialog.floating}`} onCloseAutoFocus={event => { event.preventDefault(); if (!pending) helpButton.current?.focus(); }}>
-          <DialogHeader><DialogTitle className={styles.dialogTitle}>Wikiland-Einstellungen</DialogTitle><DialogDescription>Wähle einen Spielmodus oder schau in die Spielregeln.</DialogDescription></DialogHeader>
-          <div className={styles.modes} role="group" aria-label="Spielmodus">
-            <button type="button" aria-pressed={game?.mode === 'daily'} disabled={!game || !ready} onClick={() => { confirmationOrigin.current = 'settings'; setRulesOpen(false); requestGame('daily'); }}>Tagesrätsel</button>
-            <button type="button" aria-pressed={game?.mode === 'free'} disabled={!game || !ready} onClick={() => { confirmationOrigin.current = 'settings'; setRulesOpen(false); requestGame('free'); }}>{game?.mode === 'free' ? 'Neue freie Runde' : 'Freie Runde'}</button>
-          </div>
+          <DialogHeader><DialogTitle className={styles.dialogTitle}>Wikiland-Einstellungen</DialogTitle><DialogDescription>Dein Tagesrätsel und die Spielregeln.</DialogDescription></DialogHeader>
             <div className={styles.stats}><div><strong>{game?.guesses.length ?? 0}</strong><span>Versuche</span></div><div><strong>{game?.hints.length ?? 0}</strong><span>Hinweise</span></div><div><strong>{game ? clock(game.elapsed) : '00:00'}</strong><span>Spielzeit</span></div></div>
           <details className={styles.helpDetails}><summary>So geht’s</summary>
-            <ol className={styles.rules}><li><strong>Wörter aufdecken.</strong><p>Gib ein Wort ein. Alle passenden Stellen im Artikel werden sichtbar, und Du siehst die Anzahl der Treffer. Häufige Wörter, Zahlen und Satzzeichen sind schon offen.</p></li><li><strong>Den Titel finden.</strong><p>Decke alle verborgenen Wörter im Titel auf oder rate den vollständigen Titel auf einmal. Dann ist das Rätsel gelöst.</p></li><li><strong>Schreibweise zählt.</strong><p>Groß- und Kleinschreibung spielen keine Rolle. Ä/ae, ö/oe, ü/ue und ß/ss zählen gleich. Andere Wortformen musst Du einzeln versuchen. Doppelte Versuche zählen nicht erneut.</p></li></ol><p className={styles.ruleNote}>Ein Hinweis deckt ein Wort auf und wird mitgezählt. „Aufdecken“ beendet die Runde und zeigt die Lösung. Das Tagesrätsel wechselt um Mitternacht deutscher Zeit.</p>
+            <ol className={styles.rules}><li><strong>Wörter aufdecken.</strong><p>Gib ein Wort ein. Alle passenden Stellen im Artikel werden sichtbar, und Du siehst die Anzahl der Treffer. Häufige Wörter, Zahlen, Satzzeichen und einige Stellen im Artikel sind schon offen.</p></li><li><strong>Den Titel finden.</strong><p>Decke alle verborgenen Wörter im Titel auf oder rate den vollständigen Titel auf einmal. Dann ist das Rätsel gelöst.</p></li><li><strong>Schreibweise zählt.</strong><p>Groß- und Kleinschreibung spielen keine Rolle. Ä/ae, ö/oe, ü/ue und ß/ss zählen gleich. Andere Wortformen musst Du einzeln versuchen. Doppelte Versuche zählen nicht erneut.</p></li></ol><p className={styles.ruleNote}>Ein Hinweis deckt ein Wort auf und wird mitgezählt. „Aufdecken“ beendet die Runde und zeigt die Lösung. Alle spielen dasselbe Rätsel. Ein neues erscheint um Mitternacht deutscher Zeit.</p>
           </details>
         </DialogContent>
       </Dialog>
 
       <Dialog open={sourceOpen} onOpenChange={setSourceOpen}><DialogContent className={styles.dialog} onCloseAutoFocus={event => { event.preventDefault(); sourceButton.current?.focus(); }}><DialogHeader><DialogTitle className={styles.dialogTitle}>Quelle &amp; Lizenz</DialogTitle><DialogDescription>Text: Wikipedia-Mitwirkende. Die feste Artikelversion wird für das Rätsel geschwärzt und vereinfacht dargestellt.</DialogDescription></DialogHeader><div className={styles.sourceLinks}><a href="https://creativecommons.org/licenses/by-sa/4.0/deed.de" target="_blank" rel="noreferrer">Creative Commons BY-SA 4.0</a>{article && <><a href={article.sourceUrl} target="_blank" rel="noreferrer">Wikipedia-Original öffnen (verrät die Lösung)</a><a href={`https://de.wikipedia.org/w/index.php?oldid=${article.revisionId}&action=history`} target="_blank" rel="noreferrer">Bearbeitungsgeschichte und Mitwirkende</a></>}<p>Wikipedia-Logo: Wikimedia / Nohat, Konzept Paullusmagnus. Unveränderte Grafik mit animiertem Lichtreflex.</p><a href="https://commons.wikimedia.org/wiki/File:Wikipedia-logo-v2.svg" target="_blank" rel="noreferrer">Logo-Quelle · CC BY-SA 3.0</a><p>Wikiland ist ein unabhängiges Spiel von Paulik &amp; Reisch, kein Angebot der Wikimedia Foundation.</p></div></DialogContent></Dialog>
 
-      <AlertDialog open={pending !== null} onOpenChange={open => { if (!open) setPending(null); }}><AlertDialogContent className={styles.dialog} onCloseAutoFocus={event => { event.preventDefault(); (confirmationOrigin.current === 'game' ? giveUpButton.current ?? helpButton.current : helpButton.current)?.focus(); }}><AlertDialogHeader><AlertDialogTitle>{pending === 'giveup' ? 'Den Artikel aufdecken?' : 'Den Artikel wechseln?'}</AlertDialogTitle><AlertDialogDescription>{pending === 'giveup' ? 'Die Runde wird beendet und der vollständige Artikel sichtbar. Sie zählt als aufgedeckt, nicht als gelöst.' : 'Dein aktueller Spielstand wird durch die neue Runde ersetzt. Dieser Schritt lässt sich nicht rückgängig machen.'}</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel>Weiterraten</AlertDialogCancel><AlertDialogAction onClick={() => { if (!game || !pending) return; if (pending === 'giveup') { setGame({ ...game, givenUp: true }); setMessage('Der Artikel ist aufgedeckt.'); } else start(pending); setPending(null); }}>{pending === 'giveup' ? 'Artikel aufdecken' : 'Neue Runde starten'}</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog>
+      <AlertDialog open={pending} onOpenChange={setPending}>
+        <AlertDialogContent className={styles.dialog} onCloseAutoFocus={event => { event.preventDefault(); (giveUpButton.current ?? helpButton.current)?.focus(); }}>
+          <AlertDialogHeader><AlertDialogTitle>Den Artikel aufdecken?</AlertDialogTitle><AlertDialogDescription>Die Runde wird beendet und der vollständige Artikel sichtbar. Sie zählt als aufgedeckt, nicht als gelöst. Das nächste Rätsel erscheint morgen.</AlertDialogDescription></AlertDialogHeader>
+          <AlertDialogFooter><AlertDialogCancel>Weiterraten</AlertDialogCancel><AlertDialogAction onClick={() => {
+            if (!game || game.date !== berlinDate()) return;
+            setGame({ ...game, givenUp: true });
+            setMessage('Der Artikel ist aufgedeckt.');
+          }}>Artikel aufdecken</AlertDialogAction></AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

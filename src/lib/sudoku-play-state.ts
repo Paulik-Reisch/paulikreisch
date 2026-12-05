@@ -1,4 +1,4 @@
-import type { SudokuMode } from './daily-sudoku';
+import { getSudokuPuzzleVersion, type SudokuMode } from './daily-sudoku';
 
 export const SUDOKU_CELL_COUNT = 81;
 const ALL_NOTES = 0b111111111;
@@ -10,7 +10,7 @@ export type SudokuPlayState = SudokuSnapshot & { seconds: number; started: boole
 type SudokuMove = { index: number; digit: number; note: boolean };
 
 export function sudokuStorageKey(date: string, mode: SudokuMode): string {
-  return `paulik-reisch:sudoku:v1:${date}:${mode}`;
+  return `paulik-reisch:sudoku:v${getSudokuPuzzleVersion(mode)}:${date}:${mode}`;
 }
 
 export function startSudoku(givens: readonly number[]): SudokuPlayState {

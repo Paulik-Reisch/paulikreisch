@@ -11,6 +11,18 @@ for (const width of [320, 390, 1440]) {
       const card = page.getByRole('article').filter({ has: page.getByRole('heading', { name: title, exact: true }) });
       await expect(card.getByRole('link')).toHaveAttribute('href', href);
     }
+    const daily = page.getByRole('region', { name: 'Spiele', exact: true });
+    await expect(daily.getByRole('article')).toHaveCount(4);
+    await expect(page.getByRole('heading', { name: /Tägliche Rätsel|Freies Spiel/ })).toHaveCount(0);
+    const hero = page.getByRole('region', { name: /Zeit für eine Denkpause/ });
+    const heroBox = await hero.boundingBox();
+    expect(heroBox?.x).toBe(0);
+    expect(heroBox?.width).toBe(width);
+    const navigation = page.getByRole('navigation', { name: 'Spieleübersicht' });
+    await expect(navigation.getByRole('link', { name: 'Startseite' })).toHaveAttribute('href', '/games');
+    await expect(navigation.getByRole('link', { name: 'Über Paulik & Reisch' })).toHaveAttribute('href', 'https://paulikreisch.de/ueber/autoren');
+    await expect(page.getByRole('contentinfo').getByRole('heading', { name: 'Newsletter' })).toBeVisible();
+    await expect(page.getByRole('contentinfo').getByRole('heading', { name: 'Kontakt' })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     if (width === 390) {
       const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze();

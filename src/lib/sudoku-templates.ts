@@ -1,4 +1,4 @@
-import type { SudokuMode } from './sudoku-constraints';
+import type { LegacySudokuMode } from './sudoku-constraints';
 
 /**
  * Version 1 of the frozen puzzle bank. Generated offline from randomized
@@ -88,4 +88,4 @@ export const SUDOKU_TEMPLATES = {
     ['000000000702060045100000000058030000003009057470050020006010000800002070000003981', '365824719792361845184975263658237194213489657479156328946718532831592476527643981'],
     ['000005001000001000810060900900000008740000053006000009204070310567012894080000700', '429785631673491582815263947952137468748629153136548279294876315567312894381954726'],
   ],
-} as const satisfies Record<SudokuMode, readonly (readonly [string, string])[]>;
+} as const satisfies Record<LegacySudokuMode, readonly (readonly [string, string])[]>;

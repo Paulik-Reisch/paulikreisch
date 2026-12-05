@@ -2,7 +2,7 @@ import { WIKI_ARTICLES } from './wikiland-data';
 
 /** `lemmas` maps a normalized word form to its normalized base form (Autos -> auto, kennst -> kennen). Optional: without it only exact forms match. */
 export type WikiArticle = { id: string; title: string; paragraphs: string[]; sourceUrl: string; revisionId: number; category: string; lemmas?: Readonly<Record<string, string>> };
-export type WikiGame = { version: 1; puzzleId: string; mode: 'daily' | 'free'; date: string; guesses: string[]; hints: string[]; elapsed: number; givenUp: boolean; revisionAware?: boolean; legacyWon?: boolean };
+export type WikiGame = { version: 1; puzzleId: string; mode: 'daily' | 'free'; date: string; guesses: string[]; hints: string[]; elapsed: number; givenUp: boolean; revisionAware?: boolean; legacyWon?: boolean; starterReveal?: 1 };
 export type WikiToken = { text: string; word: boolean; key: string };
 export type GuessOutcome = 'hit' | 'miss' | 'duplicate' | 'invalid' | 'finished';
 
@@ -30,8 +30,9 @@ export function canonKey(article: WikiArticle | undefined, key: string): string 
 }
 export const getArticle = (id: string): WikiArticle | undefined => WIKI_ARTICLES.find(article => article.id === id);
 
+const BERLIN_DATE = new Intl.DateTimeFormat('en', { timeZone: 'Europe/Berlin', year: 'numeric', month: '2-digit', day: '2-digit' });
 export function berlinDate(now = new Date()): string {
-  const parts = new Intl.DateTimeFormat('en', { timeZone: 'Europe/Berlin', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(now);
+  const parts = BERLIN_DATE.formatToParts(now);
   const part = (name: string) => parts.find(value => value.type === name)!.value;
   return `${part('year')}-${part('month')}-${part('day')}`;
 }
@@ -47,12 +48,9 @@ export function dailyArticle(date: string): WikiArticle {
   return WIKI_ARTICLES[((day % WIKI_ARTICLES.length) + WIKI_ARTICLES.length) % WIKI_ARTICLES.length];
 }
 
-export function createGame(mode: 'daily' | 'free', date = berlinDate(), excludeId?: string): WikiGame {
-  if (!isWikiDate(date)) throw new Error('Invalid Wikiland date.');
-  const pool = WIKI_ARTICLES.filter(article => article.id !== excludeId);
-  const article = mode === 'daily' ? dailyArticle(date) : (pool[Math.floor(Math.random() * pool.length)] ?? WIKI_ARTICLES[0]);
-  if (!article) throw new Error('Wikiland needs at least one article.');
-  return { version: 1, puzzleId: article.id, mode, date, guesses: [], hints: [], elapsed: 0, givenUp: false, revisionAware: true };
+export function createDailyGame(date = berlinDate()): WikiGame {
+  const article = dailyArticle(date);
+  return { version: 1, puzzleId: article.id, mode: 'daily', date, guesses: [], hints: [], elapsed: 0, givenUp: false, revisionAware: true, starterReveal: 1 };
 }
 
 function titleKey(article: WikiArticle): string {
@@ -91,6 +89,33 @@ export function starterWords(article: WikiArticle): string[] {
   const words = [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'de')).slice(0, STARTER_WORDS).map(([key]) => key);
   starterCache.set(article, words);
   return words;
+}
+
+/** New daily rounds show ~10% of previously masked body occurrences, not
+ * 10% of unique words. The title and its word families are never sampled. */
+export function starterOccurrences(date: string, version: WikiGame['starterReveal'], article: WikiArticle, tokens: readonly WikiToken[]): Set<WikiToken> {
+  if (version !== 1) return new Set();
+  const previous = new Set(starterWords(article));
+  const title = new Set(titleWords(article).map(token => token.key));
+  let hidden = 0;
+  let seed = 2166136261;
+  for (const char of `${date}:${article.id}:${article.revisionId}`) seed = Math.imul(seed ^ char.charCodeAt(0), 16777619);
+  const candidates: { token: WikiToken; index: number; score: number }[] = [];
+  tokens.forEach((token, index) => {
+    if (!token.word || isCommonWord(token.key)) return;
+    const key = canonKey(article, token.key);
+    if (previous.has(key)) return;
+    hidden++;
+    if (relatedToTitle(key, title) || relatedToTitle(token.key, title)) return;
+    // A stable mixed index avoids locale-dependent ordering and clustering
+    // repeated words. No interaction, time of day or browser RNG affects it.
+    let score = (seed ^ index) >>> 0;
+    score = Math.imul(score ^ (score >>> 16), 0x7feb352d);
+    score = Math.imul(score ^ (score >>> 15), 0x846ca68b);
+    candidates.push({ token, index, score: (score ^ (score >>> 16)) >>> 0 });
+  });
+  candidates.sort((a, b) => a.score - b.score || a.index - b.index);
+  return new Set(candidates.slice(0, Math.round(hidden * 0.1)).map(candidate => candidate.token));
 }
 
 function alreadyFound(game: WikiGame, article: WikiArticle): Set<string> {
@@ -153,7 +178,7 @@ function frequencies(article: WikiArticle): Map<string, number> {
 export function hasValidHints(game: WikiGame, article: WikiArticle, legacyArticle?: WikiArticle): boolean {
   const counts = frequencies(article);
   const title = titleKey(article);
-  return game.hints.every(hint => counts.has(canonKey(article, hint))) && game.guesses.every(guess => !guess.includes(' ') || guess === title || (!game.revisionAware && !!legacyArticle && guess === titleKey(legacyArticle)));
+  return game.hints.every(hint => counts.has(canonKey(article, hint))) && game.guesses.every(guess => !guess.includes(' ') || guess === title || ((!game.revisionAware || game.legacyWon) && !!legacyArticle && guess === titleKey(legacyArticle)));
 }
 
 export function getGuessMatchKeys(article: WikiArticle, guess: string): Set<string> {

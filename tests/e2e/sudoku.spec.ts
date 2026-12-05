@@ -1,9 +1,12 @@
 import { expect, test } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
-import { getDailySudoku, getSudokuDate } from '../../src/lib/daily-sudoku';
+import { getScheduledSudoku } from '../../src/lib/daily-sudoku';
 import { encodeSudoku, startSudoku, sudokuStorageKey } from '../../src/lib/sudoku-play-state';
 
+const today = '2026-12-06'; // First Hyper day, pinned independently of CI's clock.
+
 test.beforeEach(async ({ page }) => {
+  await page.clock.setFixedTime(new Date(`${today}T12:00:00Z`));
   await page.addInitScript(() => {
     localStorage.setItem('hallowelt_cookie_consent', JSON.stringify({ necessary: true, analytics: false, marketing: false }));
   });
@@ -13,7 +16,7 @@ for (const width of [320, 375, 414, 768, 1440]) {
   test(`daily Sudoku fits ${width}px, accepts touch and is deterministic after reload`, async ({ page }, testInfo) => {
     await page.setViewportSize({ width, height: 900 });
     await page.goto('/sudoku');
-    const board = page.getByRole('grid', { name: /Sudoku-Spielfeld Mittel/ });
+    const board = page.getByRole('grid', { name: /Sudoku-Spielfeld Hyper/ });
     await expect(board).toBeVisible();
     await expect(board.getByRole('gridcell')).toHaveCount(81);
     const clues = await board.locator('[data-fixed]').allTextContents();
@@ -34,10 +37,10 @@ for (const width of [320, 375, 414, 768, 1440]) {
   });
 }
 
-test('keyboard, notes, undo, checks and switching difficulty preserve separate daily progress', async ({ page }, testInfo) => {
+test('keyboard, notes, undo and checks keep the only daily board after reload', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 850 });
   await page.goto('/sudoku');
-  const board = page.getByRole('grid', { name: /Sudoku-Spielfeld Mittel/ });
+  const board = page.getByRole('grid', { name: /Sudoku-Spielfeld Hyper/ });
   const selected = board.locator('[aria-selected="true"]');
   await selected.focus();
   await page.keyboard.press('N');
@@ -45,9 +48,9 @@ test('keyboard, notes, undo, checks and switching difficulty preserve separate d
   await page.keyboard.press('7');
   await expect(selected).toHaveAccessibleName(/Notizen 2, 7/);
   await page.keyboard.press('Control+z');
-  await expect(selected).toHaveAccessibleName(/Notizen 2$/);
+  await expect(selected).toHaveAccessibleName(/Notizen 2(?:, Hyper-Fenster|$)/);
   await page.keyboard.press('N');
-  const puzzle = getDailySudoku(getSudokuDate(), 'medium');
+  const puzzle = getScheduledSudoku(today);
   const blankIndex = puzzle.givens.findIndex(cell => cell === 0);
   const wrong = puzzle.solution[blankIndex] === 9 ? 1 : puzzle.solution[blankIndex] + 1;
   await page.keyboard.press(String(wrong));
@@ -58,20 +61,17 @@ test('keyboard, notes, undo, checks and switching difficulty preserve separate d
   await page.keyboard.press('Home');
   await expect(board.getByRole('gridcell').nth(Math.floor(blankIndex / 9) * 9)).toBeFocused();
   await page.getByRole('button', { name: 'Einstellungen öffnen' }).click();
-  await page.getByRole('button', { name: /Diagonal/ }).click();
-  const variant = page.getByRole('grid', { name: /Sudoku-Spielfeld Diagonal/ });
-  await expect(variant.locator('[data-diagonal]')).toHaveCount(17);
+  const dialog = page.getByRole('dialog', { name: 'Sudoku-Einstellungen' });
+  await expect(dialog.getByRole('heading', { name: 'Hyper' })).toBeVisible();
+  await expect(dialog.getByRole('button', { name: /Diagonal|Anti-Springer|Leicht|Mittel|Schwer/ })).toHaveCount(0);
+  await page.keyboard.press('Escape');
   await expect(page.getByRole('button', { name: 'Einstellungen öffnen' })).toBeFocused();
-  await page.screenshot({ path: testInfo.outputPath('daily-sudoku-diagonal-mobile.png'), fullPage: true, animations: 'disabled', style: 'nextjs-portal { visibility: hidden !important; }' });
   await page.reload();
-  await expect(variant).toBeVisible();
-  await page.getByRole('button', { name: 'Einstellungen öffnen' }).click();
-  await page.getByRole('button', { name: /Mittel/ }).click();
   await expect(board.getByRole('gridcell').nth(blankIndex)).toHaveText(String(wrong));
 });
 
 test('finishing a daily Sudoku freezes the timer and restores the solved state after reload', async ({ page }) => {
-  const puzzle = getDailySudoku(getSudokuDate(), 'medium');
+  const puzzle = getScheduledSudoku(today);
   const blank = puzzle.givens.findIndex(cell => cell === 0);
   const state = { ...startSudoku(puzzle.givens), cells: [...puzzle.solution], seconds: 58, started: true };
   state.cells[blank] = 0;
@@ -93,12 +93,10 @@ test('finishing a daily Sudoku freezes the timer and restores the solved state a
   await expect(page.getByRole('button', { name: 'Zahl 7 eingeben', exact: true })).toBeDisabled();
 });
 
-test('Sudoku’s main controls pass an accessibility scan on the diagonal board', async ({ page }) => {
+test('Sudoku’s main controls pass an accessibility scan on the Hyper board', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 850 });
   await page.goto('/sudoku');
-  await page.getByRole('button', { name: 'Einstellungen öffnen' }).click();
-  await page.getByRole('button', { name: /Diagonal/ }).click();
-  await expect(page.getByRole('grid', { name: /Sudoku-Spielfeld Diagonal/ })).toBeVisible();
+  await expect(page.getByRole('grid', { name: /Sudoku-Spielfeld Hyper/ }).locator('[data-hyper]')).toHaveCount(36);
   const results = await new AxeBuilder({ page }).include('main').withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze();
   expect(results.violations).toEqual([]);
 });
@@ -115,7 +113,77 @@ test('the board has no intro, date or progress panel and the full footer and hel
   await gear.click();
   const dialog = page.getByRole('dialog', { name: 'Sudoku-Einstellungen' });
   await dialog.getByText('So geht’s', { exact: true }).click();
+  await expect(dialog.getByText(/jeder Spalte und jedem 3×3-Block/)).toBeVisible();
+  await dialog.getByText('Die Varianten im Überblick', { exact: true }).click();
   await expect(dialog.getByText(/gelb markierten Diagonalen/)).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(gear).toBeFocused();
+});
+
+for (const width of [320, 375, 414, 768, 1440]) {
+  test(`Sudoku settings remain usable at ${width}px`, async ({ page }, testInfo) => {
+    await page.setViewportSize({ width, height: 520 });
+    await page.goto('/sudoku');
+    await expect(page.getByRole('grid', { name: /Sudoku-Spielfeld Hyper/ })).toBeVisible();
+    await page.getByRole('button', { name: 'Einstellungen öffnen' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Sudoku-Einstellungen' });
+    await dialog.getByText('So geht’s', { exact: true }).click();
+    await dialog.getByText('Die Varianten im Überblick', { exact: true }).click();
+    const knightHint = dialog.getByText(/Springerabstand/);
+    await knightHint.scrollIntoViewIfNeeded();
+    await expect(knightHint).toBeInViewport();
+    const bounds = await dialog.boundingBox();
+    expect(bounds).not.toBeNull();
+    expect(bounds!.x).toBeGreaterThan(0);
+    expect(bounds!.x + bounds!.width).toBeLessThan(width);
+    expect(bounds!.y).toBeGreaterThanOrEqual(0);
+    expect(bounds!.y + bounds!.height).toBeLessThanOrEqual(520);
+    if (width < 640) expect(520 - (bounds!.y + bounds!.height)).toBeCloseTo(14, 0);
+    expect(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+    if (width === 320 || width === 1440) {
+      await page.screenshot({ path: testInfo.outputPath(`sudoku-settings-${width}.png`), animations: 'disabled' });
+    }
+  });
+}
+
+test('legacy mode preferences do not change the daily board across players', async ({ page, browser }) => {
+  await page.addInitScript(() => localStorage.setItem('paulik-reisch:sudoku:mode:v1', 'easy'));
+  const playerTwo = await browser.newPage();
+  await playerTwo.addInitScript(() => localStorage.setItem('paulik-reisch:sudoku:mode:v1', 'hard'));
+  await playerTwo.clock.setFixedTime(new Date(`${today}T12:00:00Z`));
+  await Promise.all([page.goto('/sudoku'), playerTwo.goto('/sudoku')]);
+  const first = page.getByRole('grid', { name: /Sudoku-Spielfeld Hyper/ });
+  const second = playerTwo.getByRole('grid', { name: /Sudoku-Spielfeld Hyper/ });
+  await expect(first).toBeVisible();
+  await expect(second).toBeVisible();
+  expect(await first.getByRole('gridcell').allTextContents()).toEqual(await second.getByRole('gridcell').allTextContents());
+  await expect(page.getByRole('button', { name: 'Rätsel neu starten' })).toHaveCount(0);
+  await playerTwo.close();
+});
+
+test('an Anti-Springer day marks eight knight peers of the middle cell', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-12-10T12:00:00Z'));
+  await page.goto('/sudoku');
+  const board = page.getByRole('grid', { name: /Sudoku-Spielfeld Anti-Springer/ });
+  await board.getByRole('gridcell').nth(40).focus();
+  await expect(board.locator('[data-knight-peer]')).toHaveCount(8);
+});
+
+test('finishing in one open tab locks the same daily board in another tab', async ({ page, context }) => {
+  const puzzle = getScheduledSudoku(today);
+  const blank = puzzle.givens.findIndex(cell => cell === 0);
+  const state = { ...startSudoku(puzzle.givens), cells: [...puzzle.solution], seconds: 58, started: true };
+  state.cells[blank] = 0;
+  await page.addInitScript(({ key, data }) => {
+    if (!localStorage.getItem(key)) localStorage.setItem(key, data);
+  }, { key: sudokuStorageKey(puzzle.date, puzzle.mode), data: encodeSudoku(state, puzzle.givens) });
+  await page.goto('/sudoku');
+  const second = await context.newPage();
+  await second.clock.setFixedTime(new Date(`${today}T12:00:00Z`));
+  await second.goto('/sudoku');
+  await expect(second.getByRole('button', { name: 'Zahl 7 eingeben', exact: true })).toBeEnabled();
+  await page.getByRole('grid', { name: /Sudoku-Spielfeld Hyper/ }).getByRole('gridcell').nth(blank).focus();
+  await page.keyboard.press(String(puzzle.solution[blank]));
+  await expect(second.getByRole('heading', { name: 'Gelöst!' })).toBeVisible();
+  await expect(second.getByRole('button', { name: 'Zahl 7 eingeben', exact: true })).toBeDisabled();
 });

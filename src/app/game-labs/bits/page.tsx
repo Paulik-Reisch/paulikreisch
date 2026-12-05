@@ -1,23 +1,14 @@
 'use client';
 
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
-import { ArrowUpRight, Check, Lightbulb, LockKeyhole, RotateCcw, Undo2 } from 'lucide-react';
-import {
-  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
-  AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
-} from '@/components/ui/alert-dialog';
-import { generatePuzzle, getConflicts, getHint, isSolved, type Cell, type Size } from '@/lib/bits-engine';
-import { loadBitsState, saveBitsState, type SavedBits } from '@/lib/bits-storage';
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { Check, Lightbulb, LockKeyhole, Undo2 } from 'lucide-react';
+import { getConflicts, getHint, isSolved, type Cell } from '@/lib/bits-engine';
+import { getBitsDate, getDailyBitsKey, loadDailyBits, readDailyBitsProgress, saveDailyBits } from '@/lib/bits-daily';
+import { BITS_HISTORY_LIMIT, type SavedBits } from '@/lib/bits-storage';
 import mobileDialog from '@/components/games/mobile-game-dialog.module.css';
 import styles from './bits.module.css';
 import { GameHeader, GameSettingsButton } from '@/components/games/game-chrome';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
-
-function freshGame(size: Size): SavedBits {
-  const seed = typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`;
-  const puzzle = generatePuzzle(size, seed);
-  return { version: 1, puzzle, board: [...puzzle.givens], elapsed: 0, hints: 0, history: [], completed: false };
-}
 
 function clock(seconds: number) {
   return `${Math.floor(seconds / 60).toString().padStart(2, '0')}:${(seconds % 60).toString().padStart(2, '0')}`;
@@ -28,70 +19,102 @@ export default function BitsPage() {
   const [message, setMessage] = useState('');
   const [storageFailed, setStorageFailed] = useState(false);
   const [rulesOpen, setRulesOpen] = useState(false);
-  const [visible, setVisible] = useState(true);
   const [conflicts, setConflicts] = useState<number[]>([]);
   const [hintCell, setHintCell] = useState<number | null>(null);
   const [focused, setFocused] = useState(0);
-  const [pending, setPending] = useState<{ kind: 'new' | 'reset'; size: Size } | null>(null);
+  const active = useRef<{ day: string; game: SavedBits; unsavedMoves: boolean } | null>(null);
   const cells = useRef<(HTMLButtonElement | null)[]>([]);
   const helpButton = useRef<HTMLButtonElement>(null);
-  const puzzleId = game?.puzzle.id;
-  const completed = game?.completed;
-
-  useEffect(() => {
-    const saved = loadBitsState();
-    setGame(saved ?? freshGame(6));
-    const onVisibility = () => setVisible(!document.hidden);
-    onVisibility();
-    document.addEventListener('visibilitychange', onVisibility);
-    return () => document.removeEventListener('visibilitychange', onVisibility);
-  }, []);
-
-  useEffect(() => {
-    if (!puzzleId || completed || !visible || pending || rulesOpen) return;
-    const timer = window.setInterval(() => setGame(current => current && !current.completed ? { ...current, elapsed: current.elapsed + 1 } : current), 1000);
-    return () => window.clearInterval(timer);
-  }, [puzzleId, completed, visible, pending, rulesOpen]);
-
-  useEffect(() => {
-    if (game) setStorageFailed(!saveBitsState(game));
-  }, [game]);
-
-  function start(size: Size) {
-    setGame(freshGame(size));
+  const currentRound = useCallback(() => {
+    const day = getBitsDate();
+    if (active.current?.day === day) return active.current;
+    const restored = loadDailyBits(day);
+    active.current = { day, game: restored.game, unsavedMoves: false };
+    setGame(restored.game);
+    setStorageFailed(!restored.saved);
     setConflicts([]);
     setHintCell(null);
     setFocused(0);
     setMessage('');
-  }
+    return active.current;
+  }, []);
 
-  function requestNew(size: Size) {
-    if (!game) return;
-    const hasMoves = game.board.some((cell, index) => cell !== game.puzzle.givens[index]);
-    if (hasMoves && !game.completed) setPending({ kind: 'new', size });
-    else start(size);
+  const commit = useCallback((day: string, next: SavedBits, timerOnly = false) => {
+    const unsavedMoves = active.current?.unsavedMoves || !timerOnly;
+    const persisted = saveDailyBits(day, next, !unsavedMoves);
+    active.current = { day, game: persisted.game, unsavedMoves: unsavedMoves && !persisted.saved };
+    setGame(persisted.game);
+    setStorageFailed(!persisted.saved);
+  }, []);
+
+  useEffect(() => {
+    const refresh = () => { currentRound(); };
+    const onStorage = (event: StorageEvent) => {
+      const round = currentRound();
+      if (event.key !== getDailyBitsKey(round.day)) return;
+      const saved = readDailyBitsProgress(round.day, round.game.puzzle);
+      if (!saved || (round.unsavedMoves && !saved.completed)) return;
+      if (saved.board.some((value, index) => value !== round.game.board[index])) {
+        setConflicts([]);
+        setHintCell(null);
+        setMessage('');
+      }
+      active.current = { day: round.day, game: saved, unsavedMoves: false };
+      setGame(saved);
+      setStorageFailed(false);
+    };
+    refresh();
+    document.addEventListener('visibilitychange', refresh);
+    window.addEventListener('focus', refresh);
+    window.addEventListener('storage', onStorage);
+    return () => {
+      document.removeEventListener('visibilitychange', refresh);
+      window.removeEventListener('focus', refresh);
+      window.removeEventListener('storage', onStorage);
+    };
+  }, [currentRound]);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      const previousDay = active.current?.day;
+      const round = currentRound();
+      if (round.day !== previousDay || round.game.completed || document.hidden || rulesOpen) return;
+      commit(round.day, { ...round.game, elapsed: round.game.elapsed + 1 }, true);
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [commit, currentRound, rulesOpen]);
+
+  function playableRound() {
+    const round = currentRound();
+    // An event from an about-to-roll-over board must not act on the new puzzle.
+    return round.game.puzzle.id === game?.puzzle.id ? round : null;
   }
 
   function updateCell(index: number, value: Cell, explanation?: string) {
-    if (!game || game.completed || game.puzzle.givens[index] !== -1 || game.board[index] === value) return;
+    const round = playableRound();
+    const game = round?.game;
+    if (!round || !game || game.completed || game.puzzle.givens[index] !== -1 || game.board[index] === value) return;
     const board = [...game.board];
     board[index] = value;
     const completed = isSolved(board, game.puzzle.size);
-    setGame({ ...game, board, completed, history: [...game.history, game.board].slice(-20), hints: game.hints + (explanation ? 1 : 0) });
+    commit(round.day, { ...game, board, completed, history: [...game.history, game.board].slice(-BITS_HISTORY_LIMIT), hints: game.hints + (explanation ? 1 : 0) });
     setConflicts([]);
     setHintCell(explanation ? index : null);
     setMessage(explanation ?? '');
   }
 
   function undo() {
-    if (!game || !game.history.length || game.completed) return;
-    setGame({ ...game, board: game.history[game.history.length - 1], history: game.history.slice(0, -1) });
+    const round = playableRound();
+    const game = round?.game;
+    if (!round || !game || !game.history.length || game.completed) return;
+    commit(round.day, { ...game, board: game.history[game.history.length - 1], history: game.history.slice(0, -1) });
     setConflicts([]);
     setHintCell(null);
     setMessage('Letzter Zug zurückgenommen.');
   }
 
   function hint() {
+    const game = playableRound()?.game;
     if (!game || game.completed) return;
     const next = getHint(game.board, game.puzzle);
     if (next) {
@@ -102,7 +125,8 @@ export default function BitsPage() {
   }
 
   function check() {
-    if (!game) return;
+    const game = playableRound()?.game;
+    if (!game || game.completed) return;
     const found = getConflicts(game.board, game.puzzle.size);
     setConflicts(found);
     setHintCell(null);
@@ -127,7 +151,6 @@ export default function BitsPage() {
       updateCell(index, event.key === '0' ? 0 : event.key === '1' ? 1 : -1);
     }
   }
-
 
   return (
     <div className={styles.page}>
@@ -165,23 +188,15 @@ export default function BitsPage() {
               <button type="button" onClick={hint} disabled={!game || game.completed}><Lightbulb size={18} aria-hidden="true" /><span>Hinweis</span></button>
               <button type="button" onClick={check} disabled={!game || game.completed}><Check size={18} aria-hidden="true" /><span>Prüfen</span></button>
             </div>
-            <div className={`${styles.message} ${game?.completed ? styles.win : ''}`} role="status" aria-live="polite" aria-atomic="true">{game?.completed && <strong>Gelöst!</strong>}{message}</div>
-            {game?.completed && <button type="button" className={styles.newGame} onClick={() => requestNew(game.puzzle.size)}>Noch eine Runde<ArrowUpRight size={18} aria-hidden="true" /></button>}
+            <div className={`${styles.message} ${game?.completed ? styles.win : ''}`} role="status" aria-live="polite" aria-atomic="true">{game?.completed ? <><strong>Gelöst!</strong>Das nächste Rätsel startet um Mitternacht.</> : message}</div>
         </section>
         {storageFailed && <p className={styles.storageNotice} role="status">Speichern ist in diesem Browser nicht möglich. Du kannst spielen; beim Schließen geht der Fortschritt verloren.</p>}
       </main>
 
       <Dialog open={rulesOpen} onOpenChange={setRulesOpen}>
-        <DialogContent className={`${styles.rulesDialog} ${mobileDialog.floating}`} onCloseAutoFocus={event => { event.preventDefault(); if (!pending) helpButton.current?.focus(); }}>
-          <DialogHeader><DialogTitle className={styles.rulesTitle}>Bits-Einstellungen</DialogTitle><DialogDescription>Wähle die Spielfeldgröße oder lies die Regeln nach.</DialogDescription></DialogHeader>
-          <div className={styles.sizes} role="group" aria-label="Spielfeldgröße">
-            {([4, 6, 8] as Size[]).map(size => <button key={size} type="button" aria-pressed={game?.puzzle.size === size} disabled={!game} onClick={() => { if (!game || size === game.puzzle.size) return; setRulesOpen(false); requestNew(size); }}>{size} × {size}</button>)}
-          </div>
+        <DialogContent className={`${styles.rulesDialog} ${mobileDialog.floating}`} onCloseAutoFocus={event => { event.preventDefault(); helpButton.current?.focus(); }}>
+          <DialogHeader><DialogTitle className={styles.rulesTitle}>Bits-Einstellungen</DialogTitle><DialogDescription>Jeden Tag gibt es für alle dasselbe Rätsel.</DialogDescription></DialogHeader>
           <p className={styles.time}>Spielzeit: {game ? clock(game.elapsed) : '00:00'} · Hinweise: {game?.hints ?? 0}</p>
-          <div className={styles.tools}>
-            <button type="button" disabled={!game} onClick={() => { if (game) { setRulesOpen(false); requestNew(game.puzzle.size); } }}><ArrowUpRight size={18} aria-hidden="true" />Neues Rätsel</button>
-            <button type="button" disabled={!game || game.completed || !game.history.length} onClick={() => { if (game) { setRulesOpen(false); setPending({ kind: 'reset', size: game.puzzle.size }); } }}><RotateCcw size={18} aria-hidden="true" />Zurücksetzen</button>
-          </div>
           <details className={styles.helpDetails}><summary>So geht’s</summary>
             <ol className={styles.rules}>
               <li><span className={styles.ruleNumber}>01</span><div><h3>Halbe, halbe.</h3><p>Jede Zeile und jede Spalte enthält gleich viele Nullen und Einsen.</p><div className={styles.example} aria-hidden="true"><i>0</i><b>1</b><b>1</b><i>0</i></div></div></li>
@@ -192,20 +207,6 @@ export default function BitsPage() {
           </details>
         </DialogContent>
       </Dialog>
-
-      <AlertDialog open={pending !== null} onOpenChange={open => { if (!open) setPending(null); }}>
-        <AlertDialogContent className={styles.confirmDialog} onCloseAutoFocus={event => { event.preventDefault(); helpButton.current?.focus(); }}>
-          <AlertDialogHeader><AlertDialogTitle>{pending?.kind === 'reset' ? 'Dieses Rätsel zurücksetzen?' : 'Ein neues Rätsel starten?'}</AlertDialogTitle><AlertDialogDescription>{pending?.kind === 'reset' ? 'Alle eigenen Einträge, Hinweise und die Spielzeit werden zurückgesetzt. Die Vorgaben bleiben gleich.' : 'Dein aktueller Spielstand wird ersetzt. Dieser Schritt lässt sich nicht rückgängig machen.'}</AlertDialogDescription></AlertDialogHeader>
-          <AlertDialogFooter><AlertDialogCancel>Weiterspielen</AlertDialogCancel><AlertDialogAction onClick={() => {
-            if (!pending || !game) return;
-            if (pending.kind === 'reset') {
-              setGame({ ...game, board: [...game.puzzle.givens], history: [], elapsed: 0, hints: 0, completed: false });
-              setConflicts([]); setHintCell(null); setMessage('Alles auf Anfang. Dasselbe Rätsel, ein neuer Blick.');
-            } else start(pending.size);
-            setPending(null);
-          }}>{pending?.kind === 'reset' ? 'Zurücksetzen' : 'Neues Rätsel starten'}</AlertDialogAction></AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
     </div>
   );
 }

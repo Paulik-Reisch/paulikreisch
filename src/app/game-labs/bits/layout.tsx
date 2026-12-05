@@ -3,7 +3,7 @@ import { GameFooter } from '@/components/games/game-footer';
 
 export const metadata: Metadata = {
   title: 'Bits – das Logikspiel mit 0 und 1',
-  description: 'Zwei Zeichen, drei Regeln: Spiele Bits in 4×4, 6×6 oder 8×8. Kostenlos, ohne Konto, mit Spielstand im eigenen Cookie.',
+  description: 'Zwei Zeichen, drei Regeln: Löse jeden Tag das gleiche 6×6-Logikrätsel wie alle anderen. Dein Spielstand bleibt im Browser.',
   alternates: { canonical: 'https://paulikreisch.de/game-labs/bits' },
   robots: { index: false, follow: false },
   openGraph: {
