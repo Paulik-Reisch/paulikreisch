@@ -230,10 +230,10 @@ test('mobile navigation opens and closes with Escape', async ({ page }) => {
   await expect(page.getByRole('dialog', { name: 'Navigation' })).toBeHidden();
 });
 
-test('desktop and mobile navigation show Worthaft and the shop without Schreibstube', async ({ page }) => {
+test('desktop and mobile navigation show Games and the shop without Schreibstube', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto('/');
-  await expect(page.locator('header nav a').nth(0)).toHaveAttribute('href', '/worthaft');
+  await expect(page.locator('header nav a').nth(0)).toHaveAttribute('href', 'https://games.paulikreisch.de/');
   await expect(page.locator('header nav a').nth(1)).toHaveAttribute('href', '/shop');
   await expect(page.locator('header nav a[href="/gpt"]')).toHaveCount(0);
 
@@ -243,8 +243,8 @@ test('desktop and mobile navigation show Worthaft and the shop without Schreibst
   const mobileNav = mobileDialog.getByRole('navigation', { name: 'Hauptnavigation' }).locator('a');
   await expect(mobileNav).toHaveCount(2);
   await expect(mobileNav.nth(0)).toHaveAttribute('href', '/shop');
-  await expect(mobileNav.nth(1)).toHaveAttribute('href', '/worthaft');
-  await expect(mobileNav.nth(1).locator('.worthaft-icon-shimmer')).toBeVisible();
+  await expect(mobileNav.nth(1)).toHaveAttribute('href', 'https://games.paulikreisch.de/');
+  await expect(mobileNav.nth(1).locator('svg[aria-label="Paulik & Reisch"]')).toBeVisible();
   await expect(mobileDialog).toHaveCSS('transform', 'matrix(1, 0, 0, 1, 0, 0)');
   const actionWidths = await mobileNav.evaluateAll((links) => links.map((link) => link.getBoundingClientRect().width));
   expect(new Set(actionWidths).size).toBe(1);
