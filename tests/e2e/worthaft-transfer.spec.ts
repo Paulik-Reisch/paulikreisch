@@ -47,7 +47,7 @@ test('the previous origin can download the old result without changing it or cal
 });
 
 for (const width of [375, 1440]) {
-  test(`Worthaft puts settings in the Games header at ${width}px`, async ({ page }) => {
+  test(`Worthaft restores focus to the Games header after closing settings at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     await page.setExtraHTTPHeaders({ 'x-forwarded-host': games });
     await page.addInitScript(() => localStorage.setItem('hallowelt_cookie_consent', '{}'));
@@ -58,8 +58,11 @@ for (const width of [375, 1440]) {
     await expect(keyboard.getByRole('button', { name: 'Einstellungen öffnen' })).toHaveCount(0);
     await expect(keyboard.getByRole('button', { name: /Heißer Tipp/ })).toBeVisible();
     await settings.click();
-    await expect(page.getByRole('dialog', { name: 'Einstellungen' })).toBeVisible();
+    const dialog = page.getByRole('dialog', { name: 'Einstellungen' });
+    await expect(dialog).toBeVisible();
+    await expect(dialog.locator(':focus')).toHaveCount(1);
     await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
     await expect(settings).toBeFocused();
   });
 }

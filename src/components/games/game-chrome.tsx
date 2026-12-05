@@ -1,4 +1,4 @@
-import type { ComponentPropsWithoutRef, ReactNode } from 'react';
+import { forwardRef, type ComponentPropsWithoutRef, type ReactNode } from 'react';
 import Link from 'next/link';
 import { Gamepad2, Settings } from 'lucide-react';
 import { Logo } from '@/components/ui/logo';
@@ -32,6 +32,6 @@ export function GameHeader({ title, icon, children }: { title: string; icon: Rea
   );
 }
 
-export function GameSettingsButton({ ref, ...props }: ComponentPropsWithoutRef<'button'> & { ref?: React.Ref<HTMLButtonElement> }) {
+export const GameSettingsButton = forwardRef<HTMLButtonElement, ComponentPropsWithoutRef<'button'>>(function GameSettingsButton(props, ref) {
   return <button ref={ref} className={action} type="button" aria-label="Einstellungen öffnen" title="Einstellungen" aria-haspopup="dialog" {...props}><Settings aria-hidden="true" className="size-[18px]" /></button>;
-}
+});
