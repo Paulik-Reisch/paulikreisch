@@ -53,6 +53,14 @@ export default function CookieRichtliniePage() {
               Du kannst die Cookies über Deine Browser-Einstellungen entfernen. Bei blockierten Cookies
               bleibt die Runde spielbar; der Fortschritt kann dann beim Schließen verloren gehen.
             </p>
+            <h3>Sudoku: Spielstand auf Deinem Gerät</h3>
+            <p>
+              Sudoku speichert den gewählten Schwierigkeitsgrad und je Tagesrunde das aktuelle Raster,
+              Bleistiftnotizen und aktive Spielzeit im lokalen Browserspeicher.
+              Das Spiel benötigt kein Konto und synchronisiert diese Daten nicht automatisch.
+              Mit dem Zurücksetzen der Runde entfernst Du ihren Fortschritt. Über die Browser-Einstellungen
+              kannst Du sämtliche gespeicherten Spielstände auf diesem Gerät entfernen.
+            </p>
             <h3>Analyse &amp; Leistung</h3>
             <p>
               Nur mit Deiner vorherigen Zustimmung zur Kategorie „Analyse &amp; Leistung“ speichern wir

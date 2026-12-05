@@ -1,0 +1,36 @@
+import { PUBLIC_HOST } from './admin-host-policy';
+
+export const GAMES_HOST = `games.${PUBLIC_HOST}`;
+export const GAMES_ORIGIN = `https://${GAMES_HOST}`;
+
+const gamePages = new Set([
+  '/worthaft', '/worthaft/ueber', '/wikiland', '/sudoku',
+  '/game-labs/bits', '/game-labs/wikiland', '/game-labs/wikiland/saved-game',
+]);
+const assets = new Set([
+  '/_next/image', '/favicon.ico', '/favicon-32x32.png', '/icon.svg',
+  '/logo.png', '/site.webmanifest', '/android-chrome-192x192.png', '/android-chrome-512x512.png',
+  '/web-app-manifest-192x192.png', '/web-app-manifest-512x512.png',
+  '/wikipedia-logo.png', '/wikipedia-logo.LICENSE.txt', '/worthaft-sunshine.png',
+  '/worthaft-og-256.png', '/worthaft_favicon.ico',
+]);
+
+export const GAMES_WORD_DEFINITION_PATH = '/api/worthaft/definition';
+
+export function isGamesCatalogAlias(path: string): boolean {
+  return path === '/game-labs' || path === '/game-labs/' || path === '/gamelabs' || path === '/gamelabs/';
+}
+
+export function isGamesPage(path: string): boolean {
+  return gamePages.has(path);
+}
+
+export function isGamesAsset(path: string): boolean {
+  return assets.has(path) || path.startsWith('/_next/static/')
+    || /^\/wikiland-lemmas\/[a-z0-9-]+\.json$/.test(path)
+    || /^\/games-[a-z0-9-]+\.(?:png|webp|svg)$/.test(path);
+}
+
+export function isGamesPreviewOnlyPath(path: string): boolean {
+  return path === '/games' || /^\/sudoku(?:\/|$)/.test(path);
+}

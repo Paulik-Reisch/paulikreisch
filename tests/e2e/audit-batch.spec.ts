@@ -64,10 +64,10 @@ test('sitemap metadata, links, keyboard expansion and authors heading', async ({
   await expect(page).toHaveTitle('Sitemap | Paulik & Reisch');
   await expect(page.locator('link[rel=canonical]')).toHaveAttribute('href','https://paulikreisch.de/sitemap');
   await expect(page.locator('main a[href="/game-labs/bits"]')).toBeVisible();
-  const collapse=page.getByRole('button',{name:'Game Labs (Alpha): einklappen'});
+  const collapse=page.getByRole('button',{name:'Spiele: einklappen'});
   await collapse.focus();await page.keyboard.press('Enter');
   await expect(page.locator('main a[href="/game-labs/bits"]')).toHaveCount(0);
-  await page.getByRole('button',{name:'Game Labs (Alpha): aufklappen'}).click();
+  await page.getByRole('button',{name:'Spiele: aufklappen'}).click();
   await expect(page.locator('main a[href="/game-labs/bits"]')).toBeVisible();
   await expect(page.locator('main')).not.toContainText('Merchandise');
   await expect(page.locator('main a[href^="/autoren/"]')).toHaveCount(0);
@@ -83,6 +83,8 @@ test('XML sitemap includes approved pages and excludes retired or noindex routes
   expect(xml).toContain('https://paulikreisch.de/gpt</loc>');
   expect(xml).not.toContain('/autoren/');
   expect(xml).not.toContain('/game-labs');
+  expect(xml).toContain('https://paulikreisch.de/games</loc>');
+  expect(xml).toContain('https://paulikreisch.de/sudoku</loc>');
 });
 
 test('retired author routes return 404 without removing current author pages', async ({ request }) => {

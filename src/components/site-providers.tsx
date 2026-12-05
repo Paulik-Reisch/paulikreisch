@@ -4,6 +4,7 @@ import { Suspense, useEffect, useState, type ReactNode } from 'react';
 import { isIsolatedManagementHost } from '@/lib/management-hosts';
 import { ManagementProviders } from './management-providers';
 import { isPrivilegedPath } from '@/lib/admin-host-policy';
+import { isGamesPreviewOnlyPath } from '@/lib/games-host-policy';
 import { usePathname } from 'next/navigation';
 import { ThemeProvider } from '@/components/theme-provider';
 import { FirebaseClientProvider } from '@/firebase/client-provider';
@@ -19,7 +20,7 @@ export function SiteProviders({ children }: { children: ReactNode }) {
   if (isolated) return <ManagementProviders>{children}</ManagementProviders>;
   const administration = isPrivilegedPath(pathname);
   const cookieOnlyGame = ['/game-labs/bits', '/game-labs/wikiland', '/wikiland'].some(path => pathname === path || pathname.startsWith(`${path}/`));
-  if (cookieOnlyGame) {
+  if (cookieOnlyGame || isGamesPreviewOnlyPath(pathname)) {
     return <ThemeProvider attribute="class" defaultTheme="light">{children}</ThemeProvider>;
   }
   return (

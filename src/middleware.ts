@@ -1,5 +1,8 @@
 import { SHORT_LINK_HOSTS, SHORT_LINK_CODE } from './lib/short-links';
 import { NextResponse, type NextRequest } from 'next/server';
+import {
+  GAMES_HOST, GAMES_ORIGIN, GAMES_WORD_DEFINITION_PATH, isGamesAsset, isGamesCatalogAlias, isGamesPage,
+} from './lib/games-host-policy';
 import { ANALYTICS_HOST, ANALYTICS_ORIGIN, STATIC_HOST, isHiddenManagementPath } from './lib/management-hosts';
 import {
   ADMIN_HOST, ADMIN_ORIGIN, PUBLIC_HOST, PUBLIC_ORIGIN,
@@ -29,6 +32,39 @@ export function middleware(request: NextRequest) {
     url.search = search;
     return NextResponse.redirect(url, 301);
   };
+
+  if (host === GAMES_HOST) {
+    // Serve only the games shell, its exact game routes and their dependencies.
+    // In particular, do not expose the main site's login, admin or other APIs.
+    if (!safe) {
+      return request.method === 'POST' && path === GAMES_WORD_DEFINITION_PATH &&
+        isSameOrigin(request.headers.get('origin'), GAMES_HOST, true)
+        ? NextResponse.next() : reject();
+    }
+    const staged = (response: NextResponse) => {
+      // The apex versions remain canonical until guest-save migration exists.
+      response.headers.set('X-Robots-Tag', 'noindex, follow');
+      return response;
+    };
+    if (path === '/') {
+      const url = request.nextUrl.clone();
+      url.pathname = '/games';
+      return staged(NextResponse.rewrite(url));
+    }
+    if (path === '/games' || path === '/games/' || isGamesCatalogAlias(path)) return staged(move(GAMES_ORIGIN, '/'));
+    // Keep the existing cookie path and permit a human-friendly bookmark.
+    if (path === '/bits') return staged(move(GAMES_ORIGIN, '/game-labs/bits'));
+    if (isGamesPage(path)) return staged(NextResponse.next());
+    if (isGamesAsset(path)) return NextResponse.next();
+    return privateResponse(new NextResponse('Not found', { status: 404 }));
+  }
+
+  if (isGamesCatalogAlias(path) && (host === PUBLIC_HOST || local)) {
+    if (!safe) return reject();
+    const url = request.nextUrl.clone();
+    url.pathname = '/games';
+    return NextResponse.redirect(url, 308);
+  }
 
   const marketingHosts = ['m.paulikreisch.de','lp.paulikreisch.de','ads.paulikreisch.de'];
   if (host && marketingHosts.includes(host)) {

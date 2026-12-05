@@ -263,7 +263,7 @@ export default function WikilandPage() {
         <div className={styles.navInner}>
           <Link href="/" className={styles.brand} aria-label="Paulik und Reisch Startseite"><Logo className="h-8 w-auto" /><span>Paulik &amp; Reisch</span></Link>
           <div className={styles.heading}><WikipediaIcon /><h1>Wikiland</h1></div>
-          <div className={styles.headerActions}><Link href="/game-labs" className={styles.iconButton} aria-label="Zu Game Labs"><ArrowLeft size={19} aria-hidden="true" /></Link><button ref={helpButton} className={styles.help} type="button" onClick={() => setRulesOpen(true)} aria-label="Spielregeln öffnen"><CircleHelp size={21} aria-hidden="true" /><span>Spielregeln</span></button></div>
+          <div className={styles.headerActions}><Link href="/games" className={styles.iconButton} aria-label="Zur Spieleübersicht"><ArrowLeft size={19} aria-hidden="true" /></Link><button ref={helpButton} className={styles.help} type="button" onClick={() => setRulesOpen(true)} aria-label="Spielregeln öffnen"><CircleHelp size={21} aria-hidden="true" /><span>Spielregeln</span></button></div>
         </div>
       </header>
 

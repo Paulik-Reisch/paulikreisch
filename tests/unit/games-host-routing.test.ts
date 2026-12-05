@@ -1,0 +1,54 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { NextRequest } from 'next/server';
+import { middleware } from '../../src/middleware';
+
+const games = 'games.paulikreisch.de';
+const main = 'paulikreisch.de';
+
+function request(path: string, host = games, method = 'GET', origin?: string) {
+  return new NextRequest(`https://${host}${path}`, { method, headers: { host, ...(origin ? { origin } : {}) } });
+}
+
+test('Games host serves the catalog at root without redirecting the browser or indexing duplicates', () => {
+  const res = middleware(request('/?from=bookmark'));
+  assert.equal(res.headers.get('x-middleware-rewrite'), `https://${games}/games?from=bookmark`);
+  assert.equal(res.headers.get('location'), null);
+  assert.match(res.headers.get('x-robots-tag') ?? '', /noindex/);
+  for (const route of ['/games', '/gamelabs', '/game-labs']) {
+    assert.equal(middleware(request(route + '?x=1')).headers.get('location'), `https://${games}/?x=1`);
+  }
+});
+
+test('legacy catalog links move only on the same origin; guest-save URLs remain reachable', () => {
+  for (const path of ['/game-labs', '/game-labs/', '/gamelabs', '/gamelabs/']) {
+    const res = middleware(request(path + '?x=1', main));
+    assert.equal(res.headers.get('location'), `https://${main}/games?x=1`);
+    assert.equal(res.status, 308);
+    assert.equal(middleware(request(path, main, 'POST', `https://${main}`)).status, 403);
+  }
+  for (const host of [main, games]) {
+    for (const path of ['/worthaft', '/wikiland', '/sudoku', '/game-labs/bits', '/game-labs/wikiland/saved-game']) {
+      const res = middleware(request(path, host));
+      assert.equal(res.headers.get('location'), null);
+      assert.equal(res.headers.get('x-middleware-next'), '1');
+    }
+  }
+  assert.equal(middleware(request('/bits')).headers.get('location'), `https://${games}/game-labs/bits`);
+});
+
+test('Games host permits game dependencies and blocks other pages, APIs and private surfaces', () => {
+  for (const path of ['/_next/static/chunk.js', '/_next/image', '/worthaft_favicon.ico', '/wikiland-lemmas/kurz-1.json', '/games-cover.png']) {
+    assert.equal(middleware(request(path)).headers.get('x-middleware-next'), '1');
+  }
+  for (const path of ['/admin', '/admin/export.png', '/login', '/internal', '/shop', '/analytics-private', '/api/sudoku', '/game-labs/worthaft-classic', '/worthaft/admin', '/api/worthaft/definition', '/_next/server/test']) {
+    const denied = middleware(request(path));
+    assert.equal(denied.status, 404, path);
+    assert.equal(denied.headers.get('location'), null);
+  }
+  for (const origin of [undefined, 'http://games.paulikreisch.de', 'https://paulikreisch.de', 'https://other.invalid']) {
+    assert.equal(middleware(request('/api/worthaft/definition', games, 'POST', origin)).status, 403);
+  }
+  assert.equal(middleware(request('/api/worthaft/definition', games, 'POST', `https://${games}`)).headers.get('x-middleware-next'), '1');
+  assert.equal(middleware(request('/api/anything', games, 'POST', `https://${games}`)).status, 403);
+});

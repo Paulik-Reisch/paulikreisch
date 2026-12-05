@@ -29,6 +29,8 @@ export async function GET() {
     { path: '/ueber/philipp-paulik', priority: 0.6, changefreq: 'monthly' },
     { path: '/ueber/max-reisch', priority: 0.6, changefreq: 'monthly' },
     { path: '/ueber/luin-schiffbauer', priority: 0.6, changefreq: 'monthly' },
+    { path: '/games', priority: 0.7, changefreq: 'weekly' },
+    { path: '/sudoku', priority: 0.8, changefreq: 'daily' },
     { path: '/worthaft', priority: 0.8, changefreq: 'weekly' },
     { path: '/worthaft/ueber', priority: 0.6, changefreq: 'monthly' },
     { path: '/ratgeber', priority: 0.85, changefreq: 'weekly' },
