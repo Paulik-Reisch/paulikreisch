@@ -160,3 +160,14 @@ env:
     availability:
       - BUILD
       - RUNTIME
+
+  # Optional Games login and manual transfer; the Games project remains Spark.
+  - variable: GAMES_ACCOUNT_RELEASE
+    value: '1'
+    availability:
+      - BUILD
+      - RUNTIME
+  - variable: GAMES_SERVER_PROJECT_ID
+    value: paulik-reisch-games
+    availability:
+      - RUNTIME
