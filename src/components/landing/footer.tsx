@@ -14,7 +14,7 @@ import { usePathname } from "next/navigation";
 import { AmazonIcon } from '@/components/ui/icons/amazon-icon';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { PUBLIC_ORIGIN } from '@/lib/admin-host-policy';
-import { WorthaftIcon } from "../ui/icons/worthaft-icon";
+import { GamesLink } from "./games-link";
 
 const initialNewsletterState = { success: undefined, error: undefined, message: undefined };
 
@@ -49,7 +49,7 @@ export function Footer({ gamesSurface = false }: { gamesSurface?: boolean } = {}
   const tPanel = cool ? 'dark:bg-[hsl(240_4%_18%)]' : 'dark:bg-[#2a251e]';
   const tPanelHover = cool ? 'dark:hover:bg-[hsl(240_4%_25%)]' : 'dark:hover:bg-[#332d24]';
   const tLine = cool ? 'dark:border-[hsl(240_4%_25%)]' : 'dark:border-[#3a352d]';
-  const tEdgeWorthaft = cool ? 'dark:border-[hsl(240_5%_45%)]' : 'dark:border-[#6b6353]';
+  const tButtonEdge = cool ? 'dark:border-[hsl(240_5%_45%)]' : 'dark:border-[#6b6353]';
   const darkShadowBlack = 'dark:shadow-[0_3px_0_#000000] dark:hover:shadow-[0_4px_0_#000000] dark:active:shadow-[0_1px_0_#000000]';
   const darkTonalYellow = 'dark:border-[#bfa100] dark:shadow-[0_3px_0_#6b5700] dark:hover:shadow-[0_4px_0_#6b5700] dark:active:shadow-[0_1px_0_#6b5700]';
   const darkTonalBlue = 'dark:border-[#1a5aa8] dark:shadow-[0_3px_0_#0e3563] dark:hover:shadow-[0_4px_0_#0e3563] dark:active:shadow-[0_1px_0_#0e3563]';
@@ -127,12 +127,7 @@ export function Footer({ gamesSurface = false }: { gamesSurface?: boolean } = {}
                 </a>
               </li>
               <li className="flex">
-                <Link href="/worthaft" className={`${actionClass} w-[125px] self-start bg-white hover:bg-[#f7f2e7] ${tPanel} ${tInk} ${tPanelHover} ${tEdgeWorthaft} ${darkShadowBlack}`}>
-                  <span className="worthaft-icon-shimmer shrink-0">
-                    <WorthaftIcon className="h-4 w-4" />
-                  </span>
-                  Worthaft
-                </Link>
+                <GamesLink className={`${actionClass} w-[125px] self-start bg-white hover:bg-[#f7f2e7] ${tPanel} ${tInk} ${tPanelHover} ${tButtonEdge} ${darkShadowBlack}`} />
               </li>
               <li className="flex">
                 <Link href={websiteHref("/ratgeber")} className={`${actionClass} w-[125px] self-start bg-[#2275d3] text-white ${darkTonalBlue}`}>

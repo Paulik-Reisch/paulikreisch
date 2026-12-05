@@ -1,11 +1,11 @@
 import { test, expect } from '@playwright/test';
 
 const selfLinks = [
-  { path: '/worthaft', hiddenHref: '/worthaft' },
-  { path: '/shop', hiddenHref: '/shop' },
+  { path: '/worthaft', hiddenHref: '/worthaft', expectedLinks: 2 },
+  { path: '/shop', hiddenHref: '/shop', expectedLinks: 1 },
 ];
 
-for (const { path, hiddenHref } of selfLinks) {
+for (const { path, hiddenHref, expectedLinks } of selfLinks) {
   for (const width of [375, 1440]) {
     test(`header omits the current-page link on ${path} at ${width}px`, async ({ page }) => {
       await page.setViewportSize({ width, height: 900 });
@@ -24,13 +24,14 @@ for (const { path, hiddenHref } of selfLinks) {
         : page.locator('header nav');
       await expect(navigation.locator(`a[href="${hiddenHref}"]`)).toHaveCount(0);
       await expect(navigation.locator('a[href="/gpt"]')).toHaveCount(0);
+      await expect(navigation.getByRole('link', { name: 'Games', exact: true })).toHaveAttribute('href', 'https://games.paulikreisch.de/');
 
       if (width < 768) {
         const dialog = page.getByRole('dialog', { name: 'Navigation' });
         const dialogBox = await dialog.boundingBox();
         const links = navigation.locator('a');
         const linkCount = await links.count();
-        expect(linkCount).toBe(1);
+        expect(linkCount).toBe(expectedLinks);
         expect(dialogBox).not.toBeNull();
         expect(dialogBox!.height).toBeLessThan(340);
         expect(dialogBox!.width).toBeCloseTo(width * 0.82, 0);
