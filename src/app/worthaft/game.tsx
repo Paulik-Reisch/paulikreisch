@@ -816,6 +816,7 @@ export default function WorthaftGame({
     const [isShaking, setIsShaking] = useState(false);
     const [isDialogOpen, setIsDialogOpen] = useState(false);
     const [isFeedbackOpen, setIsFeedbackOpen] = useState(false);
+    const [canGiveFeedback, setCanGiveFeedback] = useState(false);
     const [invalidWord, setInvalidWord] = useState<InvalidWorthaftWord | null>(null);
     const [isMuted, setIsMuted] = useState(true);
     const [rowTimes, setRowTimes] = useState<number[]>([]); // ms per submitted guess
@@ -925,6 +926,7 @@ export default function WorthaftGame({
             setIsHotTipPopupDisabled(disabled);
 
             const todayStr = getTodayString();
+            setCanGiveFeedback(!hasWorthaftFeedbackDecision(worthaftStorage, todayStr));
             const wordOfTheDay = dailyWord;
             setSolution(wordOfTheDay);
 
@@ -963,13 +965,17 @@ export default function WorthaftGame({
                         if (dailyState.status === 'won' || dailyState.status === 'lost') {
                             completedToday = true;
                             setIsCompletedToday(true);
-                            completionTimeout = setTimeout(() => {
-                                if (hasWorthaftFeedbackDecision(worthaftStorage, getTodayString())) {
-                                    setIsDialogOpen(true);
-                                } else {
-                                    setIsFeedbackOpen(true);
-                                }
-                            }, 2000);
+                            if (dailyState.status === 'won') {
+                                setIsDialogOpen(true);
+                            } else {
+                                completionTimeout = setTimeout(() => {
+                                    if (hasWorthaftFeedbackDecision(worthaftStorage, todayStr)) {
+                                        setIsDialogOpen(true);
+                                    } else {
+                                        setIsFeedbackOpen(true);
+                                    }
+                                }, 2000);
+                            }
                         }
                     }
                 } catch (e) {
@@ -1183,13 +1189,7 @@ export default function WorthaftGame({
             clearWorthaftRowStart(worthaftStorage);
             saveState(newGuesses, 'won', newLetterStatuses, hotTip, newRowTimes);
             setIsCompletedToday(true);
-            setTimeout(() => {
-                if (hasWorthaftFeedbackDecision(worthaftStorage, getTodayString())) {
-                    setIsDialogOpen(true);
-                } else {
-                    setIsFeedbackOpen(true);
-                }
-            }, 2600);
+            setIsDialogOpen(true);
             return;
         }
 
@@ -1459,7 +1459,11 @@ https://paulikreisch.de/worthaft`;
                     stats={statsSummary}
                     timeToNextGame={timeToNextGame}
                     shareResult={() => void shareResults()}
-                    onRestoreFocus={() => reopenResultRef.current?.focus()}
+                    openFeedback={gameState === 'won' && canGiveFeedback ? () => {
+                        setIsDialogOpen(false);
+                        setIsFeedbackOpen(true);
+                    } : undefined}
+                    onRestoreFocus={() => { if (!isFeedbackOpen) reopenResultRef.current?.focus(); }}
                 />
             )}
              <HotTipDisplay
@@ -1472,15 +1476,9 @@ https://paulikreisch.de/worthaft`;
                  onOpenChange={(open) => {
                      setIsFeedbackOpen(open);
                      if (!open) {
-                         // Feedback abgeschlossen -> Ergebnisbanner zeigen (unabhängig davon,
-                         // ob heute schon Feedback gegeben wurde).
+                         setCanGiveFeedback(!hasWorthaftFeedbackDecision(worthaftStorage, dailyDate));
                          setIsDialogOpen(true);
                      }
-                 }}
-                 onClose={() => {
-                     // „Danke"-Screen geschlossen -> Feedback zu & Ergebnisbanner auf.
-                     setIsFeedbackOpen(false);
-                     setIsDialogOpen(true);
                  }}
                 solution={solution}
             />

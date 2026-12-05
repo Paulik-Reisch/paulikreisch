@@ -11,3 +11,8 @@ The loss rate counts failed six-attempt games out of completed games, not mistyp
 In **Einstellungen → Spiel → Spielstand sichern**, a player can download a versioned JSON file and open it in a different browser. The file is not sent to any server. It contains only the latest submitted daily board and its use of the in-game hint, completed dated results and recorded row timings, lifetime counters, and the player's Worthaft preferences. It does not collect identifiers, cookies, feedback, unsent letters, or the timer for the unfinished row. A restored active board starts a fresh timer for that row.
 
 Import is previewed before writing anything. Dates present on only one device are combined; where records conflict, the receiving device wins. The current puzzle board is restored only if it matches the local puzzle and preserves any attempts already made. A finished game from the file is not added as today's result if its board cannot be restored. Legacy counters without dates cannot be deduplicated precisely, so imports use the larger remaining number of untracked wins and losses rather than adding both devices' counters. Settings are opt-in. The import rejects invalid, future-dated, unrecognized or oversized (more than 2 MiB) files, verifies local data is unchanged since preview, and rolls back if writing fails.
+
+A win opens the selected result layout in the same update as the winning guess,
+without a timer, entrance fade, or required feedback step. Reloading a solved
+day opens the same result immediately. Optional word feedback remains accessible
+from the expanded statistics view; the loss and daily rollover flows are unchanged.

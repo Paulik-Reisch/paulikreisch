@@ -24,6 +24,13 @@ async function mockOnDemandAnonymousAuth(page: Page) {
   return () => requests;
 }
 
+async function openOptionalFeedback(page: Page) {
+  const banner = page.getByTestId('worthaft-result-banner');
+  await expect(banner.getByRole('heading', { name: 'Worttastisch!' })).toBeVisible();
+  await banner.getByRole('button', { name: 'Statistiken', exact: true }).click();
+  await banner.getByRole('button', { name: 'Feedback zum Wort', exact: true }).click();
+}
+
 test('Worthaft renders the board without a client-side word-list loading screen', async ({ page }) => {
   await page.route(/identitytoolkit|firestore.googleapis.com|securetoken/, route => route.abort());
   await page.goto('/worthaft');
@@ -62,6 +69,7 @@ for (const width of [320, 375, 414, 768, 1440]) {
       localStorage.setItem('worthaft-daily-game', JSON.stringify({ date, status: 'won', guesses: [{ guess: 'BRUCH', statuses: Array(5).fill('correct') }], letterStatuses: {}, rowTimes: [1000] }));
     });
     await page.goto('/worthaft');
+    await openOptionalFeedback(page);
     const skip = page.getByRole('button', { name: 'Überspringen', exact: true });
     await expect(skip).toBeVisible();
     await skip.click();
@@ -120,6 +128,7 @@ test('positive Worthaft feedback is local: no Auth or Firestore requests', async
     localStorage.removeItem(`worthaft-feedback-${date}`);
   });
   await page.goto('/worthaft');
+  await openOptionalFeedback(page);
   await page.getByRole('button', { name: 'Ja, das Wort war gut' }).click();
   await page.getByRole('button', { name: 'Feedback senden', exact: true }).click();
   await expect(page.getByText('Danke für Dein Feedback!', { exact: true })).toBeVisible();
@@ -143,6 +152,7 @@ test('negative Worthaft feedback attempts a Firestore write', async ({ page }) =
     localStorage.setItem('worthaft-daily-game', JSON.stringify({ date, status: 'won', guesses: [{ guess: 'BRUCH', statuses: Array(5).fill('correct') }], letterStatuses: {}, rowTimes: [1000] }));
   });
   await page.goto('/worthaft');
+  await openOptionalFeedback(page);
   await page.getByRole('button', { name: 'Nein, das Wort war nicht gut' }).click();
   await page.getByRole('button', { name: 'ist kein (deutsches) Wort.' }).click();
   expect(authRequests()).toBe(0);
@@ -333,3 +343,29 @@ test('Worthaft remembers separate desktop and mobile result layouts and keeps st
   await expect(banner).toHaveAttribute('data-desktop-layout', 'popup');
   await expect(banner).toHaveAttribute('data-mobile-layout', 'popup');
 });
+
+
+for (const width of [375, 1440]) {
+  test(`Worthaft winning shows the outcome without advancing a timer at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.route(/identitytoolkit|firestore.googleapis.com|securetoken/, route => route.abort());
+    await page.addInitScript(() => {
+      localStorage.setItem('hallowelt_cookie_consent', '{}');
+      localStorage.setItem('worthaft-settings', JSON.stringify({ animationsEnabled: false }));
+    });
+    const response = await page.goto('/worthaft');
+    // Match the answer already sent to the game, regardless of the current daily word source.
+    const wire = (await response!.text()).replace(/\\"/g, '"');
+    const solution = wire.match(/"dailyWord":"([A-ZÄÖÜẞ]{5})"/u)?.[1];
+    expect(solution).toBeTruthy();
+    await expect(page.getByTestId('worthaft-keyboard').getByRole('button', { name: 'Wort prüfen' })).toBeEnabled();
+    await page.clock.install();
+    await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 500);
+    await page.keyboard.type(solution!.toLocaleLowerCase('de'));
+    await page.keyboard.press('Enter');
+    const result = page.getByTestId('worthaft-result-banner');
+    await expect(result.getByRole('heading', { name: 'Worttastisch!' })).toBeVisible();
+    await expect(result).toHaveCSS('animation-name', 'none');
+    await expect(page.getByRole('button', { name: 'Überspringen', exact: true })).toHaveCount(0);
+  });
+}
