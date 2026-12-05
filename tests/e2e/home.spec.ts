@@ -477,3 +477,23 @@ for (const width of [320, 375, 414, 768, 1440]) {
     }
   });
 }
+
+
+for (const width of [375, 1440]) {
+  test(`reading preview places copy before its image at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.route('**/_next/image?*', route => route.abort());
+    await page.goto('/', { waitUntil: 'domcontentloaded' });
+    const section = page.getByRole('region', { name: 'Erst mal reinlesen?' });
+    const title = section.getByRole('heading', { name: 'Erst mal reinlesen?' });
+    const image = section.getByRole('img', { name: /Eine lesende Maus/ });
+    await expect(title).toBeVisible();
+    await expect(section.getByRole('link', { name: 'Seiten lesen' })).toHaveAttribute('href', '/leseprobe');
+    const copy = await title.boundingBox();
+    const art = await image.boundingBox();
+    expect(copy).not.toBeNull();
+    expect(art).not.toBeNull();
+    if (width >= 960) expect(copy!.x + copy!.width).toBeLessThan(art!.x);
+    else expect(copy!.y + copy!.height).toBeLessThan(art!.y);
+  });
+}
