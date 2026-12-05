@@ -1,0 +1,40 @@
+.nav, .clearance { display: none; }
+
+@media screen and (max-width: 767px) {
+  .clearance { display: block; height: calc(76px + env(safe-area-inset-bottom, 0px)); }
+  :global(html):has(.nav) { scroll-padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
+  .nav {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    position: fixed;
+    z-index: 30;
+    inset-inline: max(12px, env(safe-area-inset-left, 0px)) max(12px, env(safe-area-inset-right, 0px));
+    bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+    max-width: 30rem;
+    margin-inline: auto;
+    padding: 4px;
+    gap: 2px;
+    border: 1px solid hsl(var(--border));
+    border-radius: 18px;
+    background: hsl(var(--background));
+    color: hsl(var(--foreground));
+    box-shadow: 0 8px 26px rgb(22 46 86 / .18);
+  }
+  .nav a {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    min-height: 48px;
+    border-radius: 13px;
+    font-size: .73rem;
+    line-height: 1.15;
+    font-weight: 700;
+    text-decoration: none;
+  }
+  .nav a:hover { background: hsl(var(--muted)); }
+  .nav a[aria-current='page'] { background: #e8efff; color: #17439d; }
+  :global(.dark) .nav a[aria-current='page'] { background: #263d6e; color: #d7e5ff; }
+  .nav a:focus-visible { outline: 2px solid hsl(var(--primary)); outline-offset: -2px; }
+}

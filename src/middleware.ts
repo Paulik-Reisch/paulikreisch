@@ -1,7 +1,7 @@
 import { SHORT_LINK_HOSTS, SHORT_LINK_CODE } from './lib/short-links';
 import { NextResponse, type NextRequest } from 'next/server';
 import {
-  GAMES_HOST, GAMES_ORIGIN, GAMES_WORD_DEFINITION_PATH, isGamesAsset, isGamesCatalogAlias, isGamesPage, isGamesSudokuAlias,
+  GAMES_HOST, GAMES_ORIGIN, GAMES_WORD_DEFINITION_PATH, isGamesAsset, isGamesCatalogAlias, isGamesPage, isGamesPlayerPath, isGamesSudokuAlias,
 } from './lib/games-host-policy';
 import { ANALYTICS_HOST, ANALYTICS_ORIGIN, STATIC_HOST, isHiddenManagementPath } from './lib/management-hosts';
 import {
@@ -46,16 +46,21 @@ export function middleware(request: NextRequest) {
       response.headers.set('X-Robots-Tag', 'noindex, follow');
       return response;
     };
+    // Preserve the authority already validated above through the internal
+    // rewrite; Next may otherwise replace the forwarded host with its backend.
+    const requestHeaders = new Headers(request.headers);
+    requestHeaders.set('x-forwarded-host', GAMES_HOST);
+    const gameRequest = { request: { headers: requestHeaders } };
     if (path === '/') {
       const url = request.nextUrl.clone();
       url.pathname = '/games';
-      return staged(NextResponse.rewrite(url));
+      return staged(NextResponse.rewrite(url, gameRequest));
     }
     if (path === '/games' || path === '/games/' || isGamesCatalogAlias(path)) return staged(move(GAMES_ORIGIN, '/'));
     // Keep the existing cookie path and permit a human-friendly bookmark.
     if (path === '/bits') return staged(move(GAMES_ORIGIN, '/game-labs/bits'));
     if (isGamesSudokuAlias(path)) return staged(move(GAMES_ORIGIN, '/sudoku'));
-    if (isGamesPage(path)) return staged(NextResponse.next());
+    if (isGamesPage(path)) return staged(NextResponse.next(gameRequest));
     if (isGamesAsset(path)) return NextResponse.next();
     return privateResponse(new NextResponse('Not found', { status: 404 }));
   }
@@ -139,6 +144,9 @@ export function middleware(request: NextRequest) {
     if (safe && (path === '/admin' || path === '/admin/')) return privateResponse(move(ADMIN_ORIGIN, '/'));
     if (safe && path.startsWith('/admin/')) return privateResponse(move(ADMIN_ORIGIN, path.slice('/admin'.length)));
   }
+
+  // Do not leak player pages onto the publisher or default backend host.
+  if (isGamesPlayerPath(path)) return privateResponse(new NextResponse('Not found', { status: 404 }));
 
   if (host === ADMIN_HOST || local) {
     if (!safe && ((!local && !protectedPath) || (protectedPath && !isSameOrigin(request.headers.get('origin'), host!, !local)))) return reject();

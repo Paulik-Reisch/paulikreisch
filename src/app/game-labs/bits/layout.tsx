@@ -15,5 +15,5 @@ export const metadata: Metadata = {
 };
 
 export default function BitsLayout({ children }: { children: React.ReactNode }) {
-  return <>{children}<GameFooter /></>;
+  return <>{children}<GameFooter pathname="/game-labs/bits" /></>;
 }

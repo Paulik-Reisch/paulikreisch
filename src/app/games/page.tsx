@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ArrowDown, ArrowRight, ArrowUpRight, CalendarDays, Infinity as InfinityIcon } from 'lucide-react';
 import { Logo } from '@/components/ui/logo';
+import { GamesHostNavigation } from '@/components/games/games-mobile-navigation';
 import styles from './games.module.css';
 
 const title = 'Games: Worthaft, Wikiland, Sudoku und Bits';
@@ -222,6 +223,7 @@ export default function GamesPage() {
           </nav>
         </div>
       </footer>
+      <GamesHostNavigation pathname="/games" />
     </div>
   );
 }

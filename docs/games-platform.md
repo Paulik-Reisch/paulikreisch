@@ -56,3 +56,12 @@ its read-only games boundary does not accept newsletter submissions.
 The publisher site's shared desktop header, mobile menu and footer link to
 `https://games.paulikreisch.de/` through a single Games CTA using the PR mark.
 Links that specifically introduce or explain Worthaft still go to the game.
+
+## Mobile player navigation
+
+On the Games origin, mobile visitors get a bottom dock for Home, Account and
+Stats. The dashboard reads supported Worthaft and Sudoku records only from
+that browser and origin. It cannot see apex saves or the path-scoped Bits and
+Wikiland round cookies. The account page is an informational guest screen
+until the separate authentication and cloud sync release. The exact `/konto`
+and `/stats` paths are read-only and unavailable on the publisher origin.

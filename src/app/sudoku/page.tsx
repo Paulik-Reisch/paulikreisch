@@ -19,5 +19,5 @@ export const metadata: Metadata = {
 
 export default function SudokuPage() {
   const date = getSudokuDate();
-  return <><SudokuGame key={date} initialDate={date} /><GameFooter /></>;
+  return <><SudokuGame key={date} initialDate={date} /><GameFooter pathname="/sudoku" /></>;
 }
