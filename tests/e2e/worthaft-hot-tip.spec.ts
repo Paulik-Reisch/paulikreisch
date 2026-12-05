@@ -39,9 +39,13 @@ test('the hot tip marks a solution key without writing in the grid and shares it
   await page.keyboard.type('stern');
   await keyboard.getByRole('button', { name: 'Wort prüfen' }).click();
   await page.getByRole('button', { name: 'Überspringen', exact: true }).click();
-  await expect(page.getByText(/Das heutige Wort:/)).toContainText(letter);
-  await page.getByRole('button', { name: 'Teilen', exact: true }).click();
+  const banner = page.getByTestId('worthaft-result-banner');
+  await expect(banner.getByRole('heading', { name: 'Leider verloren!' })).toBeVisible();
+  const solution = await banner.getByText(/Das heutige Wort war/).locator('strong').innerText();
+  expect(solution).toContain(letter);
+  await banner.getByRole('button', { name: 'Ergebnis teilen', exact: true }).click();
   const shared = await page.evaluate(() => sessionStorage.getItem('shared-result'));
   expect(shared).toContain('Heißer Tipp in Versuch 6 verwendet.');
+  expect(shared).not.toContain(solution);
   expect(shared?.split('\n').filter(line => /^[🟩🟦🟨⬛]{5}(?: \(\d+:\d{2}\))?$/u.test(line))).toHaveLength(6);
 });
