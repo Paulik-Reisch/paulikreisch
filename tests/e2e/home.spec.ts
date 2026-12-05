@@ -230,10 +230,10 @@ test('mobile navigation opens and closes with Escape', async ({ page }) => {
   await expect(page.getByRole('dialog', { name: 'Navigation' })).toBeHidden();
 });
 
-test('desktop and mobile navigation show Worthaft and the shop without Schreibstube', async ({ page }) => {
+test('desktop and mobile navigation show Games and the shop without Schreibstube', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto('/');
-  await expect(page.locator('header nav a').nth(0)).toHaveAttribute('href', '/worthaft');
+  await expect(page.locator('header nav a').nth(0)).toHaveAttribute('href', 'https://games.paulikreisch.de/');
   await expect(page.locator('header nav a').nth(1)).toHaveAttribute('href', '/shop');
   await expect(page.locator('header nav a[href="/gpt"]')).toHaveCount(0);
 
@@ -243,8 +243,8 @@ test('desktop and mobile navigation show Worthaft and the shop without Schreibst
   const mobileNav = mobileDialog.getByRole('navigation', { name: 'Hauptnavigation' }).locator('a');
   await expect(mobileNav).toHaveCount(2);
   await expect(mobileNav.nth(0)).toHaveAttribute('href', '/shop');
-  await expect(mobileNav.nth(1)).toHaveAttribute('href', '/worthaft');
-  await expect(mobileNav.nth(1).locator('.worthaft-icon-shimmer')).toBeVisible();
+  await expect(mobileNav.nth(1)).toHaveAttribute('href', 'https://games.paulikreisch.de/');
+  await expect(mobileNav.nth(1).locator('svg[aria-label="Paulik & Reisch"]')).toBeVisible();
   await expect(mobileDialog).toHaveCSS('transform', 'matrix(1, 0, 0, 1, 0, 0)');
   const actionWidths = await mobileNav.evaluateAll((links) => links.map((link) => link.getBoundingClientRect().width));
   expect(new Set(actionWidths).size).toBe(1);
@@ -450,3 +450,30 @@ test('core homepage content remains usable without JavaScript', async ({ browser
   await expect(page.locator('details[open]')).toBeVisible();
   await context.close();
 });
+
+
+for (const width of [320, 375, 414, 768, 1440]) {
+  test(`publisher navigation and footer link to Games with the PR logo at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.route(/identitytoolkit|firestore.googleapis.com|securetoken/, route => route.abort());
+    await page.addInitScript(() => localStorage.setItem('hallowelt_cookie_consent', '{}'));
+    // The global links do not depend on remote image requests.
+    await page.route('**/_next/image?*', route => route.abort());
+    await page.goto('/', { waitUntil: 'domcontentloaded' });
+    const footer = page.getByRole('contentinfo');
+    const assertGamesLink = async (container: import('@playwright/test').Locator) => {
+      const games = container.getByRole('link', { name: 'Games', exact: true });
+      await expect(games).toBeVisible();
+      await expect(games).toHaveAttribute('href', 'https://games.paulikreisch.de/');
+      await expect(games.locator('svg[aria-label="Paulik & Reisch"]')).toBeVisible();
+      await expect(container.getByRole('link', { name: 'Worthaft', exact: true })).toHaveCount(0);
+    };
+    await assertGamesLink(footer);
+    if (width < 768) {
+      await page.getByRole('button', { name: 'Menü öffnen' }).click();
+      await assertGamesLink(page.getByRole('dialog', { name: 'Navigation' }));
+    } else {
+      await assertGamesLink(page.locator('header nav'));
+    }
+  });
+}

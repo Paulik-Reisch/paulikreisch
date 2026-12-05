@@ -52,3 +52,7 @@ result sharing remain directly accessible. Wikiland retains its attribution link
 game. All four games reuse the original site footer. On the staged games host,
 publisher links and the newsletter form destination stay on the main website;
 its read-only games boundary does not accept newsletter submissions.
+
+The publisher site's shared desktop header, mobile menu and footer link to
+`https://games.paulikreisch.de/` through a single Games CTA using the PR mark.
+Links that specifically introduce or explain Worthaft still go to the game.
