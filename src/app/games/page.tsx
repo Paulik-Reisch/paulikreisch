@@ -176,9 +176,13 @@ export default function GamesPage() {
             <a href="#taegliche-raetsel">Tägliche Rätsel</a>
             <a href="#freies-spiel">Freies Spiel</a>
           </nav>
-          <a className={styles.mainSite} href="https://paulikreisch.de/">
-            <span>Paulik &amp; Reisch</span><ArrowUpRight size={17} aria-hidden="true" />
-          </a>
+          {process.env.NEXT_PUBLIC_GAMES_FIREBASE_ENABLED === '1' ? (
+            <Link className={styles.mainSite} href="/konto">Games-Konto <ArrowRight size={17} aria-hidden="true" /></Link>
+          ) : (
+            <a className={styles.mainSite} href="https://paulikreisch.de/">
+              <span>Paulik &amp; Reisch</span><ArrowUpRight size={17} aria-hidden="true" />
+            </a>
+          )}
         </div>
       </header>
 

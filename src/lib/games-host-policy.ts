@@ -4,7 +4,7 @@ export const GAMES_HOST = `games.${PUBLIC_HOST}`;
 export const GAMES_ORIGIN = `https://${GAMES_HOST}`;
 
 const gamePages = new Set([
-  '/worthaft', '/worthaft/ueber', '/wikiland', '/sudoku',
+  '/worthaft', '/worthaft/ueber', '/wikiland', '/sudoku', '/konto',
   '/game-labs/bits', '/game-labs/wikiland', '/game-labs/wikiland/saved-game',
 ]);
 const assets = new Set([
@@ -36,5 +36,5 @@ export function isGamesAsset(path: string): boolean {
 }
 
 export function isGamesPreviewOnlyPath(path: string): boolean {
-  return path === '/games' || /^\/sudoku(?:\/|$)/.test(path);
+  return path === '/games' || path === '/konto' || /^\/sudoku(?:\/|$)/.test(path);
 }

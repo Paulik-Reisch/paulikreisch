@@ -43,6 +43,9 @@ test('legacy catalog links move only on the same origin; guest-save URLs remain 
 });
 
 test('Games host permits game dependencies and blocks other pages, APIs and private surfaces', () => {
+  assert.equal(middleware(request('/konto')).headers.get('x-middleware-next'), '1');
+  assert.match(middleware(request('/konto')).headers.get('x-robots-tag') ?? '', /noindex/);
+  assert.equal(middleware(request('/konto', games, 'POST', `https://${games}`)).status, 403);
   for (const path of ['/_next/static/chunk.js', '/_next/image', '/worthaft_favicon.ico', '/wikiland-lemmas/kurz-1.json', '/games-cover.png']) {
     assert.equal(middleware(request(path)).headers.get('x-middleware-next'), '1');
   }
