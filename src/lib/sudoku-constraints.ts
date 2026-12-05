@@ -1,4 +1,5 @@
-export type SudokuMode = 'easy' | 'medium' | 'hard' | 'diagonal';
+export type LegacySudokuMode = 'easy' | 'medium' | 'hard' | 'diagonal';
+export type SudokuMode = LegacySudokuMode | 'hyper' | 'knight';
 
 const SIDE = 9;
 const CELL_COUNT = SIDE * SIDE;
@@ -17,33 +18,65 @@ const DIAGONAL_UNITS = [
   Array.from({ length: SIDE }, (_, i) => (i + 1) * (SIDE - 1)),
 ];
 
-function makeTopology(units: number[][]) {
+const HYPER_ORIGINS = [10, 14, 46, 50];
+const HYPER_BOXES = HYPER_ORIGINS.map(origin =>
+  Array.from({ length: SIDE }, (_, index) => origin + Math.floor(index / 3) * SIDE + index % 3));
+const HYPER_REGIONS = Array<number>(CELL_COUNT).fill(-1);
+for (const [region, cells] of HYPER_BOXES.entries()) {
+  for (const cell of cells) HYPER_REGIONS[cell] = region;
+}
+
+export function getSudokuHyperRegion(cell: number): number {
+  return HYPER_REGIONS[cell] ?? -1;
+}
+
+const KNIGHT_PEERS = Array.from({ length: CELL_COUNT }, (_, cell) => {
+  const row = Math.floor(cell / SIDE), col = cell % SIDE;
+  return Array.from({ length: CELL_COUNT }, (_, other) => other)
+    .filter(other => Math.abs(Math.floor(other / SIDE) - row) * Math.abs(other % SIDE - col) === 2);
+});
+
+export function isSudokuKnightPeer(cell: number, other: number): boolean {
+  return KNIGHT_PEERS[cell].includes(other);
+}
+
+function makeTopology(units: number[][], exclusions?: number[][]) {
   const links: number[][] = Array.from({ length: CELL_COUNT }, () => []);
   for (const [unitIndex, cells] of units.entries()) {
     for (const cell of cells) links[cell].push(unitIndex);
   }
-  return { units, links };
+  return { units, links, exclusions };
 }
 
 const CLASSIC = makeTopology(CLASSIC_UNITS);
 const DIAGONAL = makeTopology(DIAGONAL_UNITS);
+const HYPER = makeTopology([...CLASSIC_UNITS, ...HYPER_BOXES]);
+const KNIGHT = makeTopology(CLASSIC_UNITS, KNIGHT_PEERS);
+const TOPOLOGIES = { easy: CLASSIC, medium: CLASSIC, hard: CLASSIC, diagonal: DIAGONAL, hyper: HYPER, knight: KNIGHT };
+
+export function isSudokuPeer(mode: SudokuMode, cell: number, other: number): boolean {
+  const { links, exclusions } = TOPOLOGIES[mode];
+  return cell !== other &&
+    (links[cell].some(unit => links[other].includes(unit)) || (exclusions?.[cell].includes(other) ?? false));
+}
 
 function makeState(input: readonly number[], mode: SudokuMode) {
   if (input.length !== CELL_COUNT) return null;
-  const { units, links } = mode === 'diagonal' ? DIAGONAL : CLASSIC;
+  const { units, links, exclusions } = TOPOLOGIES[mode];
   const board = [...input];
   const masks = Array<number>(units.length).fill(0);
   for (let cell = 0; cell < CELL_COUNT; cell++) {
     const digit = board[cell];
     if (!Number.isInteger(digit) || digit < 0 || digit > SIDE) return null;
     if (digit === 0) continue;
+    if (exclusions?.[cell].some(peer => peer < cell && board[peer] === digit)) return null;
     const mask = 1 << digit;
     for (const unit of links[cell]) {
       if (masks[unit] & mask) return null;
       masks[unit] |= mask;
     }
   }
-  return { board, masks, units, links };
+  return { board, masks, units, links, exclusions };
 }
 
 type State = NonNullable<ReturnType<typeof makeState>>;
@@ -51,6 +84,8 @@ type State = NonNullable<ReturnType<typeof makeState>>;
 function candidates(state: State, cell: number): number {
   let mask = ALL_DIGITS;
   for (const link of state.links[cell]) mask &= ~state.masks[link];
+  const exclusions = state.exclusions?.[cell];
+  if (exclusions) for (const peer of exclusions) mask &= ~(1 << state.board[peer]);
   return mask;
 }
 

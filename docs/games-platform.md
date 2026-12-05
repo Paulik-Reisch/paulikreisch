@@ -9,7 +9,7 @@
 
 ## Daily Sudoku
 
-A Berlin calendar date and a mode select a stable puzzle. Classic easy, medium and hard, plus Sudoku X, each have one deterministic challenge per day and a single valid solution. Sudoku X additionally requires every digit 1–9 on both marked diagonals. The difficulty model measures the techniques needed by the supported singles solver; it does not claim a human solve-time prediction. Keep an existing puzzle identity stable after publication so a saved board continues to match its givens.
+A Berlin calendar date selects one shared Sudoku from a fixed rotation. Classic easy, medium and hard, Sudoku X, Hyper and Anti-Knight retain their own rule sets and each scheduled board has a single valid solution. The legacy four-mode board identities and keys remain stable for existing saves; Hyper and Anti-Knight use versioned keys. The difficulty model measures the techniques needed by the supported singles solver; it does not claim a human solve-time prediction. Keep an existing puzzle identity stable after publication so a saved board continues to match its givens.
 
 The client stores the current board, pencil marks and playing time on the device. Notes, undo, keyboard controls, mistake checking and a solved state are part of the local game. Solved time stops. Selection is per puzzle mode, and a new Berlin day presents a new challenge. No leaderboard, account, or cloud transfer is enabled.
 
@@ -61,7 +61,15 @@ Links that specifically introduce or explain Worthaft still go to the game.
 
 On the Games origin, mobile visitors get a bottom dock for Home, Account and
 Stats. The dashboard reads supported Worthaft and Sudoku records only from
-that browser and origin. It cannot see apex saves or the path-scoped Bits and
-Wikiland round cookies. The account page is an informational guest screen
+that browser and origin. It cannot see apex saves. Bits and Wikiland currently display their round metrics in each game rather than an aggregate on this dashboard. The account page is an informational guest screen
 until the separate authentication and cloud sync release. The exact `/konto`
 and `/stats` paths are read-only and unavailable on the publisher origin.
+
+## Shared daily games
+
+Each title presents a single challenge per Berlin date. The playable puzzle is
+shared across visitors; completion and guest progress still belong to the
+browser and origin. The catalog displays all four as daily games and uses the
+standard publisher footer, with newsletter submissions remaining on the publisher
+origin. Do not remove historical guest data or create artificial results during
+migration.

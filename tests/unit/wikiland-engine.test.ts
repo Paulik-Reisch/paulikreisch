@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { WIKI_ARTICLES } from '../../src/lib/wikiland-data';
-import { getArticle, starterWords, STARTER_WORDS, applyHint, berlinDate, createGame, dailyArticle, getGuessHits, hasValidHints, isCommonWord, isRevealed, isWikiDate, isWon, normalizeWord, submitGuess, tokenize, upgradeLegacyGame, type WikiArticle, type WikiGame } from '../../src/lib/wikiland-engine';
+import { getArticle, starterWords, STARTER_WORDS, applyHint, berlinDate, createDailyGame, dailyArticle, getGuessHits, hasValidHints, isCommonWord, isRevealed, isWikiDate, isWon, normalizeWord, starterOccurrences, submitGuess, tokenize, upgradeLegacyGame, type WikiArticle, type WikiGame } from '../../src/lib/wikiland-engine';
 
 const fixture: WikiArticle = { id: 'wikiland-engine-fixture', title: 'Die blaue Brücke', paragraphs: ['Die blaue Brücke ist eine Brücke über einen Fluss. Der Fluss ist 42 Kilometer lang.', 'Brücken verbinden Orte. Am Fluss wachsen Bäume. Ein Café liegt am Fluss.'], sourceUrl: 'https://de.wikipedia.org/wiki/Br%C3%BCcke', revisionId: 1, category: 'Test' };
 WIKI_ARTICLES.push(fixture);
@@ -20,15 +20,16 @@ test('Unicode tokens preserve punctuation and normalize German spellings without
   assert.equal(getGuessHits(fixture, 'Brueck'), 0);
 });
 
-test('daily selection uses Berlin dates, is deterministic and free play avoids the current article', () => {
+test('the single daily schedule uses Berlin dates and is deterministic', () => {
   assert.equal(berlinDate(new Date('2026-10-31T23:30:00Z')), '2026-11-01');
   assert.equal(berlinDate(new Date('2026-07-01T22:30:00Z')), '2026-07-02');
   assert.equal(isWikiDate('2026-02-30'), false);
   assert.equal(isWikiDate('2026-11-01'), true);
   assert.throws(() => dailyArticle('invalid'));
-  assert.equal(createGame('daily', '2026-11-01').puzzleId, dailyArticle('2026-11-01').id);
+  assert.equal(createDailyGame('2026-11-01').puzzleId, dailyArticle('2026-11-01').id);
   assert.equal(dailyArticle('2026-11-01'), dailyArticle('2026-11-01'));
-  for (let i = 0; i < 10; i++) assert.notEqual(createGame('free', '2026-11-01', fixture.id).puzzleId, fixture.id);
+  assert.deepEqual(createDailyGame('2026-11-01'), createDailyGame('2026-11-01'));
+  assert.notEqual(createDailyGame('2026-11-01').puzzleId, createDailyGame('2026-11-02').puzzleId);
 });
 
 test('single guesses reveal every exact occurrence and count misses without mutating previous state', () => {
@@ -212,4 +213,24 @@ test('title forms win as the title, hints and old saves keep working with forms'
   assert.ok(current.hints.every(hint => hint !== 'haus'));
   assert.equal(hasValidHints({ ...formsGame(), hints: ['autos', 'kenne'] }, formsArticle), true);
   assert.deepEqual(getArticle(formsArticle.id)?.lemmas?.autos, 'auto');
+});
+
+test('new rounds reveal about ten percent of formerly hidden occurrences without touching the title', () => {
+  const full = { ...fixture, title: 'Vulkan (Geologie)', lemmas: { vulkanen: 'vulkan' },
+    paragraphs: [`${'Magma Lava Asche Basalt Vulkan Vulkans Vulkanausbruch Vulkanen Geologie geologische Krater Schlot Geröll Sonne Wasser Forschung Höhenlage Dampf Gestein '.repeat(30)} und Der`] };
+  const date = '2026-11-01';
+  const tokens = full.paragraphs.flatMap(tokenize);
+  const old = tokens.filter(token => token.word && !isRevealed(token, game(), false, full));
+  const open = starterOccurrences(date, 1, full, tokens);
+  assert.equal(open.size, Math.round(old.length * 0.1));
+  const other = starterOccurrences(date, 1, { ...full }, tokens);
+  assert.deepEqual(tokens.map(token => open.has(token)), tokens.map(token => other.has(token)));
+  assert.equal(starterOccurrences(date, undefined, full, tokens).size, 0);
+  for (const token of open) {
+    assert.ok(old.includes(token));
+    assert.ok(!/vulkan|geolog/.test(token.key));
+  }
+  assert.ok(old.some(token => open.has(token) && old.some(other => other.key === token.key && !open.has(other))));
+  assert.equal(isWon({ ...game(), starterReveal: 1 }, full), false);
+  assert.equal(submitGuess({ ...game(), starterReveal: 1 }, [...open][0].key, full).outcome, 'hit');
 });

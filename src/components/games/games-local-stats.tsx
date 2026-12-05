@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { PlayerStatistics } from '@/app/worthaft/player-statistics';
 import { getSudokuDate, type SudokuMode } from '@/lib/daily-sudoku';
+import { getWorthaftMillisecondsUntilNextDay } from '@/lib/worthaft-daily-word';
 import { readLocalGamesStats, SUDOKU_STAT_MODES, type LocalGamesStats } from '@/lib/games-local-stats';
 
 type LoadState = { status: 'loading' } | { status: 'unavailable' } | { status: 'ready'; data: LocalGamesStats };
@@ -24,12 +25,26 @@ export function GamesLocalStats() {
         setState({ status: 'unavailable' });
       }
     };
-    refresh();
+    let midnight: ReturnType<typeof setTimeout>;
+    const refreshAndSchedule = () => {
+      clearTimeout(midnight);
+      refresh();
+      midnight = setTimeout(refreshAndSchedule, Math.max(0, getWorthaftMillisecondsUntilNextDay()) + 75);
+    };
+    const refreshWhenVisible = () => {
+      if (!document.hidden) refreshAndSchedule();
+    };
+    refreshAndSchedule();
     window.addEventListener('storage', refresh);
-    window.addEventListener('pageshow', refresh);
+    window.addEventListener('pageshow', refreshAndSchedule);
+    window.addEventListener('focus', refreshAndSchedule);
+    document.addEventListener('visibilitychange', refreshWhenVisible);
     return () => {
+      clearTimeout(midnight);
       window.removeEventListener('storage', refresh);
-      window.removeEventListener('pageshow', refresh);
+      window.removeEventListener('pageshow', refreshAndSchedule);
+      window.removeEventListener('focus', refreshAndSchedule);
+      document.removeEventListener('visibilitychange', refreshWhenVisible);
     };
   }, []);
 

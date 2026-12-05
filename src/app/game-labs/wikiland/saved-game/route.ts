@@ -1,5 +1,5 @@
 import type { NextRequest } from 'next/server';
-import { readWikiGameCookies, serializeWikiGame } from '@/lib/wikiland-storage';
+import { readWikiGameCookies, serializeWikiGame, WIKI_COOKIE } from '@/lib/wikiland-storage';
 
 export function GET(request: NextRequest) {
   const cookies = new Map(request.cookies.getAll().map(({ name, value }) => [name, value]));
@@ -7,5 +7,5 @@ export function GET(request: NextRequest) {
   const headers = { 'Cache-Control': 'private, no-store' };
   return game
     ? new Response(serializeWikiGame(game), { headers })
-    : new Response(null, { status: 204, headers });
+    : new Response(null, { status: cookies.has(`${WIKI_COOKIE}_0`) ? 422 : 204, headers });
 }

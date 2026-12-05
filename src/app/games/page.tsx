@@ -1,12 +1,15 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { ArrowDown, ArrowRight, ArrowUpRight, CalendarDays, Infinity as InfinityIcon } from 'lucide-react';
+import { ArrowDown, ArrowUpRight } from 'lucide-react';
 import { Logo } from '@/components/ui/logo';
-import { GamesHostNavigation } from '@/components/games/games-mobile-navigation';
+import { GameFooter } from '@/components/games/game-footer';
+import { headers } from 'next/headers';
+import { PUBLIC_ORIGIN, requestHost } from '@/lib/admin-host-policy';
+import { GAMES_HOST } from '@/lib/games-host-policy';
 import styles from './games.module.css';
 
 const title = 'Games: Worthaft, Wikiland, Sudoku und Bits';
-const description = 'Spiele tägliche Worträtsel, Wikipedia-Artikel zum Aufdecken und Sudoku. Oder löse jederzeit ein neues Bits-Logikrätsel.';
+const description = 'Jeden Tag dieselbe neue Runde für alle: Worthaft, Wikiland, Sudoku und Bits.';
 
 export const metadata: Metadata = {
   title,
@@ -51,17 +54,16 @@ const dailyGames: readonly Game[] = [
     title: 'Sudoku',
     href: '/sudoku',
     kind: 'Zahlenrätsel',
-    description: 'Neun mal neun Felder. Wähle eine Schwierigkeit oder probiere die Diagonal-Variante.',
+    description: 'Fülle das Raster. Die Schwierigkeit und Variante wechseln mit dem Tagesrätsel.',
+  },
+  {
+    id: 'bits',
+    title: 'Bits',
+    href: '/game-labs/bits',
+    kind: 'Logikrätsel',
+    description: 'Bring Nullen und Einsen ins Gleichgewicht. Jeden Tag wartet ein neues Raster.',
   },
 ];
-
-const bits: Game = {
-  id: 'bits',
-  title: 'Bits',
-  href: '/game-labs/bits',
-  kind: 'Logikrätsel',
-  description: 'Nur Nullen und Einsen. Drei Regeln reichen, um das Raster zu lösen. Starte so viele Runden, wie du willst.',
-};
 
 function HeroArt() {
   return (
@@ -154,7 +156,7 @@ function GameCard({ game }: { game: Game }) {
         <div className={styles.preview} aria-hidden="true"><GameArt game={game.id} /></div>
         <div className={styles.gameBody}>
           <p className={styles.gameKind}>{game.kind}</p>
-          <h3>{game.title}</h3>
+          <h2>{game.title}</h2>
           <p className={styles.gameDescription}>{game.description}</p>
           <span className={styles.gameLink} aria-hidden="true">
             Spielen <ArrowUpRight size={17} />
@@ -165,65 +167,48 @@ function GameCard({ game }: { game: Game }) {
   );
 }
 
-export default function GamesPage() {
+export default async function GamesPage() {
+  const homeHref = requestHost(await headers()) === GAMES_HOST ? '/' : '/games';
+
   return (
-    <div className={styles.page}>
-      <header className={styles.header}>
-        <div className={styles.navShell}>
-          <Link className={styles.brand} href="/games" aria-label="Paulik & Reisch Games, zur Spieleübersicht">
-            <Logo className={styles.logo} /><span>Games</span>
-          </Link>
-          <nav className={styles.navLinks} aria-label="Spieleübersicht">
-            <a href="#taegliche-raetsel">Tägliche Rätsel</a>
-            <a href="#freies-spiel">Freies Spiel</a>
-          </nav>
-          <a className={styles.mainSite} href="https://paulikreisch.de/">
-            <span>Paulik &amp; Reisch</span><ArrowUpRight size={17} aria-hidden="true" />
-          </a>
-        </div>
-      </header>
-
-      <main className={styles.shell} id="inhalt">
-        <section className={styles.hero} aria-labelledby="games-title">
-          <div className={styles.heroContent}>
-            <h1 id="games-title">Zeit für eine<br className={styles.heroBreak} /> Denkpause<span>.</span></h1>
-            <p>Wörter finden, Artikel aufdecken, Zahlen knacken. Such dir ein Rätsel aus und spiel in deinem Tempo.</p>
-            <a className={styles.heroLink} href="#taegliche-raetsel">
-              Tägliche Rätsel <ArrowDown size={18} aria-hidden="true" />
-            </a>
+    <>
+      <div className={styles.page}>
+        <header className={styles.header}>
+          <div className={styles.navShell}>
+            <Link className={styles.brand} href={homeHref} aria-label="Paulik & Reisch Games, zur Spieleübersicht">
+              <Logo className={styles.logo} /><span>Games</span>
+            </Link>
+            <nav className={styles.navLinks} aria-label="Spieleübersicht">
+              <Link href={homeHref} aria-current="page">Startseite</Link>
+              <a className={styles.mainSite} href={`${PUBLIC_ORIGIN}/ueber/autoren`}>
+                Über Paulik &amp; Reisch <ArrowUpRight size={17} aria-hidden="true" />
+              </a>
+            </nav>
           </div>
-          <HeroArt />
-        </section>
+        </header>
 
-        <section className={styles.section} id="taegliche-raetsel" aria-labelledby="daily-title">
-          <div className={styles.sectionHeading}>
-            <div className={styles.sectionTitle}><CalendarDays size={23} aria-hidden="true" /><h2 id="daily-title">Tägliche Rätsel</h2></div>
-            <p>Jeden Tag eine neue Runde.</p>
-          </div>
-          <div className={styles.dailyGrid}>
-            {dailyGames.map(game => <GameCard key={game.id} game={game} />)}
-          </div>
-        </section>
+        <main id="inhalt">
+          <section className={styles.hero} aria-labelledby="games-title">
+            <div className={styles.heroInner}>
+              <div className={styles.heroContent}>
+                <h1 id="games-title">Zeit für eine<br className={styles.heroBreak} /> Denkpause<span>.</span></h1>
+                <p>Wörter finden, Artikel aufdecken, Zahlen knacken. In jedem Spiel wartet heute dasselbe Rätsel auf alle.</p>
+                <a className={styles.heroLink} href="#taegliche-raetsel">
+                  Spiele entdecken <ArrowDown size={18} aria-hidden="true" />
+                </a>
+              </div>
+              <HeroArt />
+            </div>
+          </section>
 
-        <section className={styles.section} id="freies-spiel" aria-labelledby="free-title">
-          <div className={styles.sectionHeading}>
-            <div className={styles.sectionTitle}><InfinityIcon size={25} aria-hidden="true" /><h2 id="free-title">Freies Spiel</h2></div>
-            <p>Jederzeit eine neue Runde starten.</p>
-          </div>
-          <GameCard game={bits} />
-        </section>
-      </main>
-
-      <footer className={styles.footer}>
-        <div className={styles.footerShell}>
-          <a href="https://paulikreisch.de/" className={styles.footerBrand}>Eine Spielesammlung von Paulik &amp; Reisch <ArrowRight size={16} aria-hidden="true" /></a>
-          <nav aria-label="Rechtliches">
-            <a href="https://paulikreisch.de/impressum">Impressum</a>
-            <a href="https://paulikreisch.de/datenschutz">Datenschutz</a>
-          </nav>
-        </div>
-      </footer>
-      <GamesHostNavigation pathname="/games" />
-    </div>
+          <section className={`${styles.shell} ${styles.section}`} id="taegliche-raetsel" aria-label="Spiele">
+            <div className={styles.dailyGrid}>
+              {dailyGames.map(game => <GameCard key={game.id} game={game} />)}
+            </div>
+          </section>
+        </main>
+      </div>
+      <GameFooter pathname="/games" />
+    </>
   );
 }

@@ -1,6 +1,7 @@
 import { getWorthaftDateString } from './worthaft-daily-word';
 import type { SudokuMode } from './sudoku-constraints';
 import { SUDOKU_TEMPLATES } from './sudoku-templates';
+import { SUDOKU_VARIANT_TEMPLATES } from './sudoku-variant-templates';
 
 export type { SudokuMode } from './sudoku-constraints';
 export { countSudokuSolutions, rateSudoku } from './sudoku-constraints';
@@ -17,7 +18,14 @@ export type DailySudoku = {
 const SIDE = 9;
 const CELL_COUNT = SIDE * SIDE;
 const MILLISECONDS_PER_DAY = 86_400_000;
-const MODE_OFFSETS: Record<SudokuMode, number> = { easy: 0, medium: 5, hard: 11, diagonal: 16 };
+const MODE_OFFSETS: Record<SudokuMode, number> = { easy: 0, medium: 5, hard: 11, diagonal: 16, hyper: 0, knight: 3 };
+const PUZZLE_BANK = { ...SUDOKU_TEMPLATES, ...SUDOKU_VARIANT_TEMPLATES };
+// The calendar epoch and cycle are immutable once published. Add any new
+// rotation as another future epoch, never reinterpret an existing date.
+const ROTATION_START = '2026-12-06';
+const ROTATION_V2 = [
+  'hyper', 'medium', 'diagonal', 'easy', 'knight', 'hard', 'medium',
+] as const satisfies readonly SudokuMode[];
 
 export function getSudokuDate(date = new Date()): string {
   return getWorthaftDateString(date);
@@ -34,10 +42,20 @@ function getCalendarOrdinal(date: string): number {
   return timestamp / MILLISECONDS_PER_DAY;
 }
 
+export function getSudokuPuzzleVersion(mode: SudokuMode): 1 | 2 {
+  return mode === 'hyper' || mode === 'knight' ? 2 : 1;
+}
+
+export function getScheduledSudoku(date: string): DailySudoku {
+  const elapsed = getCalendarOrdinal(date) - getCalendarOrdinal(ROTATION_START);
+  const mode = elapsed < 0 ? 'medium' : ROTATION_V2[elapsed % ROTATION_V2.length];
+  return getDailySudoku(date, mode);
+}
+
 function makeRandom(date: string, mode: SudokuMode) {
-  // Stable unsigned 32-bit arithmetic with a frozen v1 salt. Never use
+  // Stable unsigned 32-bit arithmetic with a frozen salt per version. Never use
   // Math.random, locale order or the current time to select a daily puzzle.
-  const text = `sudoku-v1:${mode}:${date}`;
+  const text = `sudoku-v${getSudokuPuzzleVersion(mode)}:${mode}:${date}`;
   let state = 0x811c9dc5;
   for (let i = 0; i < text.length; i++) {
     state = Math.imul(state ^ text.charCodeAt(i), 0x01000193);
@@ -77,9 +95,9 @@ function classicPositions(random: RandomIndex): number[] {
   });
 }
 
-function diagonalPositions(random: RandomIndex): number[] {
-  // Row/column shuffles can break the X constraints. The eight square
-  // symmetries keep boxes intact and preserve/swap the two full diagonals.
+function squareSymmetryPositions(random: RandomIndex): number[] {
+  // The eight square symmetries preserve classical boxes, diagonal and
+  // Hyper regions, and the relative positions of all knight moves.
   const turns = random(4);
   const reflected = random(2) === 1;
   return Array.from({ length: CELL_COUNT }, (_, index) => {
@@ -95,16 +113,17 @@ function diagonalPositions(random: RandomIndex): number[] {
 
 export function getDailySudoku(date: string, mode: SudokuMode): DailySudoku {
   const ordinal = getCalendarOrdinal(date);
-  if (!Object.prototype.hasOwnProperty.call(SUDOKU_TEMPLATES, mode)) {
+  if (!Object.prototype.hasOwnProperty.call(PUZZLE_BANK, mode)) {
     throw new RangeError(`Unknown daily Sudoku mode: ${mode}`);
   }
-  const bank = SUDOKU_TEMPLATES[mode];
+  const bank = PUZZLE_BANK[mode];
   const index = ((ordinal + MODE_OFFSETS[mode]) % bank.length + bank.length) % bank.length;
   const [givens, solution] = bank[index];
 
   const random = makeRandom(date, mode);
   const digits = [0, ...shuffled([1, 2, 3, 4, 5, 6, 7, 8, 9], random)];
-  const positions = mode === 'diagonal' ? diagonalPositions(random) : classicPositions(random);
+  const positions = mode === 'diagonal' || getSudokuPuzzleVersion(mode) === 2
+    ? squareSymmetryPositions(random) : classicPositions(random);
   const permute = (board: string) => positions.map(i => digits[board.charCodeAt(i) - 48]);
   return { date, mode, givens: permute(givens), solution: permute(solution) };
 }

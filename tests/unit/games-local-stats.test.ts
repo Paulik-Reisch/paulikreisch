@@ -41,6 +41,8 @@ test('Games stats count only valid date/mode Sudoku records and reuse the Wortha
     medium: { started: 0, solved: 0 },
     hard: { started: 0, solved: 0 },
     diagonal: { started: 0, solved: 0 },
+    hyper: { started: 0, solved: 0 },
+    knight: { started: 0, solved: 0 },
   });
   assert.equal(result.worthaft.played, 3);
   assert.equal(result.worthaft.wins, 2);
@@ -48,4 +50,18 @@ test('Games stats count only valid date/mode Sudoku records and reuse the Wortha
   assert.equal(accessed.has('unrelated'), false);
   assert.equal(accessed.has('paulik-reisch:sudoku:v1:2026-02-31:diagonal'), false);
   assert.equal(accessed.has(sudokuStorageKey('2026-12-06', 'medium')), false);
+});
+
+
+test('Games stats recognize the new scheduled Sudoku versions and ignore non-scheduled v2 rounds', () => {
+  const valid = board('2026-12-06', 'hyper', 'solved');
+  const records = new Map<string, string>([
+    valid, board('2026-12-10', 'knight', 'started'),
+    board('2026-12-07', 'hyper', 'solved'),
+    [valid[0].replace(':v2:', ':v1:'), valid[1]],
+  ]);
+  const keys = [...records.keys()];
+  const result = readLocalGamesStats({ length: keys.length, key: i => keys[i] ?? null, getItem: key => records.get(key) ?? null }, '2026-12-10');
+  assert.deepEqual(result.sudoku.hyper, { started: 1, solved: 1 });
+  assert.deepEqual(result.sudoku.knight, { started: 1, solved: 0 });
 });

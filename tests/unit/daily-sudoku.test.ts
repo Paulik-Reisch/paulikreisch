@@ -4,12 +4,15 @@ import test from 'node:test';
 import {
   countSudokuSolutions,
   getDailySudoku,
+  getScheduledSudoku,
   getSudokuDate,
   isSolvedSudoku,
   rateSudoku,
   type SudokuMode,
 } from '../../src/lib/daily-sudoku';
 import { SUDOKU_TEMPLATES } from '../../src/lib/sudoku-templates';
+import { SUDOKU_VARIANT_TEMPLATES } from '../../src/lib/sudoku-variant-templates';
+import { sudokuStorageKey } from '../../src/lib/sudoku-play-state';
 
 const MODES = ['easy', 'medium', 'hard', 'diagonal'] as const;
 const NINE = '123456789';
@@ -24,13 +27,34 @@ function independentUnits(mode: SudokuMode): number[][] {
   });
   const units = [...rows, ...columns, ...boxes];
   if (mode === 'diagonal') units.push(indexes.map(i => 10 * i), indexes.map(i => 8 * (i + 1)));
+  if (mode === 'hyper') {
+    for (const [top, left] of [[1, 1], [1, 5], [5, 1], [5, 5]]) {
+      units.push(indexes.map(i => 9 * (top + Math.floor(i / 3)) + left + i % 3));
+    }
+  }
   return units;
+}
+
+function independentPeers(mode: SudokuMode, cell: number, units = independentUnits(mode)) {
+  const peers = new Set(units.filter(unit => unit.includes(cell)).flat());
+  if (mode === 'knight') {
+    const row = Math.floor(cell / 9), col = cell % 9;
+    for (const [dr, dc] of [[1, 2], [1, -2], [-1, 2], [-1, -2], [2, 1], [2, -1], [-2, 1], [-2, -1]]) {
+      const r = row + dr, c = col + dc;
+      if (r >= 0 && r < 9 && c >= 0 && c < 9) peers.add(9 * r + c);
+    }
+  }
+  peers.delete(cell);
+  return [...peers];
 }
 
 function verifyRules(board: readonly number[], mode: SudokuMode) {
   for (const unit of independentUnits(mode)) {
     assert.equal(unit.map(i => board[i]).sort().join(''), NINE);
   }
+  if (mode === 'knight') board.forEach((value, cell) => {
+    assert.ok(independentPeers('knight', cell).every(peer => board[peer] !== value));
+  });
 }
 
 // Independent Set-based solver, deliberately separate from the production
@@ -38,8 +62,7 @@ function verifyRules(board: readonly number[], mode: SudokuMode) {
 function findUpToTwo(givens: readonly number[], mode: SudokuMode): number[][] {
   const board = [...givens];
   const units = independentUnits(mode);
-  const related = Array.from({ length: 81 }, (_, cell) =>
-    [...new Set(units.filter(unit => unit.includes(cell)).flat())].filter(other => cell !== other));
+  const related = Array.from({ length: 81 }, (_, cell) => independentPeers(mode, cell, units));
   const completions: number[][] = [];
   function search() {
     let pick = -1;
@@ -165,4 +188,52 @@ test('incomplete, changed, sparse, and invalid boards do not pass completion or 
     assert.equal(rateSudoku(invalid, 'medium'), null);
   }
   assert.equal(countSudokuSolutions(Array<number>(81).fill(0), 'medium'), 2);
+});
+
+test('the Berlin calendar assigns exactly one immutable board on each day of the rollout', () => {
+  const dates = ['2026-12-05', '2026-12-06', '2026-12-07', '2026-12-08', '2026-12-09', '2026-12-10', '2026-12-11', '2026-12-12', '2026-12-13'];
+  assert.deepEqual(dates.map(date => getScheduledSudoku(date).mode), [
+    'medium', 'hyper', 'medium', 'diagonal', 'easy', 'knight', 'hard', 'medium', 'hyper',
+  ]);
+  assert.deepEqual(getScheduledSudoku('2026-12-05'), getDailySudoku('2026-12-05', 'medium'));
+  assert.deepEqual(getScheduledSudoku('2026-12-06'), getDailySudoku('2026-12-06', 'hyper'));
+  assert.equal(sudokuStorageKey('2026-12-05', 'medium'), 'paulik-reisch:sudoku:v1:2026-12-05:medium');
+  assert.equal(sudokuStorageKey('2026-12-06', 'hyper'), 'paulik-reisch:sudoku:v2:2026-12-06:hyper');
+});
+
+for (const mode of ['hyper', 'knight'] as const) {
+  test(`every ${mode} template obeys its own extra rule and has exactly one solution`, () => {
+    for (const [givens, solution] of SUDOKU_VARIANT_TEMPLATES[mode]) {
+      const board = Array.from(givens, Number);
+      const completion = Array.from(solution, Number);
+      verifyRules(completion, mode);
+      assert.deepEqual(findUpToTwo(board, mode), [completion]);
+      assert.equal(countSudokuSolutions(board, mode), 1);
+    }
+  });
+
+  test(`the scheduled ${mode} transforms keep the v2 board valid and unique`, () => {
+    const seedDays = mode === 'hyper' ? ['06', '13', '20', '27'] : ['10', '17', '24', '31'];
+    for (const day of seedDays) {
+      const puzzle = getScheduledSudoku(`2026-12-${day}`);
+      assert.equal(puzzle.mode, mode);
+      verifyRules(puzzle.solution, mode);
+      assert.deepEqual(findUpToTwo(puzzle.givens, mode), [puzzle.solution]);
+      assert.ok(isSolvedSudoku(puzzle.solution, puzzle));
+    }
+  });
+}
+
+test('Hyper forbids equal clues in an overlapping region even across classic boxes', () => {
+  const board = Array<number>(81).fill(0);
+  board[10] = board[30] = 4;
+  assert.equal(countSudokuSolutions(board, 'medium'), 2);
+  assert.equal(countSudokuSolutions(board, 'hyper'), 0);
+});
+
+test('Anti-Knight forbids equal clues a knight move apart outside classic units', () => {
+  const board = Array<number>(81).fill(0);
+  board[2] = board[13] = 5;
+  assert.equal(countSudokuSolutions(board, 'medium'), 2);
+  assert.equal(countSudokuSolutions(board, 'knight'), 0);
 });

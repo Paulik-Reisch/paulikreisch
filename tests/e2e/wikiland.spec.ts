@@ -1,13 +1,15 @@
 import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
-import { dailyArticle, getGuessHits, isCommonWord, normalizeWord, tokenize } from '../../src/lib/wikiland-engine';
-import { WIKI_COOKIE } from '../../src/lib/wikiland-storage';
+import { createDailyGame, dailyArticle, getGuessHits, isCommonWord, normalizeWord, tokenize } from '../../src/lib/wikiland-engine';
+import { serializeWikiGame, wikiDayKey, WIKI_COOKIE, WIKI_LOCAL } from '../../src/lib/wikiland-storage';
 import { WIKI_ARTICLES } from '../../src/lib/wikiland-data';
 
+const TEST_DAY = '2026-12-05';
 const fixtureParagraphs = ['Eine Himmelsblume wächst am Himmel. Die Himmelsblume ist sichtbar.', 'Andere Pflanzen wachsen an einem fernen Ort.'];
 
 // Deterministic MediaWiki responses: no network and no dependence on the live site.
 test.beforeEach(async ({ page }) => {
+  await page.clock.setFixedTime(new Date(`${TEST_DAY}T12:00:00Z`));
   await page.route('https://de.wikipedia.org/w/api.php?*', async route => {
     const revision = Number(new URL(route.request().url()).searchParams.get('oldid'));
     const article = WIKI_ARTICLES.find(item => item.revisionId === revision);
@@ -31,7 +33,7 @@ async function expectRoundStat(page: Page, name: string, value: string) {
   await page.keyboard.press('Escape');
 }
 
-test('guesses reveal all matches, reject duplicates, resume in cookies and use no account or other storage', async ({ page, context }) => {
+test('guesses reveal every match, reject duplicates and persist locally without an account', async ({ page, context }) => {
   const requests: string[] = [], errors: string[] = [];
   page.on('request', request => { if (/identitytoolkit|firestore.googleapis.com|securetoken/.test(request.url())) requests.push(request.url()); });
   page.on('pageerror', error => errors.push(error.message));
@@ -42,11 +44,12 @@ test('guesses reveal all matches, reject duplicates, resume in cookies and use n
   const candidate = article.paragraphs.flatMap(tokenize).find(token => token.word && !isCommonWord(token.key) && !titleWords.has(token.key) && token.text.length >= 5)!;
   const masksBefore = await body.getByRole('img').count();
   expect(await body.getByRole('img').evaluateAll(nodes => nodes.every(node => node.textContent === node.getAttribute('aria-label')?.match(/\d+/)?.[0] && !node.hasAttribute('title') && !node.hasAttribute('data-word')))).toBe(true);
+  const preRevealed = await body.getByText(candidate.text, { exact: true }).count();
   await page.getByLabel('Dein Wort', { exact: true }).fill(candidate.text.toLocaleUpperCase('de'));
   await page.getByRole('button', { name: 'Raten', exact: true }).click();
   await expectRoundStat(page, 'Versuche', '1');
   await expect(body).toContainText(candidate.text);
-  await expect.poll(async () => body.getByRole('img').count()).toBe(masksBefore - getGuessHits(article, candidate.text));
+  await expect.poll(async () => body.getByRole('img').count()).toBe(masksBefore - getGuessHits(article, candidate.text) + preRevealed);
   await page.getByLabel('Dein Wort', { exact: true }).fill(candidate.key);
   await page.getByLabel('Dein Wort', { exact: true }).press('Enter');
   await expect(page.getByRole('status').filter({ hasText: 'schon versucht' })).toBeVisible();
@@ -54,13 +57,13 @@ test('guesses reveal all matches, reject duplicates, resume in cookies and use n
   await page.getByLabel('Dein Wort', { exact: true }).fill('zyxqvplmnop');
   await page.getByLabel('Dein Wort', { exact: true }).press('Enter');
   await expectRoundStat(page, 'Versuche', '2');
-  await expect.poll(async () => (await context.cookies()).some(cookie => cookie.name.startsWith(WIKI_COOKIE))).toBe(true);
+  expect((await context.cookies()).some(cookie => cookie.name.startsWith(WIKI_COOKIE))).toBe(false);
   await page.reload();
   await expectRoundStat(page, 'Versuche', '2');
   await page.getByText(/^Wortverlauf/).click();
   await expect(page.getByRole('button', { name: normalizeWord(candidate.text), exact: true })).toBeVisible();
   await expect(body).toContainText(candidate.text);
-  expect(await page.evaluate(() => ({ local: localStorage.length, session: sessionStorage.length }))).toEqual({ local: 0, session: 0 });
+  expect(await page.evaluate(key => JSON.parse(localStorage.getItem(key)!).g, wikiDayKey(TEST_DAY))).toHaveLength(2);
   expect(requests).toEqual([]);
   expect(errors).toEqual([]);
 });
@@ -79,23 +82,19 @@ test('a full title solves the article and completed results survive reload witho
   const shared = await page.evaluate(() => (window as unknown as { copied: string }).copied);
   expect(shared).toContain('Wikiland');
   expect(shared).not.toContain(article.title);
-  await page.getByRole('button', { name: 'Nächste freie Runde' }).click();
-  await expect(page.getByLabel('Dein Wort', { exact: true })).toBeEnabled();
-  await page.getByRole('button', { name: 'Einstellungen öffnen' }).click();
-  await expect(page.getByRole('button', { name: 'Neue freie Runde', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('button', { name: /Freie Runde|Neu starten/i })).toHaveCount(0);
+  await page.goto('/wikiland');
+  await expect(page.getByRole('heading', { name: 'Titel gefunden!', exact: true })).toBeVisible();
 });
 
-test('hints, mode replacement confirmations and give-up remain distinct from winning', async ({ page }) => {
+test('settings offer no puzzle choices and giving up ends the daily round', async ({ page }) => {
   const article = await openGame(page);
   await page.getByRole('button', { name: 'Hinweis', exact: true }).click();
   await expectRoundStat(page, 'Hinweise', '1');
   await expect(page.getByRole('status').filter({ hasText: /^Hinweis:/ })).toBeVisible();
   await page.getByRole('button', { name: 'Einstellungen öffnen' }).click();
-  await page.getByRole('button', { name: 'Freie Runde', exact: true }).click();
-  await expect(page.getByRole('alertdialog')).toBeVisible();
-  await page.getByRole('button', { name: 'Weiterraten', exact: true }).click();
-  await page.getByRole('button', { name: 'Einstellungen öffnen' }).click();
-  await expect(page.getByRole('button', { name: 'Tagesrätsel', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('dialog')).not.toContainText('Freie Runde');
+  await expect(page.getByRole('button', { name: 'Tagesrätsel', exact: true })).toHaveCount(0);
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'Aufdecken', exact: true }).click();
   await page.getByRole('button', { name: 'Artikel aufdecken', exact: true }).click();
@@ -148,10 +147,10 @@ test('rules/source dialogs restore focus, expose attribution without title text 
   await expect(source).toBeFocused();
 });
 
-test('corrupt and blocked cookies still allow a playable round', async ({ page, context }) => {
+test('a blocked origin store gives an honest warning without preventing play', async ({ page, context }) => {
   await context.addCookies([{ name: `${WIKI_COOKIE}_0`, value: 'corrupt', domain: '127.0.0.1', path: '/game-labs/wikiland' }]);
   await openGame(page);
-  await page.addInitScript(() => Object.defineProperty(document, 'cookie', { configurable: true, get: () => '', set: () => undefined }));
+  await page.addInitScript(() => { Storage.prototype.setItem = () => { throw new DOMException('Denied', 'QuotaExceededError'); }; });
   await page.reload();
   await expect(page.getByText(/Dein Fortschritt lässt sich gerade nicht speichern/)).toBeVisible();
   await page.getByRole('button', { name: 'Hinweis', exact: true }).click();
@@ -197,23 +196,63 @@ test('history jumps to each highlighted occurrence after more sections are shown
   await expect(matches.last()).toBeInViewport();
 });
 
-test('the short URL imports a legacy save and keeps both game addresses in sync', async ({ page, context }) => {
-  await openGame(page);
-  await page.getByLabel('Dein Wort', { exact: true }).fill('Wolkenpferd');
-  await page.getByLabel('Dein Wort', { exact: true }).press('Enter');
-  await expectRoundStat(page, 'Versuche', '1');
-  await context.clearCookies({ name: new RegExp(`^${WIKI_COOKIE}_`), path: '/wikiland' });
+async function addLegacyCookie(context: import('@playwright/test').BrowserContext, raw: string) {
+  let hash = 2166136261;
+  for (const char of raw) hash = Math.imul(hash ^ char.charCodeAt(0), 16777619);
+  const stamp = (hash >>> 0).toString(16).padStart(8, '0');
+  await context.addCookies([{ name: `${WIKI_COOKIE}_0`, value: `${stamp}.1.0.${raw}`, domain: '127.0.0.1', path: '/game-labs/wikiland' }]);
+}
+
+test('the short URL imports a legacy save and both game addresses use the same local round', async ({ page, context }) => {
+  const { starterReveal: _starter, ...state } = createDailyGame(TEST_DAY);
+  await addLegacyCookie(context, serializeWikiGame({ ...state, guesses: ['wolkenpferd'] }));
   await page.goto('/wikiland');
+  await expect(page.getByLabel('Dein Wort', { exact: true })).toBeEnabled();
   expect(new URL(page.url()).pathname).toBe('/wikiland');
   await expectRoundStat(page, 'Versuche', '1');
   await page.getByLabel('Dein Wort', { exact: true }).fill('Himmelsblume');
   await page.getByLabel('Dein Wort', { exact: true }).press('Enter');
   await expectRoundStat(page, 'Versuche', '2');
   await page.reload();
-  expect(new URL(page.url()).pathname).toBe('/wikiland');
   await expectRoundStat(page, 'Versuche', '2');
   await openGame(page);
   await expectRoundStat(page, 'Versuche', '2');
+});
+
+test('legacy free rounds stay archived and do not become attempts at the shared puzzle', async ({ page, context }) => {
+  const { starterReveal: _starter, ...state } = createDailyGame(TEST_DAY);
+  await addLegacyCookie(context, serializeWikiGame({ ...state, mode: 'free', guesses: ['unbekannt'] }));
+  await page.goto('/wikiland');
+  await expect(page.getByLabel('Dein Wort', { exact: true })).toBeEnabled();
+  await expectRoundStat(page, 'Versuche', '0');
+  const archived = await page.evaluate(prefix => Object.keys(localStorage).filter(key => key.startsWith(prefix)), `${WIKI_LOCAL}legacy:free:`);
+  expect(archived).toHaveLength(1);
+});
+
+test('a failed legacy lookup does not prevent saving and restoring guesses', async ({ page }) => {
+  await page.route('**/game-labs/wikiland/saved-game', route => route.fulfill({ status: 431 }));
+  await page.goto('/wikiland');
+  const input = page.getByLabel('Dein Wort', { exact: true });
+  await expect(input).toBeEnabled();
+  await input.fill('fehlversuch');
+  await input.press('Enter');
+  await expectRoundStat(page, 'Versuche', '1');
+  await expect(page.getByText(/Fortschritt lässt sich gerade nicht speichern/)).toHaveCount(0);
+  await page.reload();
+  await expectRoundStat(page, 'Versuche', '1');
+});
+
+test('a finished round rolls over at Berlin midnight without erasing the previous day', async ({ page }) => {
+  const article = await openGame(page);
+  await page.getByLabel('Dein Wort', { exact: true }).fill(article.title);
+  await page.getByLabel('Dein Wort', { exact: true }).press('Enter');
+  await expect(page.getByRole('heading', { name: 'Titel gefunden!', exact: true })).toBeVisible();
+  await page.clock.setFixedTime(new Date('2026-12-05T23:00:01Z'));
+  await expect(page.getByLabel('Dein Wort', { exact: true })).toBeEnabled();
+  await expectRoundStat(page, 'Versuche', '0');
+  await expect.poll(() => page.evaluate(key => JSON.parse(localStorage.getItem(key)!).g.length, wikiDayKey(TEST_DAY))).toBe(1);
+  const key = wikiDayKey('2026-12-06');
+  await expect.poll(() => page.evaluate(value => JSON.parse(localStorage.getItem(value) ?? '{}').i, key)).toBe(dailyArticle('2026-12-06').id);
 });
 
 
@@ -285,10 +324,12 @@ test('a plural guess reveals the singular in the article and the history shows t
   await expect(body).toContainText('Thema:');
   await page.getByLabel('Dein Wort', { exact: true }).fill('Autos');
   await page.getByRole('button', { name: 'Raten', exact: true }).click();
-  await expect(body).toContainText(/ein Auto, \d+ Autos und \d+ Autos/);
+  await expect(body.getByText('Autos', { exact: true })).toHaveCount(2);
+  await expect(body.getByText('Auto', { exact: true })).toHaveCount(1);
   await page.getByText(/^Wortverlauf/).click();
   await expect(page.getByRole('button', { name: 'auto', exact: true })).toBeVisible();
   await page.getByLabel('Dein Wort', { exact: true }).fill('kennen');
   await page.getByRole('button', { name: 'Raten', exact: true }).click();
-  await expect(body).toContainText(/\d+ kennst es \d+ und \d+ \d+ es kennen/);
+  await expect(body.getByText('kennst', { exact: true })).toBeVisible();
+  await expect(body.getByText('kennen', { exact: true })).toBeVisible();
 });
