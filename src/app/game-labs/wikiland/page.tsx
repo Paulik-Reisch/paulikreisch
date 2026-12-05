@@ -9,6 +9,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { applyHint, canonKey, countLetters, createGame, getArticle, getGuessHits, getGuessMatchKeys, hasValidHints, isRevealed, isWon, normalizeWord, submitGuess, tokenize, upgradeLegacyGame, type WikiGame, type WikiToken } from '@/lib/wikiland-engine';
 import { loadWikiGame, parseWikiGame, saveWikiGame } from '@/lib/wikiland-storage';
 import { fetchWikipediaRevision, prepareWikipediaArticle, type ArticleNode, type FullWikiArticle } from '@/lib/wikiland-wikipedia';
+import mobileDialog from '@/components/games/mobile-game-dialog.module.css';
 import styles from './wikiland.module.css';
 
 const SECTION_BATCH = 30;
@@ -298,7 +299,7 @@ export default function WikilandPage() {
       </main>
 
       <Dialog open={rulesOpen} onOpenChange={setRulesOpen}>
-        <DialogContent className={styles.dialog} onCloseAutoFocus={event => { event.preventDefault(); if (!pending) helpButton.current?.focus(); }}>
+        <DialogContent className={`${styles.dialog} ${mobileDialog.floating}`} onCloseAutoFocus={event => { event.preventDefault(); if (!pending) helpButton.current?.focus(); }}>
           <DialogHeader><DialogTitle className={styles.dialogTitle}>Wikiland-Einstellungen</DialogTitle><DialogDescription>Wähle einen Spielmodus oder schau in die Spielregeln.</DialogDescription></DialogHeader>
           <div className={styles.modes} role="group" aria-label="Spielmodus">
             <button type="button" aria-pressed={game?.mode === 'daily'} disabled={!game || !ready} onClick={() => { confirmationOrigin.current = 'settings'; setRulesOpen(false); requestGame('daily'); }}>Tagesrätsel</button>

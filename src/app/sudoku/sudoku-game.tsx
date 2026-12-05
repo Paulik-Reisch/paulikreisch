@@ -7,6 +7,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Di
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { getDailySudoku, getSudokuDate, isSolvedSudoku, type SudokuMode } from '@/lib/daily-sudoku';
 import { advanceSudokuClock, decodeSudoku, encodeSudoku, formatSudokuClock, moveSudoku, startSudoku, sudokuStorageKey, undoSudoku } from '@/lib/sudoku-play-state';
+import mobileDialog from '@/components/games/mobile-game-dialog.module.css';
 import styles from './sudoku.module.css';
 
 const modes = [
@@ -64,7 +65,7 @@ export default function SudokuGame({ initialDate }: { initialDate: string }) {
         <GameHeader title="Sudoku" icon={<Grid3X3 />}>
           <DialogTrigger asChild><GameSettingsButton /></DialogTrigger>
         </GameHeader>
-        <DialogContent className={styles.settings}>
+        <DialogContent className={`${styles.settings} ${mobileDialog.floating}`}>
           <DialogHeader><DialogTitle>Sudoku-Einstellungen</DialogTitle><DialogDescription>Wähle die Schwierigkeit. Jeder Modus behält seinen eigenen Spielstand.</DialogDescription></DialogHeader>
           <div className={styles.modeSelector} role="group" aria-label="Rätselmodi">
             {modes.map((item, index) => (

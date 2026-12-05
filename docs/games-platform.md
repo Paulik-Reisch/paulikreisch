@@ -45,8 +45,10 @@ Use one canonical Games origin and `/konto` for player access, not `/login` (whi
 
 Sudoku, Bits and Wikiland use the compact game bar with the publisher mark,
 game identity, catalog link and a keyboard-accessible settings dialog. Round
-options and help live there; the boards, primary actions, and result sharing
-remain directly accessible. Wikiland retains its attribution link beside the
+options and help live there. On viewports below 640px, the settings dialog
+floats above the bottom edge with safe-area spacing and scrolls inside its own
+bounds; on wider screens it stays centered. The boards, primary actions, and
+result sharing remain directly accessible. Wikiland retains its attribution link beside the
 game. All four games reuse the original site footer. On the staged games host,
 publisher links and the newsletter form destination stay on the main website;
 its read-only games boundary does not accept newsletter submissions.

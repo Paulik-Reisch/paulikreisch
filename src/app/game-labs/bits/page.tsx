@@ -8,6 +8,7 @@ import {
 } from '@/components/ui/alert-dialog';
 import { generatePuzzle, getConflicts, getHint, isSolved, type Cell, type Size } from '@/lib/bits-engine';
 import { loadBitsState, saveBitsState, type SavedBits } from '@/lib/bits-storage';
+import mobileDialog from '@/components/games/mobile-game-dialog.module.css';
 import styles from './bits.module.css';
 import { GameHeader, GameSettingsButton } from '@/components/games/game-chrome';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
@@ -171,7 +172,7 @@ export default function BitsPage() {
       </main>
 
       <Dialog open={rulesOpen} onOpenChange={setRulesOpen}>
-        <DialogContent className={styles.rulesDialog} onCloseAutoFocus={event => { event.preventDefault(); if (!pending) helpButton.current?.focus(); }}>
+        <DialogContent className={`${styles.rulesDialog} ${mobileDialog.floating}`} onCloseAutoFocus={event => { event.preventDefault(); if (!pending) helpButton.current?.focus(); }}>
           <DialogHeader><DialogTitle className={styles.rulesTitle}>Bits-Einstellungen</DialogTitle><DialogDescription>Wähle die Spielfeldgröße oder lies die Regeln nach.</DialogDescription></DialogHeader>
           <div className={styles.sizes} role="group" aria-label="Spielfeldgröße">
             {([4, 6, 8] as Size[]).map(size => <button key={size} type="button" aria-pressed={game?.puzzle.size === size} disabled={!game} onClick={() => { if (!game || size === game.puzzle.size) return; setRulesOpen(false); requestNew(size); }}>{size} × {size}</button>)}

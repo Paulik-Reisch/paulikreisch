@@ -1,0 +1,32 @@
+/* Opt in on game dialogs that should float above the bottom edge of a phone. */
+@media (max-width: 639px) {
+  .floating[data-state][role='dialog'] {
+    --dialog-gutter: .875rem;
+    --dialog-bottom: calc(var(--dialog-gutter) + env(safe-area-inset-bottom, 0px));
+    inset: auto calc(var(--dialog-gutter) + env(safe-area-inset-right, 0px))
+      var(--dialog-bottom) calc(var(--dialog-gutter) + env(safe-area-inset-left, 0px));
+    width: auto;
+    margin-inline: auto;
+    max-height: calc(100dvh - var(--dialog-bottom) - var(--dialog-gutter) - env(safe-area-inset-top, 0px));
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+    transform: none;
+    animation: float-in 180ms ease-out both;
+  }
+
+  .floating[data-state='closed'][role='dialog'] { animation: float-out 140ms ease-in both; }
+}
+
+@keyframes float-in {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes float-out {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: translateY(10px); }
+}
+
+@media (max-width: 639px) and (prefers-reduced-motion: reduce) {
+  .floating[data-state][role='dialog'] { animation: none; }
+}

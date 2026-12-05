@@ -318,9 +318,14 @@ test('Worthaft remembers separate desktop and mobile result layouts and keeps st
   await close('Einstellungen');
   await openResult();
   rect = (await banner.boundingBox())!;
-  expect(rect.width).toBeLessThan(390);
-  expect(Math.abs(rect.y + rect.height / 2 - 422)).toBeLessThan(2);
+  expect(rect.x).toBeGreaterThanOrEqual(11);
+  expect(390 - rect.x - rect.width).toBeGreaterThanOrEqual(11);
+  expect(844 - rect.y - rect.height).toBeGreaterThanOrEqual(11);
+  expect(844 - rect.y - rect.height).toBeLessThanOrEqual(17);
   await banner.getByRole('button', { name: 'Statistiken', exact: true }).click();
+  rect = (await banner.boundingBox())!;
+  expect(844 - rect.y - rect.height).toBeGreaterThanOrEqual(11);
+  expect(844 - rect.y - rect.height).toBeLessThanOrEqual(17);
   await banner.getByRole('button', { name: /^Geschwindigkeit/ }).click();
   await expect(banner.getByRole('region', { name: 'Geschwindigkeit im Verlauf' }).getByText('0:25 Min.', { exact: true }).first()).toBeVisible();
   await page.reload();

@@ -533,7 +533,7 @@ const WorthaftSettingsDialog = ({
               <select id="worthaft-result-mobile" className="min-h-11 w-full rounded-md border bg-background px-2 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
                 value={settings.mobileResultLayout} onChange={event => setSettings({ mobileResultLayout: event.target.value === 'popup' ? 'popup' : 'drawer' })}>
                 <option value="drawer">Drawer von unten</option>
-                <option value="popup">Klassisches Popup</option>
+                <option value="popup">Popup mit Randabstand</option>
               </select>
             </div>
           </fieldset>
