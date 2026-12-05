@@ -31,7 +31,7 @@ test('hidden paths cannot be requested on any host and admin dashboard bookmark 
  assert.equal(middleware(request('/admin/analytics','admin.paulikreisch.de','POST','https://admin.paulikreisch.de')).status,403);
 });
 test('public game unchanged and scripts cannot bypass protected analytics authority',()=>{
- assert.equal(middleware(request('/worthaft','paulikreisch.de')).headers.get('x-middleware-next'),'1');
+ assert.equal(middleware(request('/worthaft','games.paulikreisch.de')).headers.get('x-middleware-next'),'1');
  assert.equal(middleware(request('/admin/export.js')).status,404);
  assert.equal(middleware(request('/_next/static/x.js')).headers.get('x-middleware-next'),'1');
  assert.equal(middleware(request('/_next/static/x.js',host,'POST',`https://${host}`)).status,404);

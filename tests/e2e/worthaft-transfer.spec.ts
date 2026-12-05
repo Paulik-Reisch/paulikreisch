@@ -20,14 +20,19 @@ test('Worthaft uses the canonical Games host without redirecting the old export 
 });
 
 test('the previous origin can download the old result without changing it or calling Firebase', async ({ page }) => {
+  await page.setExtraHTTPHeaders({ 'x-forwarded-host': apex });
   const requests: string[] = [];
   await page.route(/identitytoolkit|firestore.googleapis.com|securetoken/, route => {
     requests.push(route.request().url());
     return route.abort();
   });
   const seed = '[{"date":"2026-01-01","outcome":"won","guesses":2,"rowTimes":[12000,15000]}]';
-  await page.addInitScript(saved => localStorage.setItem('worthaft-history-v1', saved), seed);
-  await page.goto(path, { waitUntil: 'domcontentloaded' });
+  await page.addInitScript(saved => {
+    localStorage.setItem('hallowelt_cookie_consent', '{}');
+    localStorage.setItem('worthaft-history-v1', saved);
+  }, seed);
+  const response = await page.goto(path);
+  expect(response?.status()).toBe(200);
   const downloadWait = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Alten Spielstand herunterladen' }).click();
   const download = await downloadWait;
@@ -40,3 +45,21 @@ test('the previous origin can download the old result without changing it or cal
   await expect(page.getByRole('link', { name: 'Worthaft auf Games' })).toHaveAttribute('href', `https://${games}/worthaft`);
   expect(requests).toEqual([]);
 });
+
+for (const width of [375, 1440]) {
+  test(`Worthaft puts settings in the Games header at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.setExtraHTTPHeaders({ 'x-forwarded-host': games });
+    await page.addInitScript(() => localStorage.setItem('hallowelt_cookie_consent', '{}'));
+    await page.goto('/worthaft');
+    const settings = page.getByRole('banner').getByRole('button', { name: 'Einstellungen öffnen' });
+    await expect(settings).toBeVisible();
+    const keyboard = page.getByTestId('worthaft-keyboard');
+    await expect(keyboard.getByRole('button', { name: 'Einstellungen öffnen' })).toHaveCount(0);
+    await expect(keyboard.getByRole('button', { name: /Heißer Tipp/ })).toBeVisible();
+    await settings.click();
+    await expect(page.getByRole('dialog', { name: 'Einstellungen' })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(settings).toBeFocused();
+  });
+}
