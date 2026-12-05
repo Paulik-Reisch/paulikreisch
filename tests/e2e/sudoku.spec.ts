@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
 import { getDailySudoku, getSudokuDate } from '../../src/lib/daily-sudoku';
 import { encodeSudoku, startSudoku, sudokuStorageKey } from '../../src/lib/sudoku-play-state';
 
@@ -89,4 +90,13 @@ test('finishing a daily Sudoku freezes the timer and restores the solved state a
   await expect(page.getByRole('heading', { name: 'Gelöst!' })).toBeVisible();
   await expect(timer).toHaveText(value);
   await expect(page.getByRole('button', { name: 'Zahl 7 eingeben', exact: true })).toBeDisabled();
+});
+
+test('Sudoku’s main controls pass an accessibility scan on the diagonal board', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 850 });
+  await page.goto('/sudoku');
+  await page.getByRole('button', { name: /Diagonal/ }).click();
+  await expect(page.getByRole('grid', { name: /Sudoku-Spielfeld Diagonal/ })).toBeVisible();
+  const results = await new AxeBuilder({ page }).include('main').withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze();
+  expect(results.violations).toEqual([]);
 });

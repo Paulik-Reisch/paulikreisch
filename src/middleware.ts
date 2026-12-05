@@ -6,7 +6,7 @@ import {
 import { ANALYTICS_HOST, ANALYTICS_ORIGIN, STATIC_HOST, isHiddenManagementPath } from './lib/management-hosts';
 import {
   ADMIN_HOST, ADMIN_ORIGIN, PUBLIC_HOST, PUBLIC_ORIGIN,
-  isPrivilegedPath, isLocalHost, isSafeMethod, isSameOrigin, isSiteHost, requestHost,
+  isPrivilegedPath, isLocalHost, isSafeMethod, isSameOrigin, isSiteHost, normalizeHost, requestHost,
 } from './lib/admin-host-policy';
 
 function privateResponse(response: NextResponse) {
@@ -59,9 +59,11 @@ export function middleware(request: NextRequest) {
     return privateResponse(new NextResponse('Not found', { status: 404 }));
   }
 
-  if (isGamesCatalogAlias(path) && (host === PUBLIC_HOST || local)) {
+  const localCatalog = process.env.NODE_ENV !== 'production' &&
+    isLocalHost(normalizeHost(request.headers.get('host')));
+  if (isGamesCatalogAlias(path) && (host === PUBLIC_HOST || localCatalog)) {
     if (!safe) return reject();
-    const url = new URL('/games', local ? request.nextUrl.origin : PUBLIC_ORIGIN);
+    const url = new URL('/games', localCatalog ? request.nextUrl.origin : PUBLIC_ORIGIN);
     url.search = search;
     return NextResponse.redirect(url, 308);
   }

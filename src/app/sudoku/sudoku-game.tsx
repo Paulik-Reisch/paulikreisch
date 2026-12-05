@@ -70,7 +70,7 @@ export default function SudokuGame({ initialDate }: { initialDate: string }) {
             <h1 id="sudoku-title">Sudoku<span>.</span></h1>
             <p>Neun Zahlen. Jeden Tag ein neues Rätsel.</p>
           </div>
-          <div className={styles.day} aria-label={`Tagesrätsel für den ${formatDate(date)}`}>
+          <div className={styles.day} role="group" aria-label={`Tagesrätsel für den ${formatDate(date)}`}>
             <span className={styles.dayGlyph} aria-hidden="true"><Grid3X3 size={24} strokeWidth={2.25}/></span>
             <div><span className={styles.dayLabel}>Tagesrätsel</span><time dateTime={date}>{formatDate(date)}</time></div>
           </div>
@@ -259,7 +259,7 @@ function PlayBoard({ puzzle }: { puzzle: Puzzle }) {
       <section className={styles.boardShell} aria-label="Tagesrätsel lösen">
         <div className={styles.boardTop}>
           <div className={styles.boardMode}><span className={styles.liveDot} aria-hidden="true" />{mode.title}<span className={styles.boardType}>{mode.type}</span></div>
-          <p className={styles.timer} aria-label={`Spielzeit ${formatSudokuClock(state.seconds)}`}><Timer size={17} aria-hidden="true" /><span>{formatSudokuClock(state.seconds)}</span></p>
+          <p className={styles.timer} role="timer" aria-label={`Spielzeit ${formatSudokuClock(state.seconds)}`}><Timer size={17} aria-hidden="true" /><span>{formatSudokuClock(state.seconds)}</span></p>
         </div>
         <div className={styles.board} role="grid" aria-label={`Sudoku-Spielfeld ${mode.title}`} aria-describedby="sudoku-controls" data-testid="sudoku-board">
           {rows.map(row => <div key={row} role="row" className={styles.boardRow}>{rows.map(col => tile(row * 9 + col))}</div>)}
