@@ -20,8 +20,11 @@ export function isCookieGameBridgeOrigin(hostname: string): boolean {
 }
 
 function storageForGame(): BridgeStorage | null {
-  return typeof window !== 'undefined' && isCookieGameBridgeOrigin(window.location.hostname)
-    ? window.localStorage : null;
+  if (typeof window === 'undefined' || process.env.NEXT_PUBLIC_GAMES_FIREBASE_ENABLED !== '1') return null;
+  const host = window.location.hostname;
+  if (!isCookieGameBridgeOrigin(host) || (host !== GAMES_HOST &&
+      (process.env.NODE_ENV !== 'development' || process.env.NEXT_PUBLIC_GAMES_FIREBASE_EMULATOR !== '1'))) return null;
+  return window.localStorage;
 }
 
 function validRaw(raw: unknown): raw is string {

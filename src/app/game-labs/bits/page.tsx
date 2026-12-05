@@ -37,21 +37,26 @@ export default function BitsPage() {
   const [pending, setPending] = useState<{ kind: 'new' | 'reset'; size: Size } | null>(null);
   const cells = useRef<(HTMLButtonElement | null)[]>([]);
   const helpButton = useRef<HTMLButtonElement>(null);
+  const initialized = useRef(false);
   const puzzleId = game?.puzzle.id;
   const completed = game?.completed;
 
   useEffect(() => {
-    let saved = loadBitsState();
-    let accountMessage = '';
-    try {
-      const transfer = resolveCookieGameRestore('bits', readBitsCookieRaw(), raw => parseBitsState(raw) !== null);
-      if (transfer.kind === 'restored') {
-        saved = parseBitsState(transfer.raw);
-        accountMessage = 'Deine gewählte Sicherung ist geladen.';
-      } else if (transfer.kind === 'blocked') accountMessage = 'Die Sicherung wurde nicht geladen: Dein lokaler Spielstand ist unverändert.';
-    } catch { /* The original local-game loading path remains available. */ }
-    setGame(saved ?? freshGame(6));
-    setMessage(accountMessage || (saved ? 'Willkommen zurück. Dein Spielstand ist wieder da.' : 'Ein Feld antippen: leer → 0 → 1 → leer.'));
+    if (!initialized.current) {
+      // Dev Strict Mode can run the effect setup twice; a restore is one-shot.
+      initialized.current = true;
+      let saved = loadBitsState();
+      let accountMessage = '';
+      try {
+        const transfer = resolveCookieGameRestore('bits', readBitsCookieRaw(), raw => parseBitsState(raw) !== null);
+        if (transfer.kind === 'restored') {
+          saved = parseBitsState(transfer.raw);
+          accountMessage = 'Deine gewählte Sicherung ist geladen.';
+        } else if (transfer.kind === 'blocked') accountMessage = 'Die Sicherung wurde nicht geladen: Dein lokaler Spielstand ist unverändert.';
+      } catch { /* The original local-game loading path remains available. */ }
+      setGame(saved ?? freshGame(6));
+      setMessage(accountMessage || (saved ? 'Willkommen zurück. Dein Spielstand ist wieder da.' : 'Ein Feld antippen: leer → 0 → 1 → leer.'));
+    }
     const onVisibility = () => setVisible(!document.hidden);
     onVisibility();
     document.addEventListener('visibilitychange', onVisibility);

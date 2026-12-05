@@ -76,6 +76,7 @@ const ArticleBody = memo(function ArticleBody({ full, game, highlight, limit, on
 
 export default function WikilandPage() {
   const [game, setGame] = useState<WikiGame | null>(null);
+  const initialized = useRef(false);
   const [input, setInput] = useState('');
   const [loaded, setLoaded] = useState<{ id: string; full: FullWikiArticle } | null>(null);
   const [loadError, setLoadError] = useState<'network' | 'invalid' | null>(null);
@@ -131,7 +132,9 @@ export default function WikilandPage() {
           setStorageFailed(true);
         }
       }
-      if (controller.signal.aborted) return;
+      if (controller.signal.aborted || initialized.current) return;
+      // Do not consume a queued restore again during a Strict Mode replay.
+      initialized.current = true;
       const date = today();
       if (checkedLocal) {
         try {
@@ -148,7 +151,7 @@ export default function WikilandPage() {
       }
       setGame(saved && (saved.mode === 'free' || saved.date === date) ? saved : createGame('daily', date));
     }
-    void restore();
+    if (!initialized.current) void restore();
     const onVisibility = () => setVisible(!document.hidden);
     onVisibility();
     document.addEventListener('visibilitychange', onVisibility);
