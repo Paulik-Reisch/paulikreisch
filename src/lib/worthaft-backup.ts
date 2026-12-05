@@ -207,7 +207,8 @@ export function prepareWorthaftImport(
     for (const row of incomingHistory) {
       const current = merged.get(row.date);
       if (row.date === today &&
-        (retainedBoard?.date !== today || retainedBoard.status !== row.outcome || retainedBoard.guesses.length !== row.guesses)) {
+        ((board !== 'adopt' && board !== 'same') || retainedBoard?.date !== today ||
+          retainedBoard.status !== row.outcome || retainedBoard.guesses.length !== row.guesses)) {
         if (!equal(current, row)) conflicts++;
         continue;
       }

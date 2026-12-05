@@ -152,3 +152,15 @@ test('keeps damaged local save bytes intact rather than overwriting on invalid i
   assert.deepEqual(prepareWorthaftImport(local, value(read(fixture)), TODAY, solution), { ok: false, error: 'local' });
   assert.equal(local.getItem(keys.board), before);
 });
+
+test('never copies times from a different completed board even when the outcome and attempts match', () => {
+  const localBoard = playing(['BRUCH', 'BIRNE'], [], 'won');
+  const target = storage({ [keys.board]: localBoard, [keys.history]: [won(TODAY, 2, [])] });
+  const file = value(read({ ...fixture, board: playing(['STERN', 'BIRNE'], [1000, 2000], 'won') }));
+  const preview = value(prepareWorthaftImport(target, file, TODAY, solution));
+  assert.equal(preview.board, 'keep');
+  assert.equal(preview.conflicts, 1);
+  value(applyWorthaftImport(target, preview, false));
+  assert.deepEqual(JSON.parse(target.getItem(keys.history)!), [won(TODAY, 2, [])]);
+  assert.deepEqual(JSON.parse(target.getItem(keys.board)!), localBoard);
+});
