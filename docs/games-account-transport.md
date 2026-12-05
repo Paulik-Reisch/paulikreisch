@@ -42,3 +42,16 @@ Set the public build-time `NEXT_PUBLIC_GAMES_FIREBASE_API_KEY`, `AUTH_DOMAIN`, `
 Each `players/{uid}/saves/{game}` document has an exact game name, payload, monotonic revision, and server timestamp. The four IDs are known and are read individually; there are no collection queries or cross-user writes. The rules require a verified non-anonymous caller matching the UID, bound payload and revision, existing-game immutability and server timestamps. The payload is a game adapter's opaque JSON snapshot, not an arbitrary upload: adapters must validate before applying it to local progress, and must not encode credentials, raw cookie collections, analytics or user email. No cloud data is shared across origins implicitly.
 
 Updates compare an expected revision from the explicit current preview. Two diverging writes on the same revision cannot both succeed. A cloud save can be erased to an empty payload that retains the revision (tombstone), never hard-deleted by a client. `readCloudSave` returns the tombstone while an untouched slot is `null`; use the tombstone's revision when making a new deliberate upload, rather than resetting to zero. A complete account/retention purge needs a separate trusted cascade and recent login; this transport does not claim that deleting the Auth user cascades to Firestore. [Security Rules request fields](https://firebase.google.com/docs/reference/rules/rules.firestore.Request) · [Transactions](https://firebase.google.com/docs/firestore/manage-data/transactions) · [Deleting documents and subcollections](https://firebase.google.com/docs/firestore/manage-data/delete-data)
+
+## What the preview actually transfers
+
+A guest is never automatically registered and the account page does not upload data on sign-in or focus. After explicit sign-in, four cards show the local and cloud state. Upload or restore requires selecting a direction and confirming a fresh preview. No background synchronization or complete account deletion is implemented in this draft.
+
+| Game | Preview coverage |
+| --- | --- |
+| Worthaft | Completed dated history through yesterday, compatible lifetime counts and optional local settings. It does not send the active board, current answer, or guesses. JSON export/import is still available for the latest local board. |
+| Sudoku | Dated board, mode, pencil notes and elapsed time. Existing different boards are protected and disjoint days can be brought together. |
+| Wikiland | The validated current round on the same origin. A queued restore is checked against the real scoped cookie when the game is opened; a conflicting cookie stays untouched. |
+| Bits | The validated current round using its puzzle seed and positions rather than the solution. A queued restore uses the same original-cookie protection. |
+
+This preview stores one size-bounded cloud copy per title, so a failed oversized snapshot remains on the device. Before general release, use per-round records for longer histories, expose clear limits and conflicts, implement a complete account-delete/export flow, and decide exactly how to support active Worthaft rounds with a safe puzzle identity. Then add verified background sync under explicit opt-in, retaining revision checks and allowing a visible disable switch. Do not silently redirect old-origin guest saves during the host cutover.
