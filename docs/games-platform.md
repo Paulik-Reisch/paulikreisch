@@ -52,3 +52,12 @@ result sharing remain directly accessible. Wikiland retains its attribution link
 game. All four games reuse the original site footer. On the staged games host,
 publisher links and the newsletter form destination stay on the main website;
 its read-only games boundary does not accept newsletter submissions.
+
+## Mobile player navigation
+
+On the Games origin, mobile visitors get a bottom dock for Home, Account and
+Stats. The dashboard reads supported Worthaft and Sudoku records only from
+that browser and origin. It cannot see apex saves or the path-scoped Bits and
+Wikiland round cookies. The account page is an informational guest screen
+until the separate authentication and cloud sync release. The exact `/konto`
+and `/stats` paths are read-only and unavailable on the publisher origin.

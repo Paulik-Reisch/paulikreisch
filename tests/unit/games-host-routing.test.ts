@@ -57,3 +57,16 @@ test('Games host permits game dependencies and blocks other pages, APIs and priv
   assert.equal(middleware(request('/api/worthaft/definition', games, 'POST', `https://${games}`)).headers.get('x-middleware-next'), '1');
   assert.equal(middleware(request('/api/anything', games, 'POST', `https://${games}`)).status, 403);
 });
+
+test('Games account and stats pages are exact, read-only Games-host surfaces', () => {
+  for (const path of ['/konto', '/stats']) {
+    for (const method of ['GET', 'HEAD']) {
+      const shown = middleware(request(path, games, method));
+      assert.equal(shown.headers.get('x-middleware-next'), '1');
+      assert.match(shown.headers.get('x-robots-tag') ?? '', /noindex/);
+      assert.equal(middleware(request(path, main, method)).status, 404);
+    }
+    assert.equal(middleware(request(path, games, 'POST', `https://${games}`)).status, 403);
+    assert.equal(middleware(request(path + '/anything')).status, 404);
+  }
+});

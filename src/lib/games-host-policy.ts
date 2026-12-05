@@ -2,6 +2,11 @@ import { PUBLIC_HOST } from './admin-host-policy';
 
 export const GAMES_HOST = `games.${PUBLIC_HOST}`;
 export const GAMES_ORIGIN = `https://${GAMES_HOST}`;
+export const GAMES_PLAYER_PATHS = { account: '/konto', stats: '/stats' } as const;
+
+export function isGamesPlayerPath(path: string): boolean {
+  return path === GAMES_PLAYER_PATHS.account || path === GAMES_PLAYER_PATHS.stats;
+}
 
 const gamePages = new Set([
   '/worthaft', '/worthaft/ueber', '/wikiland', '/sudoku',
@@ -26,7 +31,7 @@ export function isGamesSudokuAlias(path: string): boolean {
 }
 
 export function isGamesPage(path: string): boolean {
-  return gamePages.has(path);
+  return isGamesPlayerPath(path) || gamePages.has(path);
 }
 
 export function isGamesAsset(path: string): boolean {
@@ -36,5 +41,5 @@ export function isGamesAsset(path: string): boolean {
 }
 
 export function isGamesPreviewOnlyPath(path: string): boolean {
-  return path === '/games' || /^\/sudoku(?:\/|$)/.test(path);
+  return isGamesPlayerPath(path) || path === '/games' || /^\/sudoku(?:\/|$)/.test(path);
 }

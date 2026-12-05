@@ -15,5 +15,5 @@ export const metadata: Metadata = {
 };
 
 export default function WikilandLayout({ children }: { children: React.ReactNode }) {
-  return <>{children}<GameFooter /></>;
+  return <>{children}<GameFooter pathname="/wikiland" /></>;
 }

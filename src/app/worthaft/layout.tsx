@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from 'next';
+import { GamesHostNavigation } from '@/components/games/games-mobile-navigation';
 
 export const viewport: Viewport = {
   width: 'device-width',
@@ -38,5 +39,5 @@ export default function WorthaftLayout({
 }: {
   children: React.ReactNode;
 }) {
-  return <>{children}</>;
+  return <>{children}<GamesHostNavigation pathname="/worthaft" /></>;
 }
