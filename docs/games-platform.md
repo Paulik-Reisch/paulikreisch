@@ -11,7 +11,7 @@
 
 A Berlin calendar date and a mode select a stable puzzle. Classic easy, medium and hard, plus Sudoku X, each have one deterministic challenge per day and a single valid solution. Sudoku X additionally requires every digit 1–9 on both marked diagonals. The difficulty model measures the techniques needed by the supported singles solver; it does not claim a human solve-time prediction. Keep an existing puzzle identity stable after publication so a saved board continues to match its givens.
 
-The client stores the current board, pencil marks and playing time on the device. Notes, undo, keyboard controls, hints/checking and a solved state are part of the local game. Solved time stops. Selection is per puzzle mode, and a new Berlin day presents a new challenge. No leaderboard, account, or cloud transfer is enabled.
+The client stores the current board, pencil marks and playing time on the device. Notes, undo, keyboard controls, mistake checking and a solved state are part of the local game. Solved time stops. Selection is per puzzle mode, and a new Berlin day presents a new challenge. No leaderboard, account, or cloud transfer is enabled.
 
 ### Roadmap
 

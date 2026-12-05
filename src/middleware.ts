@@ -61,8 +61,8 @@ export function middleware(request: NextRequest) {
 
   if (isGamesCatalogAlias(path) && (host === PUBLIC_HOST || local)) {
     if (!safe) return reject();
-    const url = request.nextUrl.clone();
-    url.pathname = '/games';
+    const url = new URL('/games', local ? request.nextUrl.origin : PUBLIC_ORIGIN);
+    url.search = search;
     return NextResponse.redirect(url, 308);
   }
 

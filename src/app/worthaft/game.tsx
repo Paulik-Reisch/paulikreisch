@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Header } from '@/components/landing/header';
 import { Footer } from '@/components/landing/footer';
+import { WordGameHeader, WordGameFooter } from '@/components/games/word-game-chrome';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
@@ -783,12 +784,14 @@ export default function WorthaftGame({
   words: initialWords,
   antiWords: initialAntiWords,
   usedBundledFallback,
+  gamesSurface = false,
 }: {
   dailyDate: string;
   dailyWord: string;
   words: string[];
   antiWords: string[];
   usedBundledFallback: boolean;
+  gamesSurface?: boolean;
 }) {
     const router = useRouter();
     const [settings, setSettings] = useSettings();
@@ -1394,7 +1397,7 @@ https://paulikreisch.de/worthaft`;
                 type="application/ld+json"
                 dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
             />
-            <Header />
+            {gamesSurface ? <WordGameHeader /> : <Header />}
             <main className="flex-1 py-2 md:py-3">
                 <div className="w-full max-w-sm mx-auto px-4 sm:px-0 flex flex-col items-center justify-start">
                     <div className="w-full mx-auto" style={{ maxWidth: `${boardWidth}px` }}>
@@ -1457,7 +1460,7 @@ https://paulikreisch.de/worthaft`;
                     priority={false}
                 />
             </div>
-            <Footer />
+            {gamesSurface ? <WordGameFooter /> : <Footer />}
             {gameState !== 'playing' && (
                 <ResultBanner
                     open={isDialogOpen}

@@ -4,7 +4,7 @@ import { Suspense, useEffect, useState, type ReactNode } from 'react';
 import { isIsolatedManagementHost } from '@/lib/management-hosts';
 import { ManagementProviders } from './management-providers';
 import { isPrivilegedPath } from '@/lib/admin-host-policy';
-import { isGamesPreviewOnlyPath } from '@/lib/games-host-policy';
+import { GAMES_HOST, isGamesPreviewOnlyPath } from '@/lib/games-host-policy';
 import { usePathname } from 'next/navigation';
 import { ThemeProvider } from '@/components/theme-provider';
 import { FirebaseClientProvider } from '@/firebase/client-provider';
@@ -16,7 +16,12 @@ import { Toaster } from '@/components/ui/toaster';
 export function SiteProviders({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const [isolated, setIsolated] = useState(false);
-  useEffect(() => { setIsolated(isIsolatedManagementHost(window.location.hostname)); }, []);
+  const [onGamesHost, setOnGamesHost] = useState(false);
+  useEffect(() => {
+    const host = window.location.hostname;
+    setIsolated(isIsolatedManagementHost(host));
+    setOnGamesHost(host === GAMES_HOST);
+  }, []);
   if (isolated) return <ManagementProviders>{children}</ManagementProviders>;
   const administration = isPrivilegedPath(pathname);
   const cookieOnlyGame = ['/game-labs/bits', '/game-labs/wikiland', '/wikiland'].some(path => pathname === path || pathname.startsWith(`${path}/`));
@@ -28,7 +33,7 @@ export function SiteProviders({ children }: { children: ReactNode }) {
       <FirebaseClientProvider>
         {children}
         <Toaster />
-        {!administration && !isolated && <>
+        {!administration && !isolated && !onGamesHost && <>
           <CookieBanner />
           <Suspense><GlobalTracker /></Suspense>
         </>}
