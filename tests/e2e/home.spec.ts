@@ -457,7 +457,9 @@ for (const width of [320, 375, 414, 768, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     await page.route(/identitytoolkit|firestore.googleapis.com|securetoken/, route => route.abort());
     await page.addInitScript(() => localStorage.setItem('hallowelt_cookie_consent', '{}'));
-    await page.goto('/');
+    // The global links do not depend on remote image requests.
+    await page.route('**/_next/image?*', route => route.abort());
+    await page.goto('/', { waitUntil: 'domcontentloaded' });
     const footer = page.getByRole('contentinfo');
     const assertGamesLink = async (container: import('@playwright/test').Locator) => {
       const games = container.getByRole('link', { name: 'Games', exact: true });
