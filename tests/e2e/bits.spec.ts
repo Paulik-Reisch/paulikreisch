@@ -64,6 +64,7 @@ for (const width of [320, 390, 1440]) {
     await page.goto('/game-labs/bits');
     await expect(page.getByRole('group', { name: '6 mal 6 Spielfeld' })).toBeVisible();
     for (const size of [4, 6, 8]) {
+      await page.getByRole('button', { name: 'Einstellungen öffnen' }).click();
       await page.getByRole('button', { name: `${size} × ${size}`, exact: true }).click();
       await expect(page.getByRole('group', { name: `${size} mal ${size} Spielfeld` }).getByRole('button')).toHaveCount(size * size);
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
