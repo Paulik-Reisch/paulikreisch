@@ -45,7 +45,7 @@ export function Footer({ gamesSurface = false }: { gamesSurface?: boolean } = {}
   const pathname = usePathname();
   const handledNewsletterState = useRef<typeof state | null>(null);
   const cool = pathname === '/worthaft';
-  const tBar = cool ? 'dark:bg-[hsl(240_4%_12%)]' : 'dark:bg-[#211d17]';
+  const footerSurface = `bg-white ${cool ? 'dark:bg-[hsl(240_4%_12%)]' : 'dark:bg-[#211d17]'}`;
   const tPanel = cool ? 'dark:bg-[hsl(240_4%_18%)]' : 'dark:bg-[#2a251e]';
   const tPanelHover = cool ? 'dark:hover:bg-[hsl(240_4%_25%)]' : 'dark:hover:bg-[#332d24]';
   const tLine = cool ? 'dark:border-[hsl(240_4%_25%)]' : 'dark:border-[#3a352d]';
@@ -107,7 +107,7 @@ export function Footer({ gamesSurface = false }: { gamesSurface?: boolean } = {}
   return (
     <div className={`text-[#4d463b] leading-relaxed ${tMuted}`}>
       {/* Top */}
-      <footer className={`bg-white border-t border-[#e8ddd0] py-12 md:py-14 px-5 relative overflow-hidden ${tBar} ${tLine}`}>
+      <footer className={`border-t border-[#e8ddd0] py-12 md:py-14 px-5 relative overflow-hidden ${footerSurface} ${tLine}`}>
         <div className="relative container mx-auto max-w-7xl grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-8 gap-y-10">
           <div className="text-left">
             <Link href={websiteHref("/")} aria-label="Paulik &amp; Reisch – Startseite" className={`inline-flex text-[#1d1a15] transition-colors hover:text-[#9c2d22] ${tInk} ${tAccentHover}`}>
@@ -176,7 +176,7 @@ export function Footer({ gamesSurface = false }: { gamesSurface?: boolean } = {}
       </footer>
 
       {/* Bottom */}
-      <div className="border-t bg-muted px-5 py-4 text-xs text-muted-foreground">
+      <div data-testid="footer-legal-bar" className={`border-t px-5 py-4 text-xs text-muted-foreground ${footerSurface}`}>
         <div className="container mx-auto flex max-w-7xl flex-col items-center justify-between gap-3 sm:flex-row">
           <span className="text-center sm:text-left">
             © {new Date().getFullYear()} Paulik &amp; Reisch. Alle Rechte vorbehalten.

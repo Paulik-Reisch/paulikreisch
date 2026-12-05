@@ -104,7 +104,7 @@
 @media (prefers-reduced-motion: reduce) { .home *, .home *::before, .home *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } .button:hover, .button:active, .storyImage:hover img { transform: none; } }
 
 /* Preserve footer copy while correcting its inherited low-contrast legal text. */
-.home :global(footer + div) { color: var(--color-muted); background: var(--color-paper-deep); }
+.home :global(footer + div) { color: var(--color-muted); }
 
 /* Dark mode (Test): Sektionen mit festen Farben an die invertierten Tokens anpassen. */
 :global(.dark) .skip { color: oklch(24% 0.015 70); }
