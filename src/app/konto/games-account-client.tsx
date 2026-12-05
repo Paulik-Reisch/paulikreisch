@@ -2,10 +2,11 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowDownToLine, ArrowUpToLine, Check, CircleAlert, Cloud, Gamepad2, HardDrive, LockKeyhole, RefreshCw, ShieldCheck } from 'lucide-react';
-import { GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut, type User } from 'firebase/auth';
+import { GoogleAuthProvider, onAuthStateChanged, reauthenticateWithPopup, signInWithPopup, signOut, type User } from 'firebase/auth';
 import Link from 'next/link';
 import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { getGamesFirebase } from '@/lib/games-account/firebase';
+import { GAMES_ACCOUNT_API_PATH } from '@/lib/games-host-policy';
 import { doc, getDocFromServer } from 'firebase/firestore';
 import { readCloudSave, writeCloudSave, type CloudGameSave, type GameId } from '@/lib/games-account/cloud-saves';
 import { applyCloudGameSave, getLocalGameSave, mergeGamesUpload, validateLocalGameSave } from '@/lib/games-account/local-saves';
@@ -76,13 +77,22 @@ function updatedAt(value: number): string | null {
   return value > 0 && Number.isFinite(date.getTime()) ? dateFormat.format(date) : null;
 }
 
-export default function GamesAccountClient({ pilotOnly }: { pilotOnly: boolean }) {
+async function accountRequest(user: User, method: 'POST' | 'DELETE') {
+  const token = await user.getIdToken(method === 'DELETE');
+  return fetch(GAMES_ACCOUNT_API_PATH, {
+    method, cache: 'no-store', credentials: 'omit',
+    headers: { authorization: `Bearer ${token}` },
+  });
+}
+
+export default function GamesAccountClient({ pilotOnly, publicRelease = false }: { pilotOnly: boolean; publicRelease?: boolean }) {
   const [session, setSession] = useState<Session>({ kind: 'starting' });
   const [rows, setRows] = useState<Partial<Record<GameId, Row>>>({});
   const [busy, setBusy] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [preview, setPreview] = useState<TransferPreview | null>(null);
   const [notice, setNotice] = useState('');
+  const [confirmErase, setConfirmErase] = useState(false);
   const firebase = useRef<ReturnType<typeof getGamesFirebase>>(null);
   const currentUid = useRef<string | null>(null);
   const request = useRef(0);
@@ -130,7 +140,8 @@ export default function GamesAccountClient({ pilotOnly }: { pilotOnly: boolean }
         setRows({});
         setRefreshing(false);
         choosePreview(null);
-        setNotice('');
+        setConfirmErase(false);
+        if (user) setNotice('');
         if (!user) {
           setSession({ kind: 'guest' });
         } else if (withVerifiedEmail(user)) {
@@ -141,7 +152,16 @@ export default function GamesAccountClient({ pilotOnly }: { pilotOnly: boolean }
             setSession({ kind: 'player', uid: user.uid, label: user.email ?? user.displayName ?? 'Angemeldet' });
             void refresh(user.uid);
           };
-          if (!pilotOnly) {
+          if (publicRelease) {
+            setSession({ kind: 'starting' });
+            void accountRequest(user, 'POST').then(response => {
+              if (!active || version !== sessionVersion.current) return;
+              if (response.ok || response.status === 409) enterAccount();
+              else setSession({ kind: 'auth-error' });
+            }).catch(() => {
+              if (active && version === sessionVersion.current) setSession({ kind: 'auth-error' });
+            });
+          } else if (!pilotOnly) {
             enterAccount();
           } else if (!user.email || user.email.includes('/')) {
             setSession({ kind: 'pilot-denied' });
@@ -176,7 +196,7 @@ export default function GamesAccountClient({ pilotOnly }: { pilotOnly: boolean }
       invalidateSession();
       dispose?.();
     };
-  }, [choosePreview, invalidateSession, refresh, pilotOnly]);
+  }, [choosePreview, invalidateSession, refresh, pilotOnly, publicRelease]);
 
   useEffect(() => {
     function onFocus() {
@@ -232,6 +252,43 @@ export default function GamesAccountClient({ pilotOnly }: { pilotOnly: boolean }
       }
       setNotice('Abmelden hat nicht geklappt. Probiere es erneut.');
     } finally { unlock(); }
+  }
+
+  async function downloadAccount() {
+    const uid = currentUid.current;
+    const user = firebase.current?.auth.currentUser;
+    if (!uid || user?.uid !== uid || !lock()) return;
+    try {
+      const result = await Promise.all(games.map(game => readCloudSave(uid, game.id)));
+      if (currentUid.current !== uid || firebase.current?.auth.currentUser !== user) return;
+      const data = JSON.stringify({ format: 'paulik-reisch-games-account', version: 1,
+        email: user.email, exportedAt: new Date().toISOString(), saves: result.filter(row => row?.payload) }, null, 2);
+      const url = URL.createObjectURL(new Blob([data], { type: 'application/json' }));
+      const anchor = document.createElement('a');
+      anchor.href = url;
+      anchor.download = 'paulik-reisch-games-konto.json';
+      anchor.click();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      setNotice('Download gestartet.');
+    } catch { if (currentUid.current === uid) setNotice('Der Export ist gerade nicht vollständig verfügbar.'); }
+    finally { unlock(); }
+  }
+
+  async function eraseAccount() {
+    const auth = firebase.current?.auth;
+    const user = auth?.currentUser;
+    if (!auth || !user || currentUid.current !== user.uid || !lock()) return;
+    setConfirmErase(false);
+    setNotice('Bestätige dein Google-Konto für die Löschung.');
+    try {
+      await reauthenticateWithPopup(user, new GoogleAuthProvider());
+      if (auth.currentUser?.uid !== user.uid) return;
+      const response = await accountRequest(user, 'DELETE');
+      if (!response.ok) throw new Error('Games erasure was not confirmed');
+      await signOut(auth).catch(() => undefined);
+      setNotice('Dein Games-Konto und die Spielstände in der Cloud wurden gelöscht. Auf diesem Gerät bleibt alles erhalten.');
+    } catch { setNotice('Die Löschung wurde nicht bestätigt. Lokale Spielstände wurden nicht verändert. Melde dich erneut an und versuche es noch einmal.'); }
+    finally { unlock(); }
   }
 
   function showPreview(game: GameId, direction: TransferDirection) {
@@ -324,7 +381,7 @@ export default function GamesAccountClient({ pilotOnly }: { pilotOnly: boolean }
           {session.kind === 'guest' && <button className={styles.primary} type="button" disabled={busy} onClick={() => void connectAccount()}>
             <LockKeyhole size={18} aria-hidden="true" /> {busy ? 'Anmeldung läuft …' : 'Mit Google anmelden'}
           </button>}
-          {(session.kind === 'player' || session.kind === 'unverified' || session.kind === 'pilot-denied') && <button className={styles.secondary} type="button" disabled={busy} onClick={() => void disconnectAccount()}>Abmelden</button>}
+          {(session.kind === 'player' || session.kind === 'unverified' || session.kind === 'pilot-denied' || session.kind === 'auth-error') && <button className={styles.secondary} type="button" disabled={busy} onClick={() => void disconnectAccount()}>Abmelden</button>}
         </section>
 
         {session.kind === 'player' && <section className={styles.collection} aria-labelledby="collection-title" aria-busy={refreshing}>
@@ -358,11 +415,32 @@ export default function GamesAccountClient({ pilotOnly }: { pilotOnly: boolean }
           </div>
         </section>}
 
+        {publicRelease && session.kind === 'player' && <section className={styles.session} aria-labelledby="account-data">
+          <div><h2 id="account-data">Deine Kontodaten</h2><p>Lade deine Cloud-Spielstände herunter oder lösche das Konto. Lokale Spielstände bleiben bei dir.</p></div>
+          <div className={styles.actions}>
+            <button type="button" className={styles.secondary} disabled={busy} onClick={() => void downloadAccount()}>Kontodaten herunterladen</button>
+            <button type="button" className={styles.secondary} disabled={busy} onClick={() => setConfirmErase(true)}>Games-Konto löschen</button>
+          </div>
+        </section>}
+
+        <AlertDialog open={confirmErase} onOpenChange={setConfirmErase}>
+          <AlertDialogContent className={styles.dialog}>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Games-Konto und Cloud-Spielstände löschen?</AlertDialogTitle>
+              <AlertDialogDescription>Das löscht die Kontoanmeldung und alle Spielstände im Konto. Deine lokalen Spielstände bleiben erhalten. Du bestätigst die Löschung zusätzlich über Google.</AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel className={styles.secondary}>Abbrechen</AlertDialogCancel>
+              <button type="button" className={styles.primary} onClick={() => void eraseAccount()}>Konto endgültig löschen</button>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+
         <p ref={noticeRegion} className={styles.notice} role="status" tabIndex={-1}>{notice}</p>
 
         <aside className={styles.privacy}>
           <ShieldCheck size={22} aria-hidden="true" />
-          <div><h2>Deine Entscheidung</h2><p>Ohne Anmeldung bleiben Spielstände im Browser. Auch nach der Anmeldung überträgt diese Seite nichts automatisch. Unterschiedliche Einträge werden auf keinem Gerät überschrieben.</p></div>
+          <div><h2>Deine Entscheidung</h2><p>Ohne Anmeldung bleiben Spielstände im Browser. Auch nach der Anmeldung überträgt diese Seite nichts automatisch. Unterschiedliche Einträge werden auf keinem Gerät überschrieben.</p>{publicRelease && <a className="underline" href="https://paulikreisch.de/datenschutz#games">Datenschutz fürs Games-Konto</a>}</div>
         </aside>
 
         <AlertDialog open={preview !== null} onOpenChange={open => { if (!open) choosePreview(null); }}>

@@ -66,3 +66,33 @@ On upload or restore, disjoint dated records are added. Conflicting records reta
 The regular `/konto` stays in guest mode on production. For the limited pilot, set the runtime pilot flag `GAMES_ACCOUNT_PILOT=1` and provide the isolated browser configuration described above, then share only the direct `/konto?test=1` link. This uses the same browser origin as the games, so the owner can test without migrating storage to a preview domain. The query switches the interface; it is **not** a credential or an access control.
 
 Deploy `firestore.games-pilot.rules` to the separate Games project only, **not** the general emulator/manual rules. Create the approved tester's `playtestMembers/{Google email}` document with only `enabled: true` through the console. The verified Google email must match exactly. Other visitors are not granted access to anyone's game records, even to their own, and cannot read or enumerate the invite list or create a membership. Client code verifies membership against the server before reading any saves; direct calls are still checked by the rules. Remove or disable the membership and unset the runtime flag to end the pilot. Do not ship publicly or automatically synchronize as part of this test.
+## Candidate public manual transfer release
+
+The current private pilot continues to use its original rules. This public
+candidate deliberately retains the tested **manual** transfer for all four
+daily games; background synchronization and the separate round transport are
+not part of this rollout. Keep login optional and never transfer data simply
+because a user signed in.
+
+- The new owner-only rules are `firestore.games-release.rules`. They preserve
+  the pilot invitation during migration and otherwise require server-provisioned
+  active accounts. The default deny still applies to every unrelated path.
+- The named Admin app targets `paulik-reisch-games` only. Do not assign new
+  rights on the publisher project or use a permanent key. Deploy with
+  `GAMES_ACCOUNT_RELEASE=1` at build/runtime and
+  `GAMES_SERVER_PROJECT_ID=paulik-reisch-games` at runtime only after release
+  verification. Spark remains unchanged.
+- Delete freezes writes before removing saves and the verified Auth user,
+  then removes the fence. If removal fails before Auth deletion, repeat
+  after recent login. If post-Auth fence cleanup fails, the fence protects
+  against old tokens; an operator must verify the user and saves are gone
+  before removing that orphaned fence. Do not equate step failure with
+  successful deletion.
+- The browser provides a JSON export of the four possible cloud copies. The
+  download and deletion do not touch the user's device-local saves or Google
+  account. The separate experimental per-round feature is not included.
+- Loopback integration test: run Firebase Auth and Firestore via
+  `firebase.games-release.emulator.json` for `demo-paulikreisch-games`; set
+  `GAMES_ACCOUNT_RELEASE=1 GAMES_RELEASE_TEST_MODE=1 GAMES_SERVER_PROJECT_ID=demo-paulikreisch-games NODE_ENV=development` and run
+  `node --conditions react-server --import tsx --test tests/unit/games-release-account-emulator.test.ts`
+  within the emulator's environment.

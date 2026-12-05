@@ -1,7 +1,7 @@
 import { SHORT_LINK_HOSTS, SHORT_LINK_CODE } from './lib/short-links';
 import { NextResponse, type NextRequest } from 'next/server';
 import {
-  GAMES_HOST, GAMES_ORIGIN, GAMES_WORD_DEFINITION_PATH, WORTHAFT_CANONICAL, WORTHAFT_PATH, WORTHAFT_TRANSFER_PATH, isGamesAsset, isGamesCatalogAlias, isGamesPage, isGamesPlayerPath, isGamesSudokuAlias,
+  GAMES_ACCOUNT_API_PATH, GAMES_HOST, GAMES_ORIGIN, GAMES_WORD_DEFINITION_PATH, WORTHAFT_CANONICAL, WORTHAFT_PATH, WORTHAFT_TRANSFER_PATH, isGamesAsset, isGamesCatalogAlias, isGamesPage, isGamesPlayerPath, isGamesSudokuAlias,
 } from './lib/games-host-policy';
 import { ANALYTICS_HOST, ANALYTICS_ORIGIN, MANAGER_HOST, STATIC_HOST, isHiddenManagementPath } from './lib/management-hosts';
 import {
@@ -36,6 +36,16 @@ export function middleware(request: NextRequest) {
     url.search = search;
     return NextResponse.redirect(url, 301);
   };
+
+  if (path === GAMES_ACCOUNT_API_PATH) {
+    if (process.env.GAMES_ACCOUNT_RELEASE !== '1' || host !== GAMES_HOST) {
+      return privateResponse(new NextResponse('Not found', { status: 404 }));
+    }
+    const methodAllowed = request.method === 'POST' || request.method === 'DELETE';
+    return methodAllowed && request.headers.get('origin') === GAMES_ORIGIN
+      ? privateResponse(NextResponse.next())
+      : reject();
+  }
 
   if (host === GAMES_HOST) {
     // Serve only the games shell, its exact game routes and their dependencies.
