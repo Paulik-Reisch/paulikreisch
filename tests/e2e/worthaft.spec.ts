@@ -68,7 +68,20 @@ for (const width of [320, 375, 414, 768, 1440]) {
     await expect(page.getByText('Worttastisch!', { exact: true })).toBeVisible();
     expect(requests).toBe(0);
     expect(authRequests).toBe(0);
-    await page.getByRole('button', { name: /Was ist das/ }).click();
+    const banner = page.getByTestId('worthaft-result-banner');
+    const mobileCountdown = banner.getByText(/geht die nächste Wortsuche los/);
+    const desktopCountdown = banner.getByText(/Nächste Wortsuche in/);
+    if (width < 640) {
+      await expect(mobileCountdown).toBeVisible();
+      await expect(desktopCountdown).toBeHidden();
+    } else {
+      await expect(mobileCountdown).toBeHidden();
+      await expect(desktopCountdown).toBeVisible();
+    }
+    await expect(page.getByRole('button', { name: 'Was ist das?', exact: true })).toHaveCount(0);
+    const meaning = page.getByRole('button', { name: /^Bedeutung von / });
+    await expect(meaning).toHaveText(/^[\p{L}]{5}$/u);
+    await meaning.click();
     await expect(page.getByText('Ein Beispielwort mit einer kurzen deutschen Erklärung.', { exact: true })).toBeVisible();
     expect(requests).toBe(1);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
@@ -96,7 +109,7 @@ test('feedback can also be skipped after selecting a negative vote without submi
   await expect(page.getByRole('button', { name: 'Feedback senden', exact: true })).toBeDisabled();
   await page.getByRole('button', { name: 'Überspringen', exact: true }).click();
   await expect(page.getByText('Leider verloren!', { exact: true })).toBeVisible();
-  await expect(page.getByRole('button', { name: /Was ist das/ })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /^Bedeutung von / })).toHaveCount(0);
   expect(await page.evaluate(() => Object.keys(localStorage).filter(key => key.startsWith('worthaft-feedback-')).map(key => localStorage.getItem(key)))).toEqual(['skipped']);
 });
 
@@ -181,7 +194,7 @@ test('word explanation offers retry after a failed request and returns focus on 
     localStorage.setItem('worthaft-daily-game', JSON.stringify({ date, status: 'won', guesses: [{ guess: 'BIRNE', statuses: Array(5).fill('correct') }], letterStatuses: {}, rowTimes: [1000] }));
   });
   await page.goto('/worthaft');
-  const trigger = page.getByRole('button', { name: /Was ist das/ });
+  const trigger = page.getByRole('button', { name: /^Bedeutung von / });
   await trigger.click();
   await expect(page.getByRole('alert')).toContainText('Die Erklärung ist gerade nicht verfügbar.');
   await page.getByRole('button', { name: /erneut versuchen/i }).click();

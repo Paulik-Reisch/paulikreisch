@@ -88,6 +88,7 @@ export default function ResultBanner(props: Props) {
   }
 
   const won = props.outcome === 'won';
+  const countdown = props.timeToNextGame || '––:––:––';
   return (
     <Dialog.Root open={props.open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
@@ -135,12 +136,14 @@ export default function ResultBanner(props: Props) {
               <WorthaftIcon aria-hidden="true" className={styles.logo} />
               <Dialog.Title ref={heading} tabIndex={-1}>{won ? 'Worttastisch!' : 'Leider verloren!'}</Dialog.Title>
               <Dialog.Description className={styles.description}>
-                {won ? <>Du hast <strong className={styles.solution}>{props.solution}</strong> in <strong>{props.attempts} / 6</strong> {props.attempts === 1 ? 'Versuch' : 'Versuchen'} erraten.</>
-                  : <>Das heutige Wort war <strong className={styles.solution}>{props.solution}</strong>.</>}
+                {won ? <>
+                  Du hast <span className={styles.mobileCopy}>das heutige Wort „</span><WordDefinitionDialog word={props.solution} triggerClassName={styles.solutionLink} /><span className={styles.mobileCopy}>“</span> in <strong>{props.attempts} / 6</strong> {props.attempts === 1 ? 'Versuch' : 'Versuchen'} erraten<span className={styles.desktopCopy}>.</span>
+                  <span className={styles.mobileCopy}>! In <strong className={styles.countdown}>{countdown}</strong> geht die nächste Wortsuche los!</span>
+                </> : <>Das heutige Wort war <strong className={styles.solution}>{props.solution}</strong>.</>}
               </Dialog.Description>
               {props.duration && <div className={styles.nextGame}>Spielzeit: <strong>{props.duration} Min.</strong></div>}
-              <div className={styles.nextGame}>
-                Nächste Wortsuche in <strong>{props.timeToNextGame || '––:––:––'}</strong>
+              <div className={won ? `${styles.nextGame} ${styles.desktopCountdown}` : styles.nextGame}>
+                Nächste Wortsuche in <strong>{countdown}</strong>
               </div>
               <div className={styles.actions}>
                 <button type="button" className={styles.primary} onClick={props.shareResult}>
@@ -150,7 +153,6 @@ export default function ResultBanner(props: Props) {
                   <ResultIcon name="stats" /> Statistiken
                 </button>
               </div>
-              {won && <div className={styles.definition}><WordDefinitionDialog word={props.solution} /></div>}
             </div>
           )}
         </Dialog.Content>
