@@ -122,3 +122,41 @@ env:
     value: "1"
     availability:
       - RUNTIME
+
+  # Private Games account acceptance test on the existing Games origin.
+  # Public Web SDK identifiers for the isolated Spark Games project; never
+  # administrator credentials. Firestore independently enforces membership.
+  - variable: GAMES_ACCOUNT_PILOT
+    value: '1'
+    availability:
+      - RUNTIME
+  - variable: NEXT_PUBLIC_GAMES_FIREBASE_ENABLED
+    value: '1'
+    availability:
+      - BUILD
+      - RUNTIME
+  - variable: NEXT_PUBLIC_GAMES_FIREBASE_API_KEY
+    value: AIzaSyCX-uD5w3XNDtep-Lvqofm7dr6SwkwjIMk
+    availability:
+      - BUILD
+      - RUNTIME
+  - variable: NEXT_PUBLIC_GAMES_FIREBASE_AUTH_DOMAIN
+    value: paulik-reisch-games.firebaseapp.com
+    availability:
+      - BUILD
+      - RUNTIME
+  - variable: NEXT_PUBLIC_GAMES_FIREBASE_PROJECT_ID
+    value: paulik-reisch-games
+    availability:
+      - BUILD
+      - RUNTIME
+  - variable: NEXT_PUBLIC_GAMES_FIREBASE_MESSAGING_SENDER_ID
+    value: '794194279670'
+    availability:
+      - BUILD
+      - RUNTIME
+  - variable: NEXT_PUBLIC_GAMES_FIREBASE_APP_ID
+    value: '1:794194279670:web:0df8ab063d7511489880d7'
+    availability:
+      - BUILD
+      - RUNTIME

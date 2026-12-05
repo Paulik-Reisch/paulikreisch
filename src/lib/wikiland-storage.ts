@@ -31,6 +31,18 @@ function decodeWikiGame(raw: string): WikiGame | null {
   } catch { return null; }
 }
 
+/** Canonical progress used by local browser saves and opt-in transfer. */
+export function encodeDailyWikiProgress(game: WikiGame): string | null {
+  if (game.mode !== 'daily') return null;
+  const raw = encodeWikiGame(game);
+  return decodeDailyWikiProgress(game.date, raw) ? raw : null;
+}
+
+export function decodeDailyWikiProgress(date: string, raw: string): WikiGame | null {
+  const game = decodeWikiGame(raw);
+  return game?.mode === 'daily' && game.date === date ? game : null;
+}
+
 // Kept for the read-only migration endpoint and for legacy test fixtures.
 export function serializeWikiGame(game: WikiGame): string {
   const bytes = new TextEncoder().encode(encodeWikiGame(game));
