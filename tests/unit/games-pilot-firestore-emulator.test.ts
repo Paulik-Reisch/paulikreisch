@@ -16,7 +16,7 @@ test('pilot membership is owner-managed and required before any save operations'
   const apps: FirebaseApp[] = [];
   const stamp = Date.now(), uid = `pilot-${stamp}`, email = `pilot-${stamp}@example.test`;
   const otherId = `other-${stamp}`, otherEmail = `other-${stamp}@example.test`;
-  function client(name: string, id: string, address: string, verified = true, provider = 'google.com') {
+  function client(name: string, id: string, address: string, verified = true, provider: 'google.com' | 'password' = 'google.com') {
     const app = initializeApp({ projectId: project, apiKey: 'demo-api-key' }, name);
     apps.push(app);
     const db = getFirestore(app);

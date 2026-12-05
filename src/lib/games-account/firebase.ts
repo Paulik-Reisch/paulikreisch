@@ -56,7 +56,7 @@ export function resolveGamesFirebaseConfig(input: ConfigInput): ResolvedConfig |
       projectId.startsWith('demo-') || authDomain !== `${projectId}.firebaseapp.com` ||
       !apiKey || !/^AIza[\w-]{25,60}$/.test(apiKey) ||
       !messagingSenderId || !/^\d{6,20}$/.test(messagingSenderId) ||
-      !appId || !new RegExp(`^1:${messagingSenderId}:web:[0-9a-f]{12,64}$`).test(appId)) return null;
+      !appId || !appId.startsWith(`1:${messagingSenderId}:web:`) || !/^[0-9a-f]{12,64}$/.test(appId.slice(`1:${messagingSenderId}:web:`.length))) return null;
   return { mode: 'remote', options: { apiKey, authDomain, appId, projectId, messagingSenderId } };
 }
 
