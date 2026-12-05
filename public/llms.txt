@@ -6,7 +6,7 @@
 ## Hauptseiten
 - [Startseite](https://paulikreisch.de/): Satirische Literatur, Magazin & Worthaft — Einstieg. Schwerpunkt: „Hallo Welt" Buch + tägliche Artikel.
 - [Buch kaufen — Hallo Welt](https://paulikreisch.de/shop): „Hallo Welt" — erhebliche Kritik am Bildungsgang der Lernvollzugsanstalt SK-S. 106 Seiten. Mit Leseprobe und Links zu Händlerangeboten. Kauf: https://amzn.eu/d/02nS59t2
-- [Worthaft — tägliches Worträtsel](https://paulikreisch.de/worthaft): Worthaft: Das tägliche deutsche Worträtsel (Wordle auf Deutsch) — 5 Buchstaben, 6 Versuche, täglich neu. Streaks, Share 3/6.
+- [Worthaft — tägliches Worträtsel](https://games.paulikreisch.de/worthaft): Worthaft: Das tägliche deutsche Worträtsel (Wordle auf Deutsch) — 5 Buchstaben, 6 Versuche, täglich neu. Streaks, Share 3/6.
 - [Worthaft — Über das Spiel](https://paulikreisch.de/worthaft/ueber): Anleitung, Regeln, Strategie (Startwörter AUDIO/EISEN, Häufigkeit E,N,S,R,I).
 - [Satire-Magazin](https://paulikreisch.de/a): Alle Satire-Artikel — Schule, Etikette, Alltag, Sprache.
 

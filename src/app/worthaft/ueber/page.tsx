@@ -1,9 +1,9 @@
+import { WORTHAFT_CANONICAL } from '@/lib/games-host-policy';
 import type { Metadata } from 'next';
 import { pageMetadata } from '@/lib/page-metadata';
 import "../../../../tokens.css";
 import { Header } from "@/components/landing/header";
 import { Footer } from "@/components/landing/footer";
-import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { WorthaftColorExplanation } from "./instruction-colors";
 
@@ -64,9 +64,9 @@ export default function AboutWorthaftPage() {
                 <li>Adjektive</li>
               </ul>
               <div className="not-prose text-center mt-12 flex flex-col items-center gap-3">
-                  <Link href="/worthaft">
-                      <Button size="lg" className="rounded-[10px] bg-[var(--color-ink)] text-[var(--color-paper)] hover:bg-[var(--color-ink)] hover:opacity-90">Verstanden!</Button>
-                  </Link>
+                  <Button size="lg" asChild className="rounded-[10px] bg-[var(--color-ink)] text-[var(--color-paper)] hover:bg-[var(--color-ink)] hover:opacity-90">
+                      <a href={WORTHAFT_CANONICAL}>Verstanden!</a>
+                  </Button>
               </div>
             </article>
           </div>

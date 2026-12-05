@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, type ReactNode } from 'react';
 import { usePathname } from 'next/navigation';
 import Link from "next/link";
 import { Logo } from "../ui/logo";
@@ -11,7 +11,7 @@ import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { GamesLink } from './games-link';
 
-export function Header() {
+export function Header({ actions }: { actions?: ReactNode } = {}) {
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
@@ -134,6 +134,7 @@ export function Header() {
               {shopCtaLast && desktopShopLink}
             </nav>
 
+            {actions}
             {/* Mobile burger */}
             <div className="md:hidden">
               <DialogPrimitive.Trigger asChild><button

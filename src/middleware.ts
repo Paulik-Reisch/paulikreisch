@@ -1,7 +1,7 @@
 import { SHORT_LINK_HOSTS, SHORT_LINK_CODE } from './lib/short-links';
 import { NextResponse, type NextRequest } from 'next/server';
 import {
-  GAMES_HOST, GAMES_ORIGIN, GAMES_WORD_DEFINITION_PATH, isGamesAsset, isGamesCatalogAlias, isGamesPage, isGamesPlayerPath, isGamesSudokuAlias,
+  GAMES_HOST, GAMES_ORIGIN, GAMES_WORD_DEFINITION_PATH, WORTHAFT_CANONICAL, WORTHAFT_PATH, WORTHAFT_TRANSFER_PATH, isGamesAsset, isGamesCatalogAlias, isGamesPage, isGamesPlayerPath, isGamesSudokuAlias,
 } from './lib/games-host-policy';
 import { ANALYTICS_HOST, ANALYTICS_ORIGIN, STATIC_HOST, isHiddenManagementPath } from './lib/management-hosts';
 import {
@@ -41,6 +41,16 @@ export function middleware(request: NextRequest) {
         isSameOrigin(request.headers.get('origin'), GAMES_HOST, true)
         ? NextResponse.next() : reject();
     }
+    if (path === '/robots.txt') {
+      return new NextResponse(`User-agent: *\nAllow: /\nSitemap: ${GAMES_ORIGIN}/sitemap.xml\n`, {
+        headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=3600' },
+      });
+    }
+    if (path === '/sitemap.xml') {
+      return new NextResponse(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>${WORTHAFT_CANONICAL}</loc></url></urlset>\n`, {
+        headers: { 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': 'public, max-age=3600' },
+      });
+    }
     const staged = (response: NextResponse) => {
       // The apex versions remain canonical until guest-save migration exists.
       response.headers.set('X-Robots-Tag', 'noindex, follow');
@@ -60,9 +70,23 @@ export function middleware(request: NextRequest) {
     // Keep the existing cookie path and permit a human-friendly bookmark.
     if (path === '/bits') return staged(move(GAMES_ORIGIN, '/game-labs/bits'));
     if (isGamesSudokuAlias(path)) return staged(move(GAMES_ORIGIN, '/sudoku'));
+    if (path === WORTHAFT_PATH) return NextResponse.next(gameRequest);
+    if (path === WORTHAFT_PATH + '/') return move(GAMES_ORIGIN, WORTHAFT_PATH);
     if (isGamesPage(path)) return staged(NextResponse.next(gameRequest));
     if (isGamesAsset(path)) return NextResponse.next();
     return privateResponse(new NextResponse('Not found', { status: 404 }));
+  }
+
+  if (path === WORTHAFT_TRANSFER_PATH || path === WORTHAFT_TRANSFER_PATH + '/') {
+    // Serve the read-only export on the original origin, never on a game,
+    // admin or marketing authority. It is not a public search landing page.
+    if (!safe) return reject();
+    if (host === PUBLIC_HOST || local) return privateResponse(NextResponse.next());
+    return privateResponse(new NextResponse('Not found', { status: 404 }));
+  }
+  if ((host === PUBLIC_HOST || host === `www.${PUBLIC_HOST}`) &&
+    (path === WORTHAFT_PATH || path === WORTHAFT_PATH + '/')) {
+    return safe ? move(GAMES_ORIGIN, WORTHAFT_PATH) : reject();
   }
 
   const localCatalog = process.env.NODE_ENV !== 'production' &&

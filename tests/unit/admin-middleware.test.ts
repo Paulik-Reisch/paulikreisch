@@ -56,7 +56,7 @@ test('old domain canonicalization remains intact', () => {
   assert.equal(middleware(request('/shop', 'www.paulik-reisch.de')).headers.get('location'), 'https://paulikreisch.de/shop');
 });
 test('public apex content remains unmodified', () => {
-  assert.equal(middleware(request('/worthaft', 'paulikreisch.de')).headers.get('x-middleware-next'), '1');
+  assert.equal(middleware(request('/worthaft/ueber', 'paulikreisch.de')).headers.get('x-middleware-next'), '1');
 });
 test('admin-like public path is not redirected to privileged origin', () => {
   assert.equal(middleware(request('/administrator', 'paulikreisch.de')).headers.get('location'), null);

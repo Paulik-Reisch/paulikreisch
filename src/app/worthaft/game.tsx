@@ -4,7 +4,9 @@ import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Header } from '@/components/landing/header';
 import { Footer } from '@/components/landing/footer';
-import { GameHeader } from '@/components/games/game-chrome';
+import { GameHeader, GameSettingsButton } from '@/components/games/game-chrome';
+import { WORTHAFT_CANONICAL } from '@/lib/games-host-policy';
+import { PUBLIC_ORIGIN } from '@/lib/admin-host-policy';
 import { WorthaftIcon } from '@/components/ui/icons/worthaft-icon';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
@@ -116,13 +118,12 @@ type HotTip = { letter: string | null; attempt: number | null };
 
 type DailyGameState = SavedDailyGame;
 
-const Keyboard = ({ onChar, onEnter, onDelete, letterStatuses, onHotTip, onOpenSettings, hotTip, gameState, settings, boardWidth }: {
+const Keyboard = ({ onChar, onEnter, onDelete, letterStatuses, onHotTip, hotTip, gameState, settings, boardWidth }: {
   onChar: (value: string) => void;
   onEnter: () => void;
   onDelete: () => void;
   letterStatuses: { [key: string]: LetterStatus };
   onHotTip: () => void;
-  onOpenSettings: () => void;
   hotTip: HotTip | null;
   gameState: 'playing' | 'won' | 'lost';
   settings: WorthaftSettings;
@@ -164,9 +165,7 @@ const Keyboard = ({ onChar, onEnter, onDelete, letterStatuses, onHotTip, onOpenS
   // kuerzere Reihen bleiben dadurch schmaler und werden zentriert.
   const uniformKeyWidth = Math.min(widthPx, Math.max((keyboardWidth - 9 * keyGap) / 10, 18));
   // SEND und LOESCHEN sind bewusst breiter (exakt 2 Tastenslots), alle anderen Tasten
-  // gleich breit. Dadurch ist die letzte Reihe trotz Heisser-Tipp- und
-  // Einstellungs-Taste exakt so lang wie die laengste Reihe (10 Slots) und niemals
-  // laenger (Vorgabe von Max, 13.11.2026).
+  // gleich breit. Die letzte Reihe bleibt auch mit Heißem Tipp kürzer als die längste Reihe.
   const keyStyle = (wide = false): React.CSSProperties => ({
     // Auf schmalen Screens gegen die tatsaechliche Container-Breite (100vw - 2rem) kappen,
     // damit Reihe 1 nicht schmaler wird als die kuerzeren Reihen.
@@ -208,7 +207,7 @@ const Keyboard = ({ onChar, onEnter, onDelete, letterStatuses, onHotTip, onOpenS
         </div>
       ))}
 
-      {/* Letzte Reihe: SEND + Sondertasten + die zwei Icon-Keys (🔥 Heißer Tipp, ⚙️ Einstellungen) */}
+      {/* Letzte Reihe: SEND, Sondertasten und Heißer Tipp. */}
       <div className="flex flex-row justify-center gap-1 w-full">
         {['SEND', 'Ü', 'Ö', 'Ä', 'ẞ', 'DELETE'].map(key => {
           const isSend = key === 'SEND';
@@ -244,16 +243,7 @@ const Keyboard = ({ onChar, onEnter, onDelete, letterStatuses, onHotTip, onOpenS
           </Button>
         )}
 
-        {/* ⚙️ Einstellungen — reine Icon-Taste */}
-        <Button
-          onClick={onOpenSettings}
-          variant="outline"
-          aria-label="Einstellungen öffnen"
-          style={keyStyle()}
-          className="h-auto p-0 flex items-center justify-center transition-colors rounded-[5px] md:rounded-[10px]"
-        >
-          <Gear className="h-5 w-5" />
-        </Button>
+
       </div>
     </div>
   );
@@ -413,6 +403,7 @@ const WorthaftSettingsDialog = ({
   dailyDate,
   solution,
   beforeBackupReload,
+  onRestoreFocus,
 }: {
   isOpen: boolean;
   onOpenChange: (open: boolean) => void;
@@ -423,6 +414,7 @@ const WorthaftSettingsDialog = ({
   dailyDate: string;
   solution: string;
   beforeBackupReload: (boardRestored: boolean) => void;
+  onRestoreFocus: () => void;
 }) => {
   const isMobile = useIsMobile();
 
@@ -579,7 +571,7 @@ const WorthaftSettingsDialog = ({
             className="w-full justify-start gap-2"
             onClick={() => {
               onOpenChange(false);
-              if (typeof window !== 'undefined') window.location.href = '/worthaft/ueber';
+              if (typeof window !== 'undefined') window.location.href = `${PUBLIC_ORIGIN}/worthaft/ueber`;
             }}
           >
             <Info className="h-4 w-4" />
@@ -615,7 +607,7 @@ const WorthaftSettingsDialog = ({
   if (isMobile) {
     return (
       <Sheet open={isOpen} onOpenChange={onOpenChange}>
-        <SheetContent side="bottom" className="p-0 pt-0 max-h-[90vh] overflow-y-auto rounded-t-lg">
+        <SheetContent side="bottom" onCloseAutoFocus={event => { event.preventDefault(); onRestoreFocus(); }} className="p-0 pt-0 max-h-[90vh] overflow-y-auto rounded-t-lg">
           {content}
         </SheetContent>
       </Sheet>
@@ -624,7 +616,7 @@ const WorthaftSettingsDialog = ({
 
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
-      <DialogContent className="w-[calc(100%-2rem)] max-w-4xl p-0 rounded-lg max-h-[90dvh] overflow-y-auto">
+      <DialogContent onCloseAutoFocus={event => { event.preventDefault(); onRestoreFocus(); }} className="w-[calc(100%-2rem)] max-w-4xl p-0 rounded-lg max-h-[90dvh] overflow-y-auto">
         {content}
       </DialogContent>
     </Dialog>
@@ -810,6 +802,7 @@ export default function WorthaftGame({
     const [history, setHistory] = useState<WorthaftGameRecord[]>([]);
     const statsSummary = useMemo(() => computePlayerStats(history, dailyDate, stats), [history, dailyDate, stats]);
     const reopenResultRef = useRef<HTMLButtonElement>(null);
+    const settingsButtonRef = useRef<HTMLButtonElement>(null);
     const completionRef = useRef(false);
     const [isCompletedToday, setIsCompletedToday] = useState(false);
     const [timeToNextGame, setTimeToNextGame] = useState('');
@@ -1330,7 +1323,7 @@ export default function WorthaftGame({
 
 ${resultGrid}
 
-https://paulikreisch.de/worthaft`;
+${WORTHAFT_CANONICAL}`;
 
         const shareData = {
             title: 'Worthaft – Das Paulik & Reisch Spiel',
@@ -1374,7 +1367,7 @@ https://paulikreisch.de/worthaft`;
         '@type': 'WebApplication',
         name: 'Worthaft',
         description: 'Ein tägliches Worträtselspiel im Stil von Wordle, präsentiert von den Satire-Autoren Paulik & Reisch.',
-        url: 'https://paulikreisch.de/worthaft',
+        url: WORTHAFT_CANONICAL,
         applicationCategory: 'GameApplication',
         operatingSystem: 'Any',
         offers: {
@@ -1390,6 +1383,7 @@ https://paulikreisch.de/worthaft`;
     };
 
     const boardWidth = Math.round(getWorthaftTileDimensions(settings.tileWidth, settings.tileHeight).width * 5 + 24);
+    const settingsButton = <GameSettingsButton ref={settingsButtonRef} onClick={() => setIsSettingsOpen(true)} />;
 
     return (
         <div className="flex flex-col min-h-screen bg-background text-foreground touch-manipulation">
@@ -1397,7 +1391,7 @@ https://paulikreisch.de/worthaft`;
                 type="application/ld+json"
                 dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
             />
-            {gamesSurface ? <GameHeader title="Worthaft" icon={<WorthaftIcon />} /> : <Header />}
+            {gamesSurface ? <GameHeader title="Worthaft" icon={<WorthaftIcon />}>{settingsButton}</GameHeader> : <Header actions={settingsButton} />}
             <main className="flex-1 py-2 md:py-3">
                 <div className="w-full max-w-sm mx-auto px-4 sm:px-0 flex flex-col items-center justify-start">
                     <div className="w-full mx-auto" style={{ maxWidth: `${boardWidth}px` }}>
@@ -1417,7 +1411,6 @@ https://paulikreisch.de/worthaft`;
                             onDelete={handleDelete}
                             letterStatuses={letterStatuses}
                             onHotTip={() => setShowHotTipDialog(true)}
-                            onOpenSettings={() => setIsSettingsOpen(true)}
                             hotTip={hotTip}
                             gameState={gameState}
                             settings={settings}
@@ -1491,6 +1484,7 @@ https://paulikreisch.de/worthaft`;
                 isMuted={isMuted}
                 dailyDate={dailyDate}
                 solution={solution}
+                onRestoreFocus={() => settingsButtonRef.current?.focus()}
                 beforeBackupReload={boardRestored => { if (boardRestored) rowTimerRef.current = null; }}
             />
             {invalidWord && (

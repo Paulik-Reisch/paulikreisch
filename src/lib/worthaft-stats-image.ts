@@ -1,3 +1,4 @@
+import { WORTHAFT_CANONICAL } from './games-host-policy';
 import { formatWorthaftMetric, type WorthaftMetricKey, type WorthaftPlayerStats } from './worthaft-player-stats';
 
 const W = 1080;
@@ -96,7 +97,7 @@ export async function createStatisticsImage(stats: WorthaftPlayerStats, logoUrl 
   ctx.fillStyle = '#e0e7f2';
   ctx.fillRect(80, 1026, 920, 2);
   put(ctx, stats.played + (stats.played === 1 ? ' beendetes Spiel' : ' beendete Spiele'), 80, 1082, 27, 700);
-  put(ctx, 'paulikreisch.de/worthaft', 80, 1128, 26, 400, muted);
+  put(ctx, new URL(WORTHAFT_CANONICAL).host + new URL(WORTHAFT_CANONICAL).pathname, 80, 1128, 26, 400, muted);
   const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
   if (!blob) throw new Error('Das Statistikbild konnte nicht als PNG gespeichert werden.');
   return new File([blob], 'worthaft-statistik.png', { type: 'image/png' });

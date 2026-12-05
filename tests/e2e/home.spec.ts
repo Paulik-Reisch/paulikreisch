@@ -17,7 +17,7 @@ for (const width of [320, 375, 414, 768, 1440]) {
     await expect(page.locator('#entdecken img')).toHaveAttribute('src', /32-tafel-kreide/);
     await expect(page.locator('section[aria-labelledby="preview-title"] p').nth(1)).toHaveCSS('font-weight', '400');
     await expect(page.getByRole('link', { name: '„Hallo Welt“ entdecken' })).toHaveAttribute('href', '/shop');
-    await expect(page.getByRole('link', { name: 'Worthaft spielen' })).toHaveAttribute('href', '/worthaft');
+    await expect(page.getByRole('link', { name: 'Worthaft spielen' })).toHaveAttribute('href', 'https://games.paulikreisch.de/worthaft');
     await expect(page.locator('a[href="/a"], a[href^="/a/"], a[href="/artikel"], a[href^="/artikel/"]')).toHaveCount(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await page.getByText('Was ist „Hallo Welt“?', { exact: true }).click();

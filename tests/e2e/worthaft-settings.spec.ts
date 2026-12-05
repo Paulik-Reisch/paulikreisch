@@ -7,7 +7,10 @@ for (const width of [320, 375, 414, 768, 1440]) {
       localStorage.setItem('hallowelt_cookie_consent', JSON.stringify({ necessary: true, analytics: false, marketing: false }));
     });
     await page.goto('/worthaft');
-    await page.getByRole('button', { name: 'Einstellungen öffnen' }).click();
+    const settingsButton = page.getByRole('banner').getByRole('button', { name: 'Einstellungen öffnen' });
+    await expect(settingsButton).toBeVisible();
+    await expect(page.getByTestId('worthaft-keyboard').getByRole('button', { name: 'Einstellungen öffnen' })).toHaveCount(0);
+    await settingsButton.click();
     const dialog = page.getByRole('dialog', { name: 'Einstellungen' });
     const categories = dialog.getByRole('tablist', { name: 'Einstellungskategorien' });
     await expect(categories).toHaveAttribute('aria-orientation', width < 768 ? 'horizontal' : 'vertical');

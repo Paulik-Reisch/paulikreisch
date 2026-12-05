@@ -1,5 +1,6 @@
 "use client";
 
+import { WORTHAFT_CANONICAL } from '@/lib/games-host-policy';
 import { useState } from 'react';
 import { Header } from '@/components/landing/header';
 import { Footer } from '@/components/landing/footer';
@@ -63,7 +64,7 @@ const sitemapData: SitemapNode[] = [
   },
   {
     label: 'Worthaft (Game)',
-    href: '/worthaft',
+    href: WORTHAFT_CANONICAL,
     icon: Gamepad2,
     description: 'Das tägliche Worträtsel von Paulik & Reisch',
     children: [
