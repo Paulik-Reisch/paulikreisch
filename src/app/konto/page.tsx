@@ -4,6 +4,8 @@ import { UserRound } from 'lucide-react';
 import { GamesPlayerPage } from '@/components/games/games-player-page';
 import GamesAccountClient from './games-account-client';
 
+export const dynamic = 'force-dynamic';
+
 export const metadata: Metadata = {
   title: 'Konto · Games',
   robots: { index: false, follow: true },
