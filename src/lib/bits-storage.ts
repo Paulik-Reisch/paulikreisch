@@ -52,10 +52,15 @@ export function parseBitsState(raw: string): SavedBits | null {
   } catch { return null; }
 }
 
+export function readBitsCookieRaw(): string | null {
+  const entry = document.cookie.split('; ').find(value => value.startsWith(`${BITS_COOKIE}=`));
+  return entry ? entry.slice(BITS_COOKIE.length + 1) : null;
+}
+
 export function loadBitsState(): SavedBits | null {
   try {
-    const entry = document.cookie.split('; ').find(value => value.startsWith(`${BITS_COOKIE}=`));
-    return entry ? parseBitsState(entry.slice(BITS_COOKIE.length + 1)) : null;
+    const raw = readBitsCookieRaw();
+    return raw === null ? null : parseBitsState(raw);
   } catch { return null; }
 }
 

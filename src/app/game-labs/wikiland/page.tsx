@@ -9,7 +9,8 @@ import { Logo } from '@/components/ui/logo';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { applyHint, canonKey, countLetters, createGame, getArticle, getGuessHits, getGuessMatchKeys, hasValidHints, isRevealed, isWon, normalizeWord, submitGuess, tokenize, upgradeLegacyGame, type WikiGame, type WikiToken } from '@/lib/wikiland-engine';
-import { loadWikiGame, parseWikiGame, saveWikiGame } from '@/lib/wikiland-storage';
+import { loadWikiGame, parseWikiGame, saveWikiGame, serializeWikiGame, WIKI_COOKIE } from '@/lib/wikiland-storage';
+import { mirrorCookieGameSave, resolveCookieGameRestore } from '@/lib/games-account/cookie-game-bridge';
 import { fetchWikipediaRevision, prepareWikipediaArticle, type ArticleNode, type FullWikiArticle } from '@/lib/wikiland-wikipedia';
 import styles from './wikiland.module.css';
 
@@ -113,6 +114,7 @@ export default function WikilandPage() {
     const controller = new AbortController();
     async function restore() {
       let saved = loadWikiGame();
+      let checkedLocal = true;
       if (!saved && location.pathname === '/wikiland') {
         // The old cookie is only sent to URLs under /game-labs/wikiland.
         try {
@@ -124,12 +126,26 @@ export default function WikilandPage() {
         } catch {
           if (controller.signal.aborted) return;
           // Keep the old save intact if we could not check it.
+          checkedLocal = false;
           setCanSave(false);
           setStorageFailed(true);
         }
       }
       if (controller.signal.aborted) return;
       const date = today();
+      if (checkedLocal) {
+        try {
+          const invalidCookie = !saved && document.cookie.split(/;\s*/).some(entry => entry.startsWith(`${WIKI_COOKIE}_`));
+          const transfer = resolveCookieGameRestore('wikiland', saved ? serializeWikiGame(saved) : invalidCookie ? '[invalid cookie]' : null, raw => {
+            const restored = parseWikiGame(raw);
+            return restored !== null && (restored.mode === 'free' || restored.date === date);
+          });
+          if (transfer.kind === 'restored') {
+            saved = parseWikiGame(transfer.raw);
+            setMessage('Deine gewählte Sicherung ist geladen.');
+          } else if (transfer.kind === 'blocked') setMessage('Die Sicherung wurde nicht geladen: Dein lokaler Spielstand ist unverändert.');
+        } catch { /* The original local-game loading path remains available. */ }
+      }
       setGame(saved && (saved.mode === 'free' || saved.date === date) ? saved : createGame('daily', date));
     }
     void restore();
@@ -172,7 +188,10 @@ export default function WikilandPage() {
   }, [gameId, ready, finished, visible, rulesOpen, sourceOpen, pending]);
 
   useEffect(() => {
-    if (game && ready && canSave) setStorageFailed(!saveWikiGame(game));
+    if (!game || !ready || !canSave) return;
+    const saved = saveWikiGame(game);
+    if (saved) mirrorCookieGameSave('wikiland', serializeWikiGame(game));
+    setStorageFailed(!saved);
   }, [game, ready, canSave]);
 
   useEffect(() => {

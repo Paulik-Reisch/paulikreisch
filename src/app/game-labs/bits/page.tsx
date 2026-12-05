@@ -9,7 +9,8 @@ import {
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { generatePuzzle, getConflicts, getHint, isSolved, type Cell, type Size } from '@/lib/bits-engine';
-import { loadBitsState, saveBitsState, type SavedBits } from '@/lib/bits-storage';
+import { loadBitsState, parseBitsState, readBitsCookieRaw, saveBitsState, serializeBitsState, type SavedBits } from '@/lib/bits-storage';
+import { mirrorCookieGameSave, resolveCookieGameRestore } from '@/lib/games-account/cookie-game-bridge';
 import styles from './bits.module.css';
 import { Logo } from '@/components/ui/logo';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
@@ -40,9 +41,17 @@ export default function BitsPage() {
   const completed = game?.completed;
 
   useEffect(() => {
-    const saved = loadBitsState();
+    let saved = loadBitsState();
+    let accountMessage = '';
+    try {
+      const transfer = resolveCookieGameRestore('bits', readBitsCookieRaw(), raw => parseBitsState(raw) !== null);
+      if (transfer.kind === 'restored') {
+        saved = parseBitsState(transfer.raw);
+        accountMessage = 'Deine gewählte Sicherung ist geladen.';
+      } else if (transfer.kind === 'blocked') accountMessage = 'Die Sicherung wurde nicht geladen: Dein lokaler Spielstand ist unverändert.';
+    } catch { /* The original local-game loading path remains available. */ }
     setGame(saved ?? freshGame(6));
-    setMessage(saved ? 'Willkommen zurück. Dein Spielstand ist wieder da.' : 'Ein Feld antippen: leer → 0 → 1 → leer.');
+    setMessage(accountMessage || (saved ? 'Willkommen zurück. Dein Spielstand ist wieder da.' : 'Ein Feld antippen: leer → 0 → 1 → leer.'));
     const onVisibility = () => setVisible(!document.hidden);
     onVisibility();
     document.addEventListener('visibilitychange', onVisibility);
@@ -56,7 +65,10 @@ export default function BitsPage() {
   }, [puzzleId, completed, visible, pending, rulesOpen]);
 
   useEffect(() => {
-    if (game) setStorageFailed(!saveBitsState(game));
+    if (!game) return;
+    const saved = saveBitsState(game);
+    if (saved) mirrorCookieGameSave('bits', serializeBitsState(game));
+    setStorageFailed(!saved);
   }, [game]);
 
   function start(size: Size) {
