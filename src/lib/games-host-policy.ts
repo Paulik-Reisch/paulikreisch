@@ -23,6 +23,7 @@ const assets = new Set([
   '/worthaft-og-256.png', '/worthaft_favicon.ico',
 ]);
 
+export const GAMES_ACCOUNT_API_PATH = '/api/games/account';
 export const GAMES_WORD_DEFINITION_PATH = '/api/worthaft/definition';
 
 export function isGamesCatalogAlias(path: string): boolean {

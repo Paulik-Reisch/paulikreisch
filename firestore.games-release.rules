@@ -1,0 +1,63 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function verifiedGoogle() {
+      return request.auth != null && request.auth.token.email is string &&
+        request.auth.token.email_verified == true &&
+        request.auth.token.firebase.sign_in_provider == 'google.com';
+    }
+
+    function pilotMember() {
+      let email = request.auth.token.email;
+      return exists(/databases/$(database)/documents/playtestMembers/$(email)) &&
+        get(/databases/$(database)/documents/playtestMembers/$(email)).data.enabled == true;
+    }
+
+    function verifiedOwner(uid) {
+      let ref = /databases/$(database)/documents/players/$(uid);
+      return verifiedGoogle() && request.auth.uid == uid &&
+        ((exists(ref) && get(ref).data.state == 'active') || (!exists(ref) && pilotMember()));
+    }
+
+    match /players/{uid} {
+      // Only a trusted backend may open a cloud account or lift a write fence.
+      allow read, write: if false;
+    }
+
+    function knownGame(game) {
+      return game in ['worthaft', 'sudoku', 'wikiland', 'bits'];
+    }
+
+    function validSave(game) {
+      let save = request.resource.data;
+      return save.keys().hasAll(['game', 'revision', 'payload', 'updatedAt']) &&
+        save.keys().hasOnly(['game', 'revision', 'payload', 'updatedAt']) &&
+        save.game == game &&
+        save.revision is int && save.revision >= 1 && save.revision <= 2147483647 &&
+        // Even a four-byte UTF-8 character stays below the document size limit.
+        save.payload is string && save.payload.size() <= 150000 &&
+        save.updatedAt is timestamp && save.updatedAt == request.time;
+    }
+
+    match /playtestMembers/{email} {
+      // Only see your own membership. Provision/revoke in the project console.
+      allow get: if verifiedGoogle() && request.auth.token.email == email;
+      allow list, write: if false;
+    }
+
+    match /players/{uid}/saves/{game} {
+      // The four document IDs are known; no collection queries are necessary.
+      allow get: if verifiedOwner(uid) && knownGame(game);
+      allow create: if verifiedOwner(uid) && knownGame(game) && validSave(game) &&
+        request.resource.data.revision == 1 && request.resource.data.payload.size() > 0;
+      allow update: if verifiedOwner(uid) && knownGame(game) && validSave(game) &&
+        request.resource.data.game == resource.data.game &&
+        request.resource.data.revision == resource.data.revision + 1 &&
+        (request.resource.data.payload.size() > 0 || resource.data.payload.size() > 0);
+      // A revision-preserving empty payload is the only client-side deletion.
+      // Complete account removal requires a separate trusted cascade.
+      allow delete, list: if false;
+    }
+  }
+}

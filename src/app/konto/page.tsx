@@ -18,10 +18,11 @@ export default async function GamesAccountPage({ searchParams }: { searchParams:
   // is discoverable only with its direct link and is enforced by Firestore too.
   const enabled = process.env.NEXT_PUBLIC_GAMES_FIREBASE_ENABLED === '1';
   const loopback = process.env.NODE_ENV === 'development' && process.env.NEXT_PUBLIC_GAMES_FIREBASE_EMULATOR === '1';
+  const publicRelease = process.env.GAMES_ACCOUNT_RELEASE === '1';
   const pilot = process.env.GAMES_ACCOUNT_PILOT === '1' && (await searchParams).test === '1';
   return (
     <GamesPlayerPage pathname="/konto" title="Konto" icon={<UserRound />}>
-      {enabled && (loopback || pilot) ? <GamesAccountClient pilotOnly={!loopback} /> : (
+      {enabled && (loopback || pilot || publicRelease) ? <GamesAccountClient pilotOnly={!loopback && !publicRelease} publicRelease={publicRelease} /> : (
         <section className="rounded-2xl border bg-card p-5 text-card-foreground sm:p-8" aria-labelledby="games-account-status">
           <h2 id="games-account-status" className="font-headline text-2xl font-bold">Du spielst als Gast</h2>
           <p className="mt-2 leading-relaxed text-muted-foreground">

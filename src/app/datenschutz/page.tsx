@@ -10,6 +10,7 @@ export const metadata: Metadata = pageMetadata({
 });
 
 export default function DatenschutzPage() {
+  const gamesPublic = process.env.GAMES_ACCOUNT_RELEASE === '1';
   return (
     <LegalPage title={"Datenschutz\u00ADerklärung"} description="Wie wir personenbezogene Daten verarbeiten und Deine Privatsphäre schützen.">
             <p className="text-sm text-muted-foreground">Stand: {new Date().toLocaleDateString("de-DE", { year: "numeric", month: "long", day: "numeric" })}</p>
@@ -44,7 +45,7 @@ export default function DatenschutzPage() {
             <h3>2.3 Firebase / Firestore</h3>
             <p>
               Wir verwenden unsere bestehende Firebase-/Firestore-Datenbank für freiwillig übermittelte
-              Worthaft-Rückmeldungen und Wortvorschläge. Worthaft-Spielstände liegen dagegen lokal in Deinem
+              Worthaft-Rückmeldungen und Wortvorschläge. Ohne Games-Konto liegen Spielstände lokal in Deinem
               Browser. Für die Reichweitenmessung speichern wir nur nach Deiner Zustimmung eine zufällige,
               pseudonyme Browser-ID für höchstens 90 Tage lokal. Mit Nutzungsereignissen übermitteln wir
               diese Kennung, aufgerufene Seiten, Zeitpunkt sowie Browser-, Sprach- und Bildschirmangaben
@@ -59,7 +60,7 @@ export default function DatenschutzPage() {
 
             <h3>2.4 Lokale Speicherung (Worthaft)</h3>
             <p>
-              Deine Worthaft-Spielstände werden ausschließlich lokal im Browser (localStorage) gespeichert.
+              Ohne Konto bleiben Deine Games-Spielstände im lokalen Speicher Deines Browsers (localStorage).
               Eine serverseitige Auswertung dieser Daten findet nicht statt.
             </p>
 
@@ -83,6 +84,22 @@ export default function DatenschutzPage() {
               die Website-Daten Deines Browsers entfernen. Deine Eingaben und KI-Antworten werden nicht in
               unserer Firestore-Datenbank gespeichert.
             </p>
+
+            {gamesPublic && <>
+              <h3 id="games">2.6 Optionales Games-Konto</h3>
+              <p>Worthaft, Wikiland, Sudoku und Bits sind ohne Konto spielbar. Wenn Du Dich freiwillig
+                mit Google anmeldest, verarbeitet Firebase Authentication zur Anmeldung unter anderem Deine
+                bestätigte Google-E-Mail-Adresse und eine eindeutige Firebase-Konto-ID. Bei manueller
+                Übertragung speichern wir Deine übertragenen Spielstände und Datum, Version und Spielzeiten
+                mit der Konto-ID in einer getrennten Firestore-Datenbank in Frankfurt am Main.
+                Die Konto-ID wird nicht mit der Kennung für die Reichweitenmessung verknüpft.</p>
+              <p>Im <a href="https://games.paulikreisch.de/konto">Games-Konto</a> kannst Du Deine Kontodaten
+                herunterladen oder das Konto mit den Cloud-Spielständen löschen. Lokale Spielstände und
+                Dein Google-Konto bleiben erhalten.</p>
+              <p>Weitere Informationen: <a href="https://firebase.google.com/support/privacy">Datenschutz
+                bei Firebase</a> und <a href="https://policies.google.com/privacy?hl=de">Datenschutzerklärung
+                von Google</a>.</p>
+            </>}
 
             <h2>3. Cookies und Einwilligung</h2>
             <p>

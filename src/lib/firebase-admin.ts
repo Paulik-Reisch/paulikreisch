@@ -11,8 +11,8 @@ import { getFirestore, type Firestore } from 'firebase-admin/firestore';
  * deshalb ausschliesslich in Server Actions / server-only Modulen zu verwenden.
  */
 function getAdminApp(): App {
-  const existing = getApps();
-  if (existing.length > 0) return existing[0];
+  const existing = getApps().find(app => app.name === '[DEFAULT]');
+  if (existing) return existing;
   return initializeApp({ credential: applicationDefault() });
 }
 
