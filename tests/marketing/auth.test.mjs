@@ -8,3 +8,10 @@ test('login returns a Secure host-only HttpOnly cookie and fresh CSRF',async()=>
 test('disabled, unverified, off-allowlist and wrong-password accounts cannot log in',async()=>{for(const changes of [{verifyPassword:async()=>({email,emailVerified:false})},{verifyPassword:async()=>({email,emailVerified:true,disabled:true})},{verifyPassword:async()=>{throw Error('bad password');}},{allowedEmail:()=>false}])assert.equal((await fixture(changes).login(req(),host)).status,401);});
 test('distributed limiter fails closed and cross-origin login rejected',async()=>{assert.equal((await fixture({limit:async()=>false}).login(req(),host)).status,429);await assert.rejects(()=>fixture().login(req(undefined,'evil.example'),host),e=>e.status===403);});
 test('existing sessions re-check account disable and credential revocation',async()=>{const auth=fixture(),value=auth.sign({email,aud:host,csrf,issued:999999,expires:1000500}),request=new Request('https://'+host,{headers:{cookie:'__Host-pr-marketing='+value}});assert.equal((await auth.session(request,host)).email,email);assert.equal(await fixture({currentUser:async()=>({email,emailVerified:true,disabled:true})}).session(request,host),null);assert.equal(await fixture({currentUser:async()=>({email,emailVerified:true,tokensValidAfterTime:new Date(1000000).toISOString()})}).session(request,host),null);});
+
+test('the verified session returns a Firebase UID for Worthaft audit entries, not a UID supplied in the cookie', async () => {
+  const auth = fixture({ currentUser: async () => ({ uid: 'verified-fixture-uid', email, emailVerified: true, disabled: false }) });
+  const value = auth.sign({ email, aud: host, csrf, issued: 999999, expires: 1000500, uid: 'ignored' });
+  const request = new Request('https://' + host, { headers: { cookie: '__Host-pr-marketing=' + value } });
+  assert.equal((await auth.session(request, host)).uid, 'verified-fixture-uid');
+});

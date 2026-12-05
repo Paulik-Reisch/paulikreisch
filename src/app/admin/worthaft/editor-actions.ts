@@ -1,8 +1,7 @@
 "use server";
 
 import { revalidateTag } from 'next/cache';
-import { getSession } from '@/lib/session';
-import { assertAdminMutationOrigin } from '@/lib/admin-request';
+import { assertWorthaftMutationOrigin, getWorthaftManagementSession } from '@/lib/worthaft-management-session';
 import { WORTHAFT_WORD_LISTS_CACHE_TAG } from '@/lib/worthaft-cache-policy';
 import { saveWorthaftLists, dismissWorthaftEntry, type SaveListsRequest, type ModerationKind } from '@/lib/worthaft-editor-service';
 import { resolveWorthaftSuggestion } from '@/lib/worthaft-suggestion-resolution';
@@ -10,8 +9,8 @@ import { commitWorthaftLists, deleteWorthaftModerationEntry, resolveWorthaftSugg
 
 const dependencies = {
   authorize: async () => {
-    await assertAdminMutationOrigin();
-    return (await getSession())?.user ?? null;
+    await assertWorthaftMutationOrigin();
+    return (await getWorthaftManagementSession())?.user ?? null;
   },
   commitLists: commitWorthaftLists,
   expireLists: () => revalidateTag(WORTHAFT_WORD_LISTS_CACHE_TAG, { expire: 0 }),
@@ -25,11 +24,11 @@ export async function dismissEntryAction(kind: unknown, id: unknown, revision: u
   return dismissWorthaftEntry(kind, id, revision, dependencies);
 }
 export async function reloadListsAction() {
-  await assertAdminMutationOrigin();
+  await assertWorthaftMutationOrigin();
   return loadWorthaftEditorLists();
 }
 export async function loadModerationAction(kind: ModerationKind, cursor: string | null) {
-  await assertAdminMutationOrigin();
+  await assertWorthaftMutationOrigin();
   return loadWorthaftModeration(kind, cursor);
 }
 export async function resolveSuggestionAction(kind: unknown, id: unknown, revision: unknown, decision: unknown, acknowledgeSchedule: unknown) {

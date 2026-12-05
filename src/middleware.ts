@@ -3,11 +3,15 @@ import { NextResponse, type NextRequest } from 'next/server';
 import {
   GAMES_HOST, GAMES_ORIGIN, GAMES_WORD_DEFINITION_PATH, WORTHAFT_CANONICAL, WORTHAFT_PATH, WORTHAFT_TRANSFER_PATH, isGamesAsset, isGamesCatalogAlias, isGamesPage, isGamesPlayerPath, isGamesSudokuAlias,
 } from './lib/games-host-policy';
-import { ANALYTICS_HOST, ANALYTICS_ORIGIN, STATIC_HOST, isHiddenManagementPath } from './lib/management-hosts';
+import { ANALYTICS_HOST, ANALYTICS_ORIGIN, MANAGER_HOST, STATIC_HOST, isHiddenManagementPath } from './lib/management-hosts';
 import {
   ADMIN_HOST, ADMIN_ORIGIN, PUBLIC_HOST, PUBLIC_ORIGIN,
-  isPrivilegedPath, isLocalHost, isSafeMethod, isSameOrigin, isSiteHost, normalizeHost, requestHost,
+  isAdminPath as isAdminBookmark, isPrivilegedPath, isLocalHost, isSafeMethod, isSameOrigin, isSiteHost, normalizeHost, requestHost,
 } from './lib/admin-host-policy';
+
+import {
+  oldAdminWorthaftBookmark, WORTHAFT_MANAGEMENT_INTERNAL_PATH, WORTHAFT_MANAGEMENT_PATH, worthaftManagementPhase,
+} from './lib/worthaft-management-policy';
 
 function privateResponse(response: NextResponse) {
   response.headers.set('X-Robots-Tag', 'noindex, nofollow, noarchive');
@@ -99,7 +103,31 @@ export function middleware(request: NextRequest) {
     return NextResponse.redirect(url, 308);
   }
 
-  const marketingHosts = ['m.paulikreisch.de','lp.paulikreisch.de','ads.paulikreisch.de'];
+  const worthaftManagement = worthaftManagementPhase();
+  // Never serve or redirect a direct request to implementation pages.
+  if (path === WORTHAFT_MANAGEMENT_INTERNAL_PATH || path.startsWith(WORTHAFT_MANAGEMENT_INTERNAL_PATH + '/')) {
+    return privateResponse(new NextResponse('Not found', { status: 404 }));
+  }
+  if (host === MANAGER_HOST && worthaftManagement !== 'legacy') {
+    // Next normalizes old Pages Router data aliases to page paths. This app
+    // uses App Router, so none of those aliases belongs on the private editor.
+    if (request.nextUrl.buildId || path.startsWith('/_next/data/')) {
+      return privateResponse(new NextResponse('Not found', { status: 404 }));
+    }
+    if (path === WORTHAFT_MANAGEMENT_PATH || path === WORTHAFT_MANAGEMENT_PATH + '/') {
+      if (!safe && (request.method !== 'POST' || !isSameOrigin(request.headers.get('origin'), MANAGER_HOST, true))) return reject();
+      const url = request.nextUrl.clone();
+      url.pathname = WORTHAFT_MANAGEMENT_INTERNAL_PATH;
+      const requestHeaders = new Headers(request.headers);
+      requestHeaders.set('x-forwarded-host', MANAGER_HOST);
+      const response = privateResponse(NextResponse.rewrite(url, { request: { headers: requestHeaders } }));
+      response.headers.set('X-Frame-Options', 'DENY');
+      return response;
+    }
+    // Only the Next chunks required by the Worthaft editor. No data or API bypass.
+    if (safe && path.startsWith('/_next/static/')) return privateResponse(NextResponse.next());
+  }
+  const marketingHosts = [MANAGER_HOST,'lp.paulikreisch.de','ads.paulikreisch.de'];
   if (host && marketingHosts.includes(host)) {
     if (!safe && !isSameOrigin(request.headers.get('origin'), host, true)) return reject();
     const url = request.nextUrl.clone();
@@ -151,6 +179,12 @@ export function middleware(request: NextRequest) {
   }
   // Never expose implementation paths on apex, default backend, admin or another subdomain.
   if (isHiddenManagementPath(path)) return privateResponse(new NextResponse('Not found',{status:404}));
+  if (worthaftManagement === 'live' && (host === ADMIN_HOST || (host === PUBLIC_HOST && isAdminBookmark(path)))) {
+    const destination = oldAdminWorthaftBookmark(path);
+    if (destination) {
+      return safe ? privateResponse(move(destination.origin, destination.pathname)) : reject();
+    }
+  }
   if (host === ADMIN_HOST && (path === '/admin/analytics' || path.startsWith('/admin/analytics/'))) {
     return safe ? privateResponse(move(ANALYTICS_ORIGIN, '/')) : reject();
   }

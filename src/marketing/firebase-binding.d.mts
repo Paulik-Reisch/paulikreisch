@@ -4,6 +4,7 @@ export function createFirebaseMarketing(options: {
   apiKey: string;
   secret: string;
   allowedEmail: (email: string | null | undefined) => boolean;
+  showWorthaftManagement?: boolean;
   files?: unknown;
   links?: unknown; newsletter?: unknown; transportTest?: unknown;
 }): (request: Request) => Promise<Response>;

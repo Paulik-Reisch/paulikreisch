@@ -62,6 +62,12 @@ env:
     availability:
       - RUNTIME
 
+  # Private Worthaft verification on m.*. The old admin host stays unchanged.
+  - variable: WORTHAFT_MANAGEMENT_RELEASE
+    value: studio-v1-staged
+    availability:
+      - RUNTIME
+
   # Newsletter (Resend). Values stay in Secret Manager. Public double opt-in
   # signup (NEWSLETTER_STORE_ENABLED) was approved by Philipp on 2026-11-18.
   # NEWSLETTER_SEND_ENABLED and NEWSLETTER_FUNNEL_DAY0 are deliberately NOT set:

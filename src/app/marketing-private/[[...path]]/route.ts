@@ -1,5 +1,7 @@
 import { headers } from 'next/headers';
 import { requestHost } from '@/lib/admin-host-policy';
+import { MANAGER_HOST } from '@/lib/management-hosts';
+import { worthaftManagementPhase } from '@/lib/worthaft-management-policy';
 import { getAdminAuth, getAdminStorage } from '@/lib/firebase-admin';
 import { isAdminEmail } from '@/lib/admin-allowlist';
 import { createFirebaseMarketing } from '@/marketing/firebase-binding.mjs';
@@ -10,7 +12,7 @@ import { createStudioFiles, createStudioLinks } from '@/lib/studio-integrations'
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 let handler: ((request: Request) => Promise<Response>) | undefined;
-const hosts = new Set(['m.paulikreisch.de', 'lp.paulikreisch.de', 'ads.paulikreisch.de']);
+const hosts = new Set([MANAGER_HOST, 'lp.paulikreisch.de', 'ads.paulikreisch.de']);
 async function route(request: Request, context: { params: Promise<{ path?: string[] }> }) {
   // This gate is set only after this feature's hosting/build cost and privacy
   // acceptance, DNS/TLS, Auth key restrictions and storage checks are settled.
