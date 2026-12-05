@@ -23,7 +23,13 @@ Leave all real Firebase settings unset. The client always uses the demo project 
 GAMES_TEST_FIRESTORE_EMULATOR=1 node --import tsx --test tests/unit/games-firestore-emulator.test.ts
 ```
 
-Without the explicit flag, that test is skipped by the normal unit suite. [Firebase Emulator setup](https://firebase.google.com/docs/emulator-suite/install_and_configure) · [Firestore Rules emulator tests](https://firebase.google.com/docs/firestore/security/test-rules-emulator)
+The integrated transport test signs in two synthetic Google users supplied by the **local** Auth emulator, verifies two simultaneous saves can't both succeed, checks stale deletion/recreation, and confirms account isolation. With both emulators running, use:
+
+```sh
+NODE_ENV=development NEXT_PUBLIC_GAMES_FIREBASE_ENABLED=1 NEXT_PUBLIC_GAMES_FIREBASE_EMULATOR=1 GAMES_TEST_CLOUD_TRANSPORT_EMULATOR=1 node --import tsx --test tests/unit/games-cloud-transport-emulator.test.ts
+```
+
+Without the explicit flags, the emulator tests are skipped by the normal unit suite. [Firebase Emulator setup](https://firebase.google.com/docs/emulator-suite/install_and_configure) · [Firestore Rules emulator tests](https://firebase.google.com/docs/firestore/security/test-rules-emulator)
 
 ## Separate staging project
 

@@ -73,17 +73,29 @@ async function updateCloudSave(uid: string, game: GameId, payload: string, expec
   }
   const ref = saveRef(uid, game);
   const { db } = ensureViewer(uid);
-  return runTransaction(db, async transaction => {
-    ensureViewer(uid);
-    const snapshot = await transaction.get(ref);
-    ensureViewer(uid);
-    const current = snapshot.exists() ? decodeSave(snapshot.data(), game) : null;
-    if ((current?.revision ?? 0) !== expectedRevision) throw new GamesCloudSaveError('stale');
-    if (!payload && (!current || !current.payload)) throw new GamesCloudSaveError('invalid-save');
-    const revision = expectedRevision + 1;
-    transaction.set(ref, { game, revision, payload, updatedAt: serverTimestamp() });
-    return revision;
-  });
+  try {
+    return await runTransaction(db, async transaction => {
+      ensureViewer(uid);
+      const snapshot = await transaction.get(ref);
+      ensureViewer(uid);
+      const current = snapshot.exists() ? decodeSave(snapshot.data(), game) : null;
+      if ((current?.revision ?? 0) !== expectedRevision) throw new GamesCloudSaveError('stale');
+      if (!payload && (!current || !current.payload)) throw new GamesCloudSaveError('invalid-save');
+      const revision = expectedRevision + 1;
+      transaction.set(ref, { game, revision, payload, updatedAt: serverTimestamp() });
+      return revision;
+    });
+  } catch (error) {
+    // When the winner's update reaches the rules first, the revision check can
+    // reject the second transaction as permission-denied instead of aborted.
+    // Only classify it as stale if a fresh, authorized read proves it.
+    if (error && typeof error === 'object' && 'code' in error &&
+        (error.code === 'permission-denied' || error.code === 'aborted')) {
+      const current = await readCloudSave(uid, game).catch(() => { throw error; });
+      if ((current?.revision ?? 0) !== expectedRevision) throw new GamesCloudSaveError('stale');
+    }
+    throw error;
+  }
 }
 
 /** Store an explicitly selected save. Game-schema validation remains the local adapter's job. */
