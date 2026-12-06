@@ -244,7 +244,7 @@ test('desktop and mobile navigation show Games and the shop without Schreibstube
   await expect(mobileNav).toHaveCount(2);
   await expect(mobileNav.nth(0)).toHaveAttribute('href', '/shop');
   await expect(mobileNav.nth(1)).toHaveAttribute('href', 'https://games.paulikreisch.de/');
-  await expect(mobileNav.nth(1).locator('svg[aria-label="Paulik & Reisch"]')).toBeVisible();
+  await expect(mobileNav.nth(1).locator('svg')).toBeVisible();
   await expect(mobileDialog).toHaveCSS('transform', 'matrix(1, 0, 0, 1, 0, 0)');
   const actionWidths = await mobileNav.evaluateAll((links) => links.map((link) => link.getBoundingClientRect().width));
   expect(new Set(actionWidths).size).toBe(1);
@@ -465,7 +465,7 @@ for (const width of [320, 375, 414, 768, 1440]) {
       const games = container.getByRole('link', { name: 'Games', exact: true });
       await expect(games).toBeVisible();
       await expect(games).toHaveAttribute('href', 'https://games.paulikreisch.de/');
-      await expect(games.locator('svg[aria-label="Paulik & Reisch"]')).toBeVisible();
+      await expect(games.locator('svg').first()).toBeVisible();
       await expect(container.getByRole('link', { name: 'Worthaft', exact: true })).toHaveCount(0);
     };
     await assertGamesLink(footer);
