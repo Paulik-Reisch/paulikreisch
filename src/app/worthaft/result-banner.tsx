@@ -21,6 +21,7 @@ type Props = {
   attempts: number;
   desktopLayout: WorthaftSettings['desktopResultLayout'];
   mobileLayout: WorthaftSettings['mobileResultLayout'];
+  animated?: boolean;
   timeToNextGame: string;
   stats: WorthaftPlayerStats;
   shareResult: () => void;
@@ -105,6 +106,7 @@ export default function ResultBanner(props: Props) {
           data-outcome={props.outcome}
           data-desktop-layout={props.desktopLayout}
           data-mobile-layout={props.mobileLayout}
+          data-animated={props.animated === false ? 'false' : 'true'}
           onOpenAutoFocus={event => { event.preventDefault(); heading.current?.focus(); }}
           onCloseAutoFocus={event => { event.preventDefault(); props.onRestoreFocus(); }}
         >

@@ -108,7 +108,7 @@ export function Footer({ gamesSurface = false }: { gamesSurface?: boolean } = {}
     <div className={`text-[#4d463b] leading-relaxed ${tMuted}`}>
       {/* Top */}
       <footer className={`border-t border-[#e8ddd0] py-12 md:py-14 px-5 relative overflow-hidden ${footerSurface} ${tLine}`}>
-        <div className="relative container mx-auto max-w-7xl grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-8 gap-y-10">
+        <div className={`relative container mx-auto max-w-7xl grid grid-cols-1 sm:grid-cols-2 ${gamesSurface ? "lg:grid-cols-3" : "lg:grid-cols-4"} gap-x-8 gap-y-10`}>
           <div className="text-left">
             <Link href={websiteHref("/")} aria-label="Paulik &amp; Reisch – Startseite" className={`inline-flex text-[#1d1a15] transition-colors hover:text-[#9c2d22] ${tInk} ${tAccentHover}`}>
               <Logo className="w-28 md:w-32" />
@@ -153,9 +153,9 @@ export function Footer({ gamesSurface = false }: { gamesSurface?: boolean } = {}
           </div>
 
           {/* Newsletter */}
-          <div id="newsletter" className="flex min-w-0 flex-col gap-4 text-left">
+          {!gamesSurface && <div id="newsletter" className="flex min-w-0 flex-col gap-4 text-left">
             <h3 className={`text-[0.72rem] font-bold uppercase tracking-[0.12em] text-[#9c2d22] ${tAccent}`}>Newsletter</h3>
-            {gamesSurface ? <Link href={websiteHref("/#newsletter")} className={`underline ${tInk}`}>Newsletter auf paulikreisch.de abonnieren</Link> : <form ref={formRef} action={formAction} className="flex w-full flex-col gap-3">
+            <form ref={formRef} action={formAction} className="flex w-full flex-col gap-3">
               <div className="grid w-full grid-cols-[0px_minmax(0,1fr)]">
                 <Input type="email" name="email" placeholder="E-Mail-Adresse eingeben" className={`col-start-2 w-full bg-white border-2 border-[#e8ddd0] rounded-[10px] focus-visible:border-[#1d1a15] focus-visible:ring-0 h-11 ${tPanel} ${tLine} ${tInk} ${tFocusEdge}`} required />
               </div>
@@ -169,8 +169,8 @@ export function Footer({ gamesSurface = false }: { gamesSurface?: boolean } = {}
                 </span>
               </label>
               <SubmitButton />
-            </form>}
-          </div>
+            </form>
+          </div>}
 
         </div>
       </footer>
