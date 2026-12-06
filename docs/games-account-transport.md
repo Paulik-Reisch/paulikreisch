@@ -96,3 +96,12 @@ because a user signed in.
   `GAMES_ACCOUNT_RELEASE=1 GAMES_RELEASE_TEST_MODE=1 GAMES_SERVER_PROJECT_ID=demo-paulikreisch-games NODE_ENV=development` and run
   `node --conditions react-server --import tsx --test tests/unit/games-release-account-emulator.test.ts`
   within the emulator's environment.
+
+### Timer-only daily placeholders
+
+Opening Wikiland or Bits may persist an untouched timer. The manual transfer
+ignores these placeholders locally and can replace one with an actual played
+round. Older placeholder-only cloud slots can similarly accept progress. A new
+move from another tab, unreadable data, or a divergent played round is not
+overwritten. If a local storage write fails, any earlier placeholder replaced
+by that transfer is restored if it has not changed in the meantime.
