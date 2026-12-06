@@ -1391,7 +1391,7 @@ ${WORTHAFT_CANONICAL}`;
                 type="application/ld+json"
                 dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
             />
-            {gamesSurface ? <GameHeader title="Worthaft" icon={<WorthaftIcon />}>{settingsButton}</GameHeader> : <Header actions={settingsButton} />}
+            {gamesSurface ? <GameHeader title="Worthaft" icon={<span className="worthaft-icon-shimmer [&>svg]:size-full"><WorthaftIcon /></span>}>{settingsButton}</GameHeader> : <Header actions={settingsButton} />}
             <main className="flex-1 py-2 md:py-3">
                 <div className="w-full max-w-sm mx-auto px-4 sm:px-0 flex flex-col items-center justify-start">
                     <div className="w-full mx-auto" style={{ maxWidth: `${boardWidth}px` }}>
@@ -1448,6 +1448,7 @@ ${WORTHAFT_CANONICAL}`;
                     attempts={guesses.length}
                     desktopLayout={settings.desktopResultLayout}
                     mobileLayout={settings.mobileResultLayout}
+                    animated={settings.animationsEnabled}
                     outcome={gameState}
                     stats={statsSummary}
                     timeToNextGame={timeToNextGame}

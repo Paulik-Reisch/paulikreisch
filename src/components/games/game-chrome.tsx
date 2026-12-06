@@ -4,7 +4,7 @@ import { Gamepad2, Settings } from 'lucide-react';
 import { Logo } from '@/components/ui/logo';
 import { PUBLIC_ORIGIN } from '@/lib/admin-host-policy';
 
-const action = 'inline-flex size-10 shrink-0 items-center justify-center rounded-lg border bg-background text-foreground hover:bg-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:size-11';
+const action = 'inline-flex size-10 shrink-0 items-center justify-center rounded-[10px] border bg-background text-foreground hover:bg-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:size-11';
 
 export function GameHeader({ title, icon, children }: { title: string; icon: ReactNode; children?: ReactNode }) {
   return (
@@ -13,11 +13,12 @@ export function GameHeader({ title, icon, children }: { title: string; icon: Rea
         <div className="flex min-w-0 items-center gap-1.5 sm:gap-3">
           <a href={PUBLIC_ORIGIN} aria-label="Paulik und Reisch Startseite" className="flex min-h-11 shrink-0 items-center gap-1 rounded-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
             <Logo className="h-5 w-auto sm:h-8" />
-            <span className="whitespace-nowrap text-[10px] font-semibold sm:text-base">Paulik &amp; Reisch</span>
+            <span aria-hidden="true" className="whitespace-nowrap text-[13px] font-semibold sm:hidden">P &amp; R</span>
+            <span className="hidden whitespace-nowrap text-base font-semibold sm:inline">Paulik &amp; Reisch</span>
           </a>
           <span aria-hidden="true" className="h-5 w-px shrink-0 bg-border" />
           <h1 className="flex min-w-0 items-center gap-1 text-[13px] font-bold leading-tight sm:gap-2 sm:text-xl">
-            <span aria-hidden="true" className="grid size-5 shrink-0 place-items-center text-primary sm:size-7 [&>svg]:size-full">{icon}</span>
+            <span aria-hidden="true" className="grid size-5 shrink-0 place-items-center text-primary sm:size-7 [&>svg]:size-full [&>span]:!size-full">{icon}</span>
             {title}
           </h1>
         </div>

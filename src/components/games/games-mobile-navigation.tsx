@@ -2,6 +2,7 @@ import { headers } from 'next/headers';
 import { requestHost } from '@/lib/admin-host-policy';
 import { ChartNoAxesColumn, House, UserRound } from 'lucide-react';
 import { GAMES_HOST, GAMES_PLAYER_PATHS, isGamesCatalogAlias } from '@/lib/games-host-policy';
+import { GamesNavScroll } from './games-nav-scroll';
 import styles from './games-mobile-navigation.module.css';
 
 const items = [
@@ -21,6 +22,7 @@ export function GamesMobileNavigation({ pathname }: { pathname: string }) {
 
   return (
     <>
+      <GamesNavScroll />
       <div className={styles.clearance} aria-hidden="true" />
       <nav className={styles.nav} aria-label="Games-Navigation">
         {items.map(({ href, label, Icon }) => (

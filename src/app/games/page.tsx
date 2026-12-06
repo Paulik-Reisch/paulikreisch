@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ArrowDown, ArrowUpRight } from 'lucide-react';
 import { Logo } from '@/components/ui/logo';
+import { GamesMenu } from '@/components/games/games-menu';
 import { GameFooter } from '@/components/games/game-footer';
 import { headers } from 'next/headers';
 import { PUBLIC_ORIGIN, requestHost } from '@/lib/admin-host-policy';
@@ -178,12 +179,7 @@ export default async function GamesPage() {
             <Link className={styles.brand} href={homeHref} aria-label="Paulik & Reisch Games, zur Spieleübersicht">
               <Logo className={styles.logo} /><span>Games</span>
             </Link>
-            <nav className={styles.navLinks} aria-label="Spieleübersicht">
-              <Link href={homeHref} aria-current="page">Startseite</Link>
-              <a className={styles.mainSite} href={`${PUBLIC_ORIGIN}/ueber/autoren`}>
-                Über Paulik &amp; Reisch <ArrowUpRight size={17} aria-hidden="true" />
-              </a>
-            </nav>
+            <GamesMenu homeHref={homeHref} mainHref={`${PUBLIC_ORIGIN}/ueber/autoren`} />
           </div>
         </header>
 

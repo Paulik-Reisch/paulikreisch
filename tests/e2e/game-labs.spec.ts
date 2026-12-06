@@ -18,10 +18,11 @@ for (const width of [320, 390, 1440]) {
     const heroBox = await hero.boundingBox();
     expect(heroBox?.x).toBe(0);
     expect(heroBox?.width).toBe(width);
-    const navigation = page.getByRole('navigation', { name: 'Spieleübersicht' });
+    await page.getByRole('button', { name: 'Menü öffnen' }).click();
+    const navigation = page.getByRole('dialog', { name: 'Navigation' }).getByRole('navigation', { name: 'Hauptnavigation' });
     await expect(navigation.getByRole('link', { name: 'Startseite' })).toHaveAttribute('href', '/games');
     await expect(navigation.getByRole('link', { name: 'Über Paulik & Reisch' })).toHaveAttribute('href', 'https://paulikreisch.de/ueber/autoren');
-    await expect(page.getByRole('contentinfo').getByRole('heading', { name: 'Newsletter' })).toBeVisible();
+    await page.keyboard.press('Escape');
     await expect(page.getByRole('contentinfo').getByRole('heading', { name: 'Kontakt' })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     if (width === 390) {

@@ -104,10 +104,10 @@ export function Header({ actions }: { actions?: ReactNode } = {}) {
   return (
     <DialogPrimitive.Root open={open} onOpenChange={setOpen}>
       <header className={cn(
-        `px-4 lg:px-6 h-[64px] flex items-center sticky top-0 z-40 w-full bg-white/95 backdrop-blur-sm transition-all duration-300 ${tBar90}`,
+        `h-[64px] flex items-center sticky top-0 z-40 w-full bg-white/95 backdrop-blur-sm transition-all duration-300 ${tBar90}`,
         scrolled ? `border-b border-[#e8ddd0] shadow-[0_2px_16px_rgba(0,0,0,0.06)] ${tLine}` : "border-b border-transparent"
       )}>
-        <div className="container mx-auto flex items-center justify-between">
+        <div className="mx-auto flex w-[calc(100%-48px)] max-w-[1280px] items-center justify-between">
           <div className="flex items-center gap-3 sm:gap-4">
             <a className="flex items-center justify-center" href="/">
               <div className="flex items-center gap-2">

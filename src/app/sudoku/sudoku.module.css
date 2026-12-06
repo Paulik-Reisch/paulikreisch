@@ -95,10 +95,10 @@
 .boardRow:last-child .tile { border-bottom: 0; }
 .notes { width: 72%; height: 75%; display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr); place-items: center; font: 700 clamp(.44rem, 1.55vw, .85rem)/1 var(--font-inter), sans-serif; }
 .keypad { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: .29rem; }
-.keypad button { min-height: 42px; color: var(--blue); background: var(--blue-faint); font-size: clamp(.95rem, 2.5vw, 1.16rem); font-weight: 700; padding: 0; border-radius: .45rem; border: 1px solid transparent; }
+.keypad button { min-height: 42px; color: var(--blue); background: var(--blue-faint); font-size: clamp(.95rem, 2.5vw, 1.16rem); font-weight: 700; padding: 0; border-radius: 10px; border: 1px solid transparent; }
 .keypad button:hover:not(:disabled) { border-color: var(--blue); }
 .toolRow { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .35rem; }
-.toolRow button, .share { display: flex; align-items: center; justify-content: center; gap: .35rem; min-height: 44px; min-width: 0; border: 1px solid var(--line); border-radius: .48rem; padding: .25rem .25rem; color: var(--ink); font-size: .79rem; font-weight: 700; white-space: nowrap; }
+.toolRow button, .share { display: flex; align-items: center; justify-content: center; gap: .35rem; min-height: 44px; min-width: 0; border: 1px solid var(--line); border-radius: 10px; padding: .25rem .25rem; color: var(--ink); font-size: .79rem; font-weight: 700; white-space: nowrap; }
 .toolRow button:hover:not(:disabled) { border-color: var(--blue); }
 .toolRow button:disabled, .keypad button:disabled { opacity: .5; cursor: default; }
 .toolRow button[aria-pressed='true'] { background: var(--yellow); color: var(--yellow-ink); border-color: var(--yellow); }

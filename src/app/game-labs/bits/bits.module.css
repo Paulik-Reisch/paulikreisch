@@ -1,8 +1,8 @@
 .page { min-height: min(42rem, 100dvh); background: #fff; color: #18181b; font-family: var(--font-inter), sans-serif; }
 .page :is(button, a):focus-visible { outline: 3px solid #0067d9; outline-offset: 4px; }
 .page button, .page a { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
-.titleMark { display: flex; gap: 2px; }
-.titleMark i { display: grid; place-items: center; width: .77rem; height: 1.15rem; border-radius: .26rem; background: #0067d9; color: white; font-style: normal; font-size: 10px; font-weight: 700; }
+.titleMark { display: flex; align-items: center; justify-content: center; gap: 2px; }
+.titleMark i { display: flex; align-items: center; justify-content: center; line-height: 1; flex: none; padding: 0; width: .77rem; height: 1.15rem; border-radius: .26rem; background: #0067d9; color: white; font-style: normal; font-size: 10px; font-weight: 700; }
 .titleMark i + i { background: #e8be3c; color: #18181b; }
 .main { width: min(440px, calc(100% - 32px)); margin: 0 auto; padding: 18px 0 24px; }
 .time { font-size: 13px; font-variant-numeric: tabular-nums; color: #52525b; }
@@ -69,3 +69,5 @@
 :global(.dark) .instructions kbd { border-color: #4f493d; }
 
 .helpDetails > summary { cursor: pointer; min-height: 44px; padding-block: .65rem; font-weight: 700; }
+
+@media (max-width: 639px) { .titleMark i { width: 9px; height: 1rem; font-size: 8px; border-radius: .2rem; } }
