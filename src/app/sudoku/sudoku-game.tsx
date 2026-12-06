@@ -99,6 +99,8 @@ function PlayBoard({ puzzle, paused }: { puzzle: DailySudoku; paused: boolean })
   const [loaded, setLoaded] = useState(false);
   const [storageFailed, setStorageFailed] = useState(false);
   const [storageUncertain, setStorageUncertain] = useState(false);
+  const [storageChange, setStorageChange] = useState(0);
+  const lastSeenSave = useRef<string | null>(null);
   const [selected, setSelected] = useState(() => Math.max(0, givens.findIndex(cell => cell === 0)));
   const [notesMode, setNotesMode] = useState(false);
   const [wrongCells, setWrongCells] = useState<number[]>([]);
@@ -114,6 +116,7 @@ function PlayBoard({ puzzle, paused }: { puzzle: DailySudoku; paused: boolean })
   useEffect(() => {
     try {
       const saved = localStorage.getItem(key);
+      lastSeenSave.current = saved;
       if (saved !== null) {
         const restored = decodeSudoku(saved, givens);
         if (restored) setState(restored);
@@ -127,9 +130,9 @@ function PlayBoard({ puzzle, paused }: { puzzle: DailySudoku; paused: boolean })
     onVisibility();
     document.addEventListener('visibilitychange', onVisibility);
     function onStorage(event: StorageEvent) {
-      if (event.key !== key || !event.newValue) return;
-      const incoming = decodeSudoku(event.newValue, givens);
-      if (incoming && isSolvedSudoku(incoming.cells, puzzle)) setState(incoming);
+      if (event.storageArea === localStorage && (event.key === key || event.key === null)) {
+        setStorageChange(change => change + 1);
+      }
     }
     window.addEventListener('storage', onStorage);
     return () => {
@@ -141,19 +144,36 @@ function PlayBoard({ puzzle, paused }: { puzzle: DailySudoku; paused: boolean })
   useEffect(() => {
     if (!loaded || storageFailed || storageUncertain) return;
     try {
-      if (!state.started) return;
-      // A stale tab must never overwrite a result already completed elsewhere.
       const saved = localStorage.getItem(key);
+      // An account restore or another tab may have persisted progress since
+      // this board was shown, even before a storage event reaches this tab.
+      if (saved !== lastSeenSave.current) {
+        const incoming = saved !== null ? decodeSudoku(saved, givens) : null;
+        if (!incoming) {
+          setStorageUncertain(true);
+          return;
+        }
+        lastSeenSave.current = saved;
+        setState(incoming);
+        setWrongCells([]);
+        setNotice('Gespeicherten Sudoku-Stand übernommen.');
+        return;
+      }
+      if (!state.started) return;
+      const next = encodeSudoku(state, givens);
+      if (saved === next) return;
+      // Preserve a completed board if a stale timer/input update is pending.
       const existing = saved !== null ? decodeSudoku(saved, givens) : null;
       if (existing && isSolvedSudoku(existing.cells, puzzle)) {
         if (!solved) setState(existing);
         return;
       }
-      localStorage.setItem(key, encodeSudoku(state, givens));
+      localStorage.setItem(key, next);
+      lastSeenSave.current = next;
     } catch {
       setStorageFailed(true);
     }
-  }, [givens, key, loaded, puzzle, solved, state, storageFailed, storageUncertain]);
+  }, [givens, key, loaded, puzzle, solved, state, storageChange, storageFailed, storageUncertain]);
 
   useEffect(() => {
     if (!loaded || !visible || !state.started || solved || paused) return;

@@ -187,3 +187,52 @@ test('finishing in one open tab locks the same daily board in another tab', asyn
   await expect(second.getByRole('heading', { name: 'Gelöst!' })).toBeVisible();
   await expect(second.getByRole('button', { name: 'Zahl 7 eingeben', exact: true })).toBeDisabled();
 });
+
+test('an already-open Sudoku adopts an unfinished imported board before further play', async ({ page, context }) => {
+  const puzzle = getScheduledSudoku(today);
+  const blanks = puzzle.givens.flatMap((digit, index) => digit ? [] : [index]);
+  const [first, second] = blanks;
+  const key = sudokuStorageKey(puzzle.date, puzzle.mode);
+  const input = {
+    ...startSudoku(puzzle.givens),
+    cells: puzzle.givens.map((given, index) => index === first ? puzzle.solution[first] : given),
+    started: true, seconds: 17,
+  };
+  await page.goto('/sudoku');
+  await expect(page.getByRole('button', { name: 'Zahl 7 eingeben', exact: true })).toBeEnabled();
+  const cells = page.getByRole('gridcell');
+  await expect(cells.nth(first)).toHaveText('');
+  expect(await page.evaluate(key => localStorage.getItem(key), key)).toBeNull();
+  const accountTab = await context.newPage();
+  await accountTab.goto('/robots.txt');
+  await accountTab.evaluate(({ key, raw }) => localStorage.setItem(key, raw), { key, raw: encodeSudoku(input, puzzle.givens) });
+  await expect(cells.nth(first)).toHaveText(String(puzzle.solution[first]), { timeout: 5000 });
+  await cells.nth(second).click();
+  await page.keyboard.press(String(puzzle.solution[second]));
+  await expect(cells.nth(second)).toHaveText(String(puzzle.solution[second]));
+  expect(await page.evaluate(({ key, first }) => JSON.parse(localStorage.getItem(key)!).cells[first], { key, first }))
+    .toBe(puzzle.solution[first]);
+  await accountTab.close();
+});
+
+test('a late Sudoku import is not overwritten before a storage event arrives', async ({ page }) => {
+  const puzzle = getScheduledSudoku(today);
+  const [first, second] = puzzle.givens.flatMap((digit, index) => digit ? [] : [index]);
+  const key = sudokuStorageKey(puzzle.date, puzzle.mode);
+  const input = {
+    ...startSudoku(puzzle.givens),
+    cells: puzzle.givens.map((given, index) => index === first ? puzzle.solution[first] : given),
+    started: true, seconds: 17,
+  };
+  await page.goto('/sudoku');
+  await expect(page.getByRole('button', { name: 'Zahl 7 eingeben', exact: true })).toBeEnabled();
+  const cells = page.getByRole('gridcell');
+  await expect(cells.nth(first)).toHaveText('');
+  // A local write in this page does not emit a storage event back to this page.
+  await page.evaluate(({ key, raw }) => localStorage.setItem(key, raw), { key, raw: encodeSudoku(input, puzzle.givens) });
+  await cells.nth(second).focus();
+  await page.keyboard.press(String(puzzle.solution[second]));
+  await expect(cells.nth(first)).toHaveText(String(puzzle.solution[first]), { timeout: 5000 });
+  expect(await page.evaluate(({ key, first }) => JSON.parse(localStorage.getItem(key)!).cells[first], { key, first }))
+    .toBe(puzzle.solution[first]);
+});

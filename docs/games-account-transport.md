@@ -105,3 +105,8 @@ round. Older placeholder-only cloud slots can similarly accept progress. A new
 move from another tab, unreadable data, or a divergent played round is not
 overwritten. If a local storage write fails, any earlier placeholder replaced
 by that transfer is restored if it has not changed in the meantime.
+
+An open Sudoku tab re-reads its daily key when storage changes. Before committing
+a move or timer tick, it also compares the stored value with the one it last
+observed. It adopts a valid newer save instead of writing a stale board over it,
+including when an unfinished round was just restored in the account tab.
