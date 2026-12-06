@@ -13,7 +13,7 @@ type LocalStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem' | 'key' |
 type DatedGame = Exclude<GameId, 'worthaft'>;
 type DatedData = { saves: [string, string][]; mode?: SudokuMode | null };
 type WireDatedData = DatedData & { game: DatedGame };
-type SaveValue = { wire: string; local: string };
+type SaveValue = { wire: string; local: string; placeholder?: boolean };
 type Codec = {
   key: RegExp;
   version: 1 | 2;
@@ -72,9 +72,11 @@ function wikiFromLocal(key: string, raw: string, today: string): SaveValue | nul
   if (!asDate(date, today)) return null;
   const game = decodeDailyWikiProgress(date, raw);
   const local = game && encodeDailyWikiProgress(game);
-  if (local === null) return null;
+  if (!game || local === null) return null;
+  // An open tab can persist a timer without a guess, hint or finished result.
+  const placeholder = !game.guesses.length && !game.hints.length && !game.givenUp && !game.legacyWon;
   // Bind the saved guesses to the frozen article revision as well as the date.
-  return { local, wire: JSON.stringify({ revision: dailyArticle(date).revisionId, progress: local }) };
+  return { local, wire: JSON.stringify({ revision: dailyArticle(date).revisionId, progress: local }), placeholder };
 }
 
 function wikiFromWire(key: string, raw: string, today: string): SaveValue | null {
@@ -98,7 +100,9 @@ function bitsProgress(state: SavedBits): SaveValue {
     puzzleId: state.puzzle.id, board: packBits(state.board), elapsed: state.elapsed, hints: state.hints,
     history: state.history.map(packBits), completed: state.completed,
   });
-  return { wire, local: serializeBitsState(state) };
+  const placeholder = !state.completed && !state.hints && !state.history.length &&
+    state.board.every((cell, index) => cell === state.puzzle.givens[index]);
+  return { wire, local: serializeBitsState(state), placeholder };
 }
 
 function bitsFromLocal(key: string, raw: string, today: string): SaveValue | null {
@@ -179,7 +183,9 @@ function localDatedData(game: DatedGame, storage: LocalStorage, today: string): 
     if (!key || !codec.key.test(key)) continue;
     const raw = storage.getItem(key);
     const verified = raw !== null && codec.fromLocal(key, raw, today);
-    if (!verified || saves.length === maxDatedSaves) throw missingOrBroken();
+    if (!verified) throw missingOrBroken();
+    if (verified.placeholder) continue;
+    if (saves.length === maxDatedSaves) throw missingOrBroken();
     saves.push([key, verified.wire]);
   }
   const mode = game === 'sudoku' ? storage.getItem(sudokuModeKey) : null;
@@ -233,21 +239,22 @@ type Applied = { ok: true; added: number; conflicts: number };
 type Failure = { ok: false; reason: 'invalid' | 'size' | 'write' | 'rollback' };
 type TransferResult = Applied | Failure;
 type Upload = (Applied & { payload: string }) | Failure;
-type Write = { key: string; value: string };
+type Write = { key: string; value: string; before: string | null };
 
 function backupSettingsConflict(current: unknown, incoming: unknown): number {
   return current !== null && incoming !== null && JSON.stringify(current) !== JSON.stringify(incoming) ? 1 : 0;
 }
 
-/** Write only missing keys; verify the result and restore only our own values on failure. */
-function writeMissing(storage: LocalStorage, writes: Write[], conflicts: number): TransferResult {
+/** Write into empty or timer-only slots, without overwriting a later move from another tab. */
+function writeTransfer(storage: LocalStorage, writes: Write[], conflicts: number): TransferResult {
   const applied: Write[] = [];
   try {
     for (const write of writes) {
       // A late incoming write from another tab is a conflict, not a reason to rewind it.
       const current = storage.getItem(write.key);
-      if (current !== null) {
-        if (current !== write.value) conflicts++;
+      if (current === write.value) continue;
+      if (current !== write.before) {
+        conflicts++;
         continue;
       }
       storage.setItem(write.key, write.value);
@@ -257,11 +264,12 @@ function writeMissing(storage: LocalStorage, writes: Write[], conflicts: number)
     return { ok: true, added: applied.length, conflicts };
   } catch {
     let rolledBack = true;
-    for (const { key, value } of applied.reverse()) {
+    for (const { key, value, before } of applied.reverse()) {
       try {
         if (storage.getItem(key) === value) {
-          storage.removeItem(key);
-          if (storage.getItem(key) === value) rolledBack = false;
+          if (before === null) storage.removeItem(key);
+          else storage.setItem(key, before);
+          if (storage.getItem(key) !== before) rolledBack = false;
         }
       } catch { rolledBack = false; }
     }
@@ -287,18 +295,20 @@ export function applyCloudGameSaveInStorage(game: GameId, payload: string, stora
     const writes: Write[] = [];
     for (const [key, wire] of parsed.saves) {
       const current = storage.getItem(key);
-      if (current === null) {
-        const save = dated[game].fromWire(key, wire, today);
-        if (!save) return { ok: false, reason: 'invalid' };
-        writes.push({ key, value: save.local });
-      } else if (dated[game].fromLocal(key, current, today)?.wire !== wire) conflicts++;
+      const existing = current === null ? null : dated[game].fromLocal(key, current, today);
+      const save = dated[game].fromWire(key, wire, today);
+      if (!save) return { ok: false, reason: 'invalid' };
+      if (existing?.wire === wire) continue;
+      if (current === null || (existing?.placeholder && !save.placeholder)) {
+        writes.push({ key, value: save.local, before: current });
+      } else if (!save.placeholder) conflicts++;
     }
     if (game === 'sudoku' && parsed.mode) {
       const current = storage.getItem(sudokuModeKey);
-      if (current === null) writes.push({ key: sudokuModeKey, value: parsed.mode });
+      if (current === null) writes.push({ key: sudokuModeKey, value: parsed.mode, before: current });
       else if (current !== parsed.mode) conflicts++;
     }
-    return writeMissing(storage, writes, conflicts);
+    return writeTransfer(storage, writes, conflicts);
   } catch { return { ok: false, reason: 'write' }; }
 }
 
@@ -349,8 +359,14 @@ export function mergeGamesUpload(game: GameId, incomingPayload: string, currentP
   let added = 0;
   for (const [key, wire] of incoming.saves) {
     const prior = versions.get(key);
-    if (prior === undefined) { versions.set(key, wire); added++; }
-    else if (prior !== wire) conflicts++;
+    if (prior === wire) continue;
+    const save = dated[game].fromWire(key, wire, today);
+    if (!save) return { ok: false, reason: 'invalid' };
+    if (save.placeholder) continue;
+    if (prior === undefined || dated[game].fromWire(key, prior, today)?.placeholder) {
+      versions.set(key, wire);
+      added++;
+    } else conflicts++;
   }
   if (versions.size > maxDatedSaves) return { ok: false, reason: 'size' };
   const combined = { saves: [...versions].sort(alphabetical),

@@ -50,7 +50,10 @@ for (const width of [375, 1440]) {
   test(`Worthaft restores focus to the Games header after closing settings at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     await page.setExtraHTTPHeaders({ 'x-forwarded-host': games });
-    await page.addInitScript(() => localStorage.setItem('hallowelt_cookie_consent', '{}'));
+    // Store an actual consent choice so the delayed banner cannot steal focus.
+    await page.addInitScript(() => localStorage.setItem('hallowelt_cookie_consent', JSON.stringify({
+      necessary: true, analytics: false, marketing: false, version: 2,
+    })));
     await page.goto('/worthaft');
     const settings = page.getByRole('banner').getByRole('button', { name: 'Einstellungen öffnen' });
     await expect(settings).toBeVisible();

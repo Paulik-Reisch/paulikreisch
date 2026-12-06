@@ -205,3 +205,57 @@ test('two individually valid long snapshots refuse an oversized union without a 
   assert.equal(validateLocalGameSave('wikiland', incoming, today), true);
   assert.deepEqual(mergeGamesUpload('wikiland', incoming, current, today), { ok: false, reason: 'size' });
 });
+
+test('opening Wikiland or Bits on the receiving device does not block actual cloud progress', () => {
+  const puzzle = getDailyBitsPuzzle(yesterday);
+  const emptyBits = serializeBitsState({ version: 1, puzzle, board: puzzle.givens, history: [], elapsed: 13, hints: 0, completed: false });
+  const emptyWiki = encodeDailyWikiProgress({ ...createDailyGame(yesterday), elapsed: 16 });
+  assert.ok(emptyWiki);
+  const cases = [
+    { game: 'wikiland', key: wikiDayKey(yesterday), empty: emptyWiki, played: wiki(yesterday) },
+    { game: 'bits', key: getDailyBitsKey(yesterday), empty: emptyBits, played: bits(yesterday) },
+  ] as const;
+  for (const { game, key, empty, played } of cases) {
+    const target = storage({ [key]: empty });
+    const cloud = snapshot(game, { [key]: played });
+    assert.equal(getLocalGameSaveFromStorage(game, target, today), null, game + ' timer-only local copy');
+    assert.deepEqual(applyCloudGameSaveInStorage(game, cloud, target, today), { ok: true, added: 1, conflicts: 0 });
+    assert.equal(target.getItem(key), played);
+
+    // Backups from the former client could have seeded a timer-only cloud copy.
+    const real = JSON.parse(cloud);
+    const wire = JSON.parse(real.data.saves[0][1]);
+    const old = game === 'wikiland'
+      ? { revision: wire.revision, progress: empty }
+      : { ...wire, board: puzzle.givens.map(cell => cell === -1 ? '.' : String(cell)).join(''), elapsed: 13, hints: 0, history: [] };
+    real.data.saves[0][1] = JSON.stringify(old);
+    const merged = mergeGamesUpload(game, cloud, JSON.stringify(real), today);
+    assert.deepEqual(merged, { ok: true, payload: cloud, added: 1, conflicts: 0 });
+  }
+});
+
+test('replacing timer-only progress checks for later moves and rolls back the original placeholder', () => {
+  const first = wikiDayKey(before), second = wikiDayKey(yesterday);
+  const placeholder = encodeDailyWikiProgress({ ...createDailyGame(before), elapsed: 16 });
+  assert.ok(placeholder);
+  const original = storage({ [first]: placeholder });
+  const cloud = snapshot('wikiland', { [first]: wiki(before), [second]: wiki(yesterday) });
+  const save = original.setItem;
+  original.setItem = (key, value) => {
+    if (key === second) throw new Error('device storage quota');
+    save(key, value);
+  };
+  assert.deepEqual(applyCloudGameSaveInStorage('wikiland', cloud, original, today), { ok: false, reason: 'write' });
+  assert.deepEqual([...original.values], [[first, placeholder]]);
+
+  const changed = storage({ [first]: placeholder });
+  const read = changed.getItem;
+  const lateMove = wiki(before, true, 'mondpferd');
+  changed.getItem = key => {
+    if (key !== second) return read(key);
+    changed.setItem(first, lateMove);
+    return read(key);
+  };
+  assert.deepEqual(applyCloudGameSaveInStorage('wikiland', cloud, changed, today), { ok: true, added: 1, conflicts: 1 });
+  assert.equal(changed.getItem(first), lateMove);
+});
