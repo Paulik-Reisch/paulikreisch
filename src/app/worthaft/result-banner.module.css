@@ -121,7 +121,7 @@
 @keyframes sheet-in { from { transform: translateY(100%); } to { transform: translateY(0); } }
 @media (prefers-reduced-motion: reduce) {
   .banner { animation: none; }
-  .banner[data-mobile-layout='popup'][data-state][role='dialog'] { animation: none; }
+  .banner[data-mobile-layout='popup'][data-state][role='dialog'][data-animated] { animation: none; }
   .primary,.secondary,.close,.iconButton { transition: none; }
 }
 
