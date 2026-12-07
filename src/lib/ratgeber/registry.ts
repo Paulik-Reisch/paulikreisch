@@ -10,11 +10,12 @@ import amt from './content/beamtendeutsch.json';
 import sprache from './content/deutsche-sprache.json';
 import deutsch from './content/typisch-deutsch.json';
 import etikette from './content/etikette.json';
+import satireIronie from './content/satire-ironie.json';
 import deutlichSprechen from './content/deutlich-sprechen.json';
 export { guidePillars } from './pillars';
 export const guideContent: Record<string, GuideArticle[]> = {
   'satire-schreiben':satire, zeugnissprache:zeugnis, 'geschenk-lehrer':lehrer, abiturgeschenk:abi,
-  schulalltag:schule, schulwitze:witze, beamtendeutsch:amt, 'deutsche-sprache':sprache, 'typisch-deutsch':deutsch, etikette, 'deutlich-sprechen':deutlichSprechen,
+  schulalltag:schule, schulwitze:witze, beamtendeutsch:amt, 'deutsche-sprache':sprache, 'typisch-deutsch':deutsch, etikette, 'deutlich-sprechen':deutlichSprechen, 'satire-ironie':satireIronie,
 };
 export const getGuidePillar = (slug: string) => guidePillars.find(pillar => pillar.slug === slug);
 export const getGuideArticles = (slug: string): GuideArticle[] => guideContent[slug] ?? [];
