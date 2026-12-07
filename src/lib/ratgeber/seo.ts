@@ -15,6 +15,7 @@ export const guideImages: Record<string,{file:string;alt:string}> = {
   'typisch-deutsch':{file:'typisch-deutsch.jpg',alt:'Kleingarten mit Zaun, Fahrrad und Brotkorb am Abend'},
   'karneval':{file:'karneval.jpg',alt:'Bunte Papierschlangen, Narrenkappe, Augenmaske und Süßigkeiten auf einem Holztisch'},
   'brot':{file:'brot.jpg',alt:'Aufgeschnittenes dunkles Roggenbrot, Brezeln und Brötchen auf einem Holztisch'},
+  'baustellen':{file:'baustellen.jpg',alt:'Gelber Bauhelm, Bauplan, Zollstock und kleine orangene Absperrung auf einem Holztisch'},
   'business-knigge':{file:'business-knigge.jpg',alt:'Lederner Notizblock, Füllfederhalter, Visitenkarten und Kaffeetasse auf einem Schreibtisch'},
   'satire-ironie':{file:'satire-ironie.jpg',alt:'Zwei Papiermasken auf einem Bücherstapel neben Zeitung, Notizbuch und Tee'},
   'deutlich-sprechen':{file:'deutlich-sprechen.jpg',alt:'Taschenspiegel, Smartphone-Aufnahme, Wasserglas und Skizzen von Lippenformen auf einem Holztisch'},
