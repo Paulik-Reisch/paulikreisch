@@ -41,6 +41,10 @@
     ],
     "faqs": [
       {
+        "question": "Warum dauern Baustellen in Deutschland so lange?",
+        "answer": "Meist liegt es nicht an einer einzelnen Ursache. Planung, Leitungen unter der Straße, Genehmigungen, die Reihenfolge der Arbeiten, Verkehrssicherung und Wetter müssen zusammenpassen, und Verzögerungen an einer Stelle verschieben die nächsten Schritte."
+      },
+      {
         "question": "Warum stehen auf Baustellen manchmal tagelang keine Arbeiter?",
         "answer": "Das kann an Bauphasen, Lieferungen, Sicherheitsabständen, Wetter oder einer Abstimmung mit anderen Gewerken liegen. Von außen lässt sich der konkrete Grund nicht sicher erkennen; Bauherrschaft oder Kommune können den aktuellen Stand erklären."
       },
@@ -91,6 +95,10 @@
       }
     ],
     "faqs": [
+      {
+        "question": "Was bedeutet Karneval?",
+        "answer": "Karneval bezeichnet eine saisonale Feierzeit mit Umzügen, Kostümen und Veranstaltungen. Je nach Region heißt sie Karneval, Fasching oder Fastnacht, und Traditionen und Intensität unterscheiden sich vor Ort."
+      },
       {
         "question": "Wann findet Karneval statt?",
         "answer": "Die Haupttage liegen üblicherweise in der Zeit vor Aschermittwoch; konkrete Sitzungstermine und Umzüge unterscheiden sich nach Ort und Jahr. Für Zeiten und Sperrungen ist der lokale Veranstaltungskalender maßgeblich."
