@@ -58,6 +58,21 @@ export default function DatenschutzPage() {
               ID gelöscht. Einzelheiten zur lokalen Speicherung stehen in der Cookie-Richtlinie.
             </p>
 
+            <h3>2.3a Google Analytics 4</h3>
+            <p>
+              Nur wenn Du in der Kategorie „Analyse &amp; Leistung“ zustimmst, binden wir Google Analytics 4
+              ein, einen Dienst der Google Ireland Limited, Gordon House, Barrow Street, Dublin 4, Irland.
+              Google setzt dafür Cookies (&bdquo;_ga&ldquo;, &bdquo;_ga_6WNHMF6WPD&ldquo;) und verarbeitet aufgerufene
+              Seiten, Zeitpunkt, Geräte- und Browserangaben, ungefähren Standort und die IP-Adresse, um uns
+              Reichweitenstatistiken zu liefern. Dabei kann eine Übermittlung an Google in die USA stattfinden;
+              Google ist nach dem EU-US Data Privacy Framework zertifiziert. Werbefunktionen und
+              Google-Signale sind ausgeschaltet. Rechtsgrundlagen sind Deine Einwilligung nach § 25 Abs. 1
+              TDDDG und Art. 6 Abs. 1 lit. a DSGVO. Du kannst sie jederzeit über „Cookie-Einstellungen“ im
+              Footer widerrufen; dann wird Google Analytics nicht mehr geladen und die „_ga“-Cookies werden in
+              diesem Browser gelöscht. Bereits an Google übermittelte Daten löschen wir nach der in Google
+              Analytics eingestellten Aufbewahrungsdauer.
+            </p>
+
             <h3>2.4 Lokale Speicherung (Worthaft)</h3>
             <p>
               Ohne Konto bleiben Deine Games-Spielstände im lokalen Speicher Deines Browsers (localStorage).

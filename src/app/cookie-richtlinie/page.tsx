@@ -75,6 +75,14 @@ export default function CookieRichtliniePage() {
               dadurch nicht rückwirkend gelöscht. Weitere Angaben zur Verarbeitung und zu Deinen Rechten
               stehen in der Datenschutzerklärung.
             </p>
+            <p>
+              Mit Deiner Zustimmung zur Kategorie „Analyse &amp; Leistung“ (aktuelle Fassung der
+              Einwilligung) laden wir außerdem Google Analytics 4 von Google Ireland Limited. Google
+              setzt dann die Cookies „_ga“ und „_ga_6WNHMF6WPD“ (Laufzeit bis zu zwei Jahre), um Besucher
+              und Sitzungen zu unterscheiden. Werbefunktionen und Google-Signale sind ausgeschaltet.
+              Ohne Zustimmung, nach Ablehnung oder nach Widerruf wird Google Analytics nicht geladen; beim
+              Widerruf löschen wir die „_ga“-Cookies in diesem Browser.
+            </p>
             <h3>Marketing</h3>
             <p>
               Derzeit setzen wir keine Marketing-Tracker ein.

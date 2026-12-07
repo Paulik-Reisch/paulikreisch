@@ -10,6 +10,7 @@ import { ThemeProvider } from '@/components/theme-provider';
 import { FirebaseClientProvider } from '@/firebase/client-provider';
 import { CookieBanner } from '@/components/landing/cookie-banner';
 import { GlobalTracker } from '@/components/analytics/global-tracker';
+import { GoogleAnalytics } from '@/components/analytics/google-analytics';
 import { Toaster } from '@/components/ui/toaster';
 
 /** Cookie-only games run without authentication, tracking and cookie banner, but follow the site theme. */
@@ -36,6 +37,7 @@ export function SiteProviders({ children }: { children: ReactNode }) {
         {!administration && !isolated && !onGamesHost && <>
           <CookieBanner />
           <Suspense><GlobalTracker /></Suspense>
+          <Suspense><GoogleAnalytics /></Suspense>
         </>}
       </FirebaseClientProvider>
     </ThemeProvider>
