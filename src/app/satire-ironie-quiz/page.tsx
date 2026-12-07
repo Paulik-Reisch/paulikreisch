@@ -18,7 +18,7 @@ export default function Page() {
       <main className={styles.main}>
         <p className={styles.eyebrow}>Kostenlos und ohne Anmeldung</p>
         <h1>Satire oder Ironie? Das Quiz</h1>
-        <p className={styles.lead}>Acht kurze Beispiele. Entscheiden Sie, ob es Ironie, Satire oder Parodie ist. Nach jeder Antwort steht eine kurze Erklärung. Es wird nichts gespeichert.</p>
+        <p className={styles.lead}>Sieben kurze Beispiele. Entscheiden Sie, ob es Ironie, Satire oder Parodie ist. Nach jeder Antwort steht eine kurze Erklärung. Es wird nichts gespeichert.</p>
         <Quiz />
         <section className={styles.next} aria-labelledby="next">
           <h2 id="next">Mehr zum Thema</h2>
