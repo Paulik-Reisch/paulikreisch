@@ -4,6 +4,10 @@ export const GAMES_HOST = `games.${PUBLIC_HOST}`;
 export const GAMES_ORIGIN = `https://${GAMES_HOST}`;
 export const WORTHAFT_PATH = '/worthaft';
 export const WORTHAFT_CANONICAL = `${GAMES_ORIGIN}${WORTHAFT_PATH}`;
+export const GAMES_SOCIAL_IMAGE = { url: `${GAMES_ORIGIN}/games-og.jpg`, width: 1200, height: 630, alt: 'Worthaft, Wikiland, Sudoku und Bits: tägliche Rätsel von Paulik & Reisch' };
+/** Indexable game pages on the games host, in sitemap order. Account and stats pages stay out. */
+export const GAMES_INDEXABLE_PATHS = ['/', '/worthaft', '/worthaft/ueber', '/wikiland', '/sudoku', '/game-labs/bits'] as const;
+export const gamesUrl = (path: string) => `${GAMES_ORIGIN}${path === '/' ? '/' : path}`;
 export const WORTHAFT_TRANSFER_PATH = '/worthaft/spielstand-uebertragen';
 export const GAMES_PLAYER_PATHS = { account: '/konto', stats: '/stats' } as const;
 
@@ -41,7 +45,7 @@ export function isGamesPage(path: string): boolean {
 export function isGamesAsset(path: string): boolean {
   return assets.has(path) || path.startsWith('/_next/static/')
     || /^\/wikiland-lemmas\/[a-z0-9-]+\.json$/.test(path)
-    || /^\/games-[a-z0-9-]+\.(?:png|webp|svg)$/.test(path);
+    || /^\/games-[a-z0-9-]+\.(?:png|webp|svg|jpg)$/.test(path);
 }
 
 export function isGamesPreviewOnlyPath(path: string): boolean {

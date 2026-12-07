@@ -6,7 +6,7 @@ import { GamesMenu } from '@/components/games/games-menu';
 import { GameFooter } from '@/components/games/game-footer';
 import { headers } from 'next/headers';
 import { PUBLIC_ORIGIN, requestHost } from '@/lib/admin-host-policy';
-import { GAMES_HOST } from '@/lib/games-host-policy';
+import { GAMES_HOST, GAMES_SOCIAL_IMAGE, gamesUrl } from '@/lib/games-host-policy';
 import styles from './games.module.css';
 
 const title = 'Games: Worthaft, Wikiland, Sudoku und Bits';
@@ -15,16 +15,17 @@ const description = 'Jeden Tag dieselbe neue Runde für alle: Worthaft, Wikiland
 export const metadata: Metadata = {
   title,
   description,
-  alternates: { canonical: 'https://paulikreisch.de/games' },
+  alternates: { canonical: gamesUrl('/') },
   openGraph: {
     title,
     description,
-    url: 'https://paulikreisch.de/games',
+    url: gamesUrl('/'),
+    images: [GAMES_SOCIAL_IMAGE],
     type: 'website',
     locale: 'de_DE',
     siteName: 'Paulik & Reisch Games',
   },
-  twitter: { card: 'summary', title, description },
+  twitter: { card: 'summary_large_image', title, description, images: [GAMES_SOCIAL_IMAGE.url] },
 };
 
 type Game = {

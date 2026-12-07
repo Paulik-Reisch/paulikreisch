@@ -41,7 +41,7 @@ const sitemapData: SitemapNode[] = [
     description: 'Bücher und Leseproben',
     children: [
       { label: 'Leseprobe „Hallo Welt“', href: '/leseprobe', icon: BookOpen, description: 'Ausgewählte veröffentlichte Kapitel lesen' },
-      { label: 'Buchhandlung', href: '/buchhandlung-paulik-reisch', icon: BookOpen, description: 'Unsere Bücher & Publikationen' },
+      { label: 'Buchhandlung', href: '/shop', icon: BookOpen, description: 'Unsere Bücher & Publikationen' },
     ],
   },
   {

@@ -1,4 +1,4 @@
-import { WORTHAFT_CANONICAL } from '@/lib/games-host-policy';
+import { WORTHAFT_CANONICAL, GAMES_SOCIAL_IMAGE, gamesUrl } from '@/lib/games-host-policy';
 import type { Metadata } from 'next';
 import { pageMetadata } from '@/lib/page-metadata';
 import "../../../../tokens.css";
@@ -7,7 +7,12 @@ import { Footer } from "@/components/landing/footer";
 import { Button } from "@/components/ui/button";
 import { WorthaftColorExplanation } from "./instruction-colors";
 
-export const metadata: Metadata = pageMetadata({title:'Worthaft: Spielanleitung', description:'Die Regeln von Worthaft: sechs Versuche, fünf Buchstaben und farbige Hinweise. So funktioniert das tägliche Worträtsel.', path:'/worthaft/ueber'});
+const ueberMetadata = pageMetadata({title:'Worthaft: Spielanleitung', description:'Die Regeln von Worthaft: sechs Versuche, fünf Buchstaben und farbige Hinweise. So funktioniert das tägliche Worträtsel.', path:'/worthaft/ueber'});
+export const metadata: Metadata = {
+  ...ueberMetadata,
+  alternates: { canonical: gamesUrl('/worthaft/ueber') },
+  openGraph: { ...ueberMetadata.openGraph, url: gamesUrl('/worthaft/ueber'), images: [GAMES_SOCIAL_IMAGE] },
+};
 
 export default function AboutWorthaftPage() {
   const jsonLd = {
