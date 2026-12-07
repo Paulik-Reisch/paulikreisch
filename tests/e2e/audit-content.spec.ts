@@ -3,9 +3,9 @@ import AxeBuilder from '@axe-core/playwright';
 test.beforeEach(async({page})=>{await page.addInitScript(()=>{localStorage.setItem('theme','light');localStorage.setItem('hallowelt_cookie_consent',JSON.stringify({necessary:true,analytics:false,marketing:false}));});});
 test('instruction metadata and step URLs use its own route',async({page})=>{
  await page.goto('/worthaft/ueber');await expect(page).toHaveTitle(/Spielanleitung/);
- await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href','https://paulikreisch.de/worthaft/ueber');
+ await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href','https://games.paulikreisch.de/worthaft/ueber');
  const howto=await page.locator('script[type="application/ld+json"]').evaluateAll(nodes=>nodes.map(n=>JSON.parse(n.textContent!)).find(n=>n['@type']==='HowTo'));
- expect(howto.step).toHaveLength(3);for(const step of howto.step)expect(step.url).toBe('https://paulikreisch.de/worthaft/ueber#regeln');
+ expect(howto.step).toHaveLength(3);for(const step of howto.step)expect(step.url).toBe('https://games.paulikreisch.de/worthaft/ueber#regeln');
 });
 test('sitemap omits the nonexistent tutorial',async({page})=>{await page.goto('/sitemap');await expect(page.locator('a[href="/vibecoding/anleitung"]')).toHaveCount(0);});
 test('shop no longer invents offers, ratings or placeholders',async({page})=>{

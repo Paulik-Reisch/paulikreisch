@@ -25,19 +25,19 @@ export default function AboutWorthaftPage() {
         '@type': 'HowToStep',
         name: 'Raten',
         text: 'Du hast sechs Versuche, das geheime deutsche Wort mit fünf Buchstaben zu erraten.',
-        url: 'https://paulikreisch.de/worthaft/ueber#regeln',
+        url: gamesUrl('/worthaft/ueber') + '#regeln',
       },
       {
         '@type': 'HowToStep',
         name: 'Hinweise erhalten',
         text: 'Nach jedem Versuch geben Dir die Farben einen Hinweis: Blau für korrekte Position, Gelb für korrekten Buchstaben an falscher Position, und Grau, wenn der Buchstabe nicht im Wort enthalten ist.',
-        url: 'https://paulikreisch.de/worthaft/ueber#regeln',
+        url: gamesUrl('/worthaft/ueber') + '#regeln',
       },
       {
         '@type': 'HowToStep',
         name: 'Gewinnen',
         text: 'Löse das Rätsel innerhalb von sechs Versuchen, um zu gewinnen.',
-        url: 'https://paulikreisch.de/worthaft/ueber#regeln',
+        url: gamesUrl('/worthaft/ueber') + '#regeln',
       },
     ],
   };
