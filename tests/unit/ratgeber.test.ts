@@ -30,6 +30,7 @@ test('every cluster answers a distinct question with useful sections, examples a
       const label=`${pillar.slug}/${article.slug}`;
       assert.match(article.slug,/^[a-z0-9-]+$/,label);
       assert.ok(article.title.length>12,label);
+      assert.ok((article.seoTitle??article.title).length<=60,`SEO title over 60 characters: ${label}`);
       assert.ok(!titles.has(article.title),`duplicate title: ${article.title}`);titles.add(article.title);
       assert.ok(article.description.length>=70&&article.description.length<=160,`description: ${label}`);
       assert.ok(article.answer.length>=100,`answer: ${label}`);
