@@ -20,3 +20,16 @@ export function clearGoogleAnalyticsCookies(doc: { cookie: string }, hostname: s
     for (const domain of cookieDomains(hostname)) doc.cookie = `${name}=; Max-Age=0; path=/; domain=${domain}`;
   }
 }
+
+/** Sends a custom event only when Google Analytics was loaded after consent (gtag exists only then). */
+export function trackGoogleEvent(win: { gtag?: (...args: unknown[]) => void }, name: string, params: Record<string, string>): boolean {
+  if (typeof win.gtag !== 'function') return false;
+  win.gtag('event', name, params);
+  return true;
+}
+
+/** Event for a clicked call to action: which step (leseprobe, buch, newsletter) on which path. */
+export function ctaEventParams(kind: string | null | undefined, path: string): Record<string, string> | null {
+  if (!kind || !['leseprobe', 'buch', 'newsletter'].includes(kind)) return null;
+  return { cta: kind, page_path: path };
+}

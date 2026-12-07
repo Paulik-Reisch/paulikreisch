@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { isIsolatedManagementHost } from '@/lib/management-hosts';
 import { CONSENT_CHANGED, GA_MEASUREMENT_ID, googleAnalyticsAllowed } from '@/lib/analytics-consent';
-import { clearGoogleAnalyticsCookies, gaDisableKey } from '@/lib/google-analytics';
+import { clearGoogleAnalyticsCookies, ctaEventParams, gaDisableKey, trackGoogleEvent } from '@/lib/google-analytics';
 
 type GtagWindow = Window & { dataLayer?: unknown[]; gtag?: (...args: unknown[]) => void } & Record<string, unknown>;
 
@@ -41,5 +41,14 @@ export function GoogleAnalytics() {
     // Path only: never send query strings (email links, tokens).
     w.gtag('event', 'page_view', { page_path: pathname, page_location: window.location.origin + pathname, page_title: document.title });
   }, [pathname, consentVersion]);
+  useEffect(() => {
+    const onClick = (event: MouseEvent) => {
+      const target = event.target instanceof Element ? event.target.closest('[data-ga-cta]') : null;
+      const params = ctaEventParams(target?.getAttribute('data-ga-cta'), window.location.pathname);
+      if (params) trackGoogleEvent(window as unknown as GtagWindow, 'guide_cta_click', params);
+    };
+    document.addEventListener('click', onClick);
+    return () => document.removeEventListener('click', onClick);
+  }, []);
   return null;
 }
