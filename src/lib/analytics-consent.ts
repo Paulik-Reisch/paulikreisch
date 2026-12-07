@@ -1,10 +1,16 @@
 export const CONSENT_KEY = 'hallowelt_cookie_consent';
+export const CONSENT_VERSION = 3;
+export const GA_MEASUREMENT_ID = 'G-6WNHMF6WPD';
 export const ANALYTICS_ID_KEY = 'pr_analytics_visitor_v1';
 export const CONSENT_CHANGED = 'pr:consent-changed';
 export const OPEN_CONSENT = 'pr:open-consent';
 const MAX_AGE = 90 * 24 * 60 * 60 * 1000;
 export function analyticsAllowed(storage: Pick<Storage, 'getItem'>): boolean {
-  try { const consent = JSON.parse(storage.getItem(CONSENT_KEY) ?? 'null'); return consent?.analytics === true && consent?.version === 2; } catch { return false; }
+  try { const consent = JSON.parse(storage.getItem(CONSENT_KEY) ?? 'null'); return consent?.analytics === true && (consent?.version === 2 || consent?.version === CONSENT_VERSION); } catch { return false; }
+}
+/** Google Analytics needs the current consent text (version 3), which names Google. Older opt-ins never start it. */
+export function googleAnalyticsAllowed(storage: Pick<Storage, 'getItem'>): boolean {
+  try { const consent = JSON.parse(storage.getItem(CONSENT_KEY) ?? 'null'); return consent?.analytics === true && consent?.version === CONSENT_VERSION; } catch { return false; }
 }
 /** A pseudonymous browser ID, not an account or a claim of anonymity. */
 export function getAnalyticsId(storage: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>, makeId: () => string, now = Date.now()): string | null {

@@ -6,7 +6,7 @@ import { usePathname } from 'next/navigation';
 import './cookie-banner.css';
 import Link from 'next/link';
 import { Logo } from '../ui/logo';
-import { ANALYTICS_ID_KEY, CONSENT_CHANGED, OPEN_CONSENT } from '@/lib/analytics-consent';
+import { ANALYTICS_ID_KEY, CONSENT_CHANGED, CONSENT_VERSION, OPEN_CONSENT } from '@/lib/analytics-consent';
 
 const COOKIE_NAME = 'hallowelt_cookie_consent';
 
@@ -48,7 +48,7 @@ export function CookieBanner() {
     let storedConsent: string | null = null;
     try { storedConsent = localStorage.getItem(COOKIE_NAME); } catch { /* Show choice when storage is blocked. */ }
     let currentVersion = false;
-    try { currentVersion = (() => { const saved = JSON.parse(storedConsent ?? 'null'); return saved?.version === 2 || saved?.analytics === false; })(); } catch { /* Ask again after malformed consent. */ }
+    try { currentVersion = (() => { const saved = JSON.parse(storedConsent ?? 'null'); return saved?.version === CONSENT_VERSION || saved?.analytics === false; })(); } catch { /* Ask again after malformed consent. */ }
     if (!currentVersion) {
       const timer = setTimeout(() => setShowBanner(true), 500);
       return () => clearTimeout(timer);
@@ -58,7 +58,7 @@ export function CookieBanner() {
   useEffect(() => {
     const open = () => {
       if (isIsolatedManagementHost(window.location.hostname)) return;
-      try { const saved = JSON.parse(localStorage.getItem(COOKIE_NAME) ?? 'null'); setConsent({ necessary: true, analytics: saved?.version === 2 && saved?.analytics === true, marketing: saved?.marketing === true }); } catch { setConsent(initialConsent); }
+      try { const saved = JSON.parse(localStorage.getItem(COOKIE_NAME) ?? 'null'); setConsent({ necessary: true, analytics: saved?.version === CONSENT_VERSION && saved?.analytics === true, marketing: saved?.marketing === true }); } catch { setConsent(initialConsent); }
       setView('settings'); setShowBanner(true);
     };
     window.addEventListener(OPEN_CONSENT, open);
@@ -89,7 +89,7 @@ export function CookieBanner() {
       : value;
 
     try {
-      localStorage.setItem(COOKIE_NAME, JSON.stringify({ ...consentValue, version: 2 }));
+      localStorage.setItem(COOKIE_NAME, JSON.stringify({ ...consentValue, version: CONSENT_VERSION }));
       if (!consentValue.analytics) localStorage.removeItem(ANALYTICS_ID_KEY);
     } catch { /* No stored consent means analytics stays off. */ }
     window.dispatchEvent(new Event(CONSENT_CHANGED));
@@ -112,7 +112,7 @@ export function CookieBanner() {
         {view === 'main' ? <>
           <div className="eyebrow">Cookies &amp; Statistik</div>
           <h2 id="consent-title">Deine Daten.<br />Deine Wahl.</h2>
-          <p>Mit Deinem Okay zählen wir Seitenaufrufe und wiederkehrende Besuche. Dafür speichern wir eine zufällige ID für höchstens 90 Tage in Deinem Browser und senden sie mit Nutzungsereignissen an unsere Firebase-Datenbank.</p>
+          <p>Mit Deinem Okay zählen wir Seitenaufrufe und wiederkehrende Besuche. Dafür speichern wir eine zufällige ID für höchstens 90 Tage in Deinem Browser und senden sie mit Nutzungsereignissen an unsere Firebase-Datenbank. Zusätzlich messen wir mit Google Analytics (Google Ireland Limited, mit Datenübermittlung in die USA). Google setzt dafür Cookies („_ga“, „_ga_…“) und erhält Seitenaufrufe, Gerätedaten und die IP-Adresse.</p>
           <p>Ohne Zustimmung bleibt die Analyse aus. Die Seite funktioniert trotzdem.</p>
           <div className="actions"><button className="accept" onClick={() => handleConsent('all')}>Zustimmen</button><button onClick={() => handleConsent('necessary')}>Ablehnen</button><button onClick={() => setView('settings')}>Einstellungen</button></div>
           {legal}
@@ -122,7 +122,7 @@ export function CookieBanner() {
           <h2 id="consent-title">Deine Einstellungen.</h2>
           <p>Nur das, was Du erlaubst. Die Analyse ist standardmäßig aus.</p>
           <div className="row"><div><h3>Notwendig</h3><p>Speichert Deine Auswahl und ermöglicht Grundfunktionen. Keine Reichweitenmessung.</p></div><span className="badge">Immer aktiv</span></div>
-          <div className="row"><div><h3><label htmlFor="analytics">Analyse &amp; Leistung</label></h3><p>Zählt Seitenaufrufe und wiederkehrende Besuche mit einer zufälligen Browser-ID. Die ID gilt höchstens 90 Tage. Nutzungsereignisse gehen an unsere Firebase-Datenbank. Kein Konto, keine Anmelde-ID.</p></div><button id="analytics" role="switch" aria-checked={consent.analytics} aria-label="Analyse & Leistung" className="toggle" onClick={() => handleToggle('analytics')} /></div>
+          <div className="row"><div><h3><label htmlFor="analytics">Analyse &amp; Leistung</label></h3><p>Zählt Seitenaufrufe und wiederkehrende Besuche mit einer zufälligen Browser-ID. Die ID gilt höchstens 90 Tage. Nutzungsereignisse gehen an unsere Firebase-Datenbank und an Google Analytics (Cookies „_ga“, „_ga_…“, Übermittlung in die USA möglich). Kein Konto, keine Anmelde-ID, keine Werbe-Signale.</p></div><button id="analytics" role="switch" aria-checked={consent.analytics} aria-label="Analyse & Leistung" className="toggle" onClick={() => handleToggle('analytics')} /></div>
           <div className="actions two"><button onClick={() => handleConsent('necessary')}>Alles ablehnen</button><button onClick={() => handleConsent(consent)}>Auswahl speichern</button></div>
           {legal}
         </>}
