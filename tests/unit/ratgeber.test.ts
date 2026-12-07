@@ -7,8 +7,8 @@ import plan from '../../src/lib/ratgeber/cluster-plan.json';
 import type { GuideArticle } from '../../src/lib/ratgeber/types';
 const visibleText = (article:GuideArticle) => [article.answer,...article.sections.flatMap(section=>[section.title,...section.paragraphs,...(section.bullets??[]),...(section.table?.rows.flat()??[])]),...article.faqs.flatMap(faq=>[faq.question,faq.answer])].join(' ');
 
-test('all 148 planned cluster routes exist once and remain linked to their pillar',()=>{
-  assert.equal(guidePillars.length,14);
+test('all 155 planned cluster routes exist once and remain linked to their pillar',()=>{
+  assert.equal(guidePillars.length,15);
   let total=0;
   for(const pillar of guidePillars){
     const articles=getGuideArticles(pillar.slug);
@@ -17,8 +17,8 @@ test('all 148 planned cluster routes exist once and remain linked to their pilla
     assert.equal(new Set(articles.map(article=>article.slug)).size,articles.length);
     total+=articles.length;
   }
-  assert.equal(total,148);
-  assert.equal(new Set(guidePaths()).size,162);
+  assert.equal(total,155);
+  assert.equal(new Set(guidePaths()).size,170);
 });
 
 test('every cluster answers a distinct question with useful sections, examples and FAQs',()=>{
