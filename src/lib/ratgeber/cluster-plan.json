@@ -494,5 +494,39 @@
       "slug": "zeugnisse-aufbewahren",
       "keyword": "zeugnisse aufheben wie lange"
     }
+  ],
+  "deutlich-sprechen": [
+    {
+      "slug": "artikulationstraining-uebungen",
+      "keyword": "artikulationstraining übungen"
+    },
+    {
+      "slug": "deutlicher-sprechen-lernen",
+      "keyword": "deutlicher sprechen lernen"
+    },
+    {
+      "slug": "undeutliche-aussprache-verbessern",
+      "keyword": "undeutliche aussprache verbessern"
+    },
+    {
+      "slug": "laut-und-deutlich-sprechen",
+      "keyword": "laut und deutlich sprechen"
+    },
+    {
+      "slug": "sprechtempo-pausen",
+      "keyword": "sprechtempo pausen"
+    },
+    {
+      "slug": "praesentation-telefon-deutlich",
+      "keyword": "deutlich sprechen telefon präsentation"
+    },
+    {
+      "slug": "dialekt-und-verstaendlichkeit",
+      "keyword": "dialekt verständlichkeit"
+    },
+    {
+      "slug": "wann-logopaedie",
+      "keyword": "wann zur logopädie"
+    }
   ]
 }
