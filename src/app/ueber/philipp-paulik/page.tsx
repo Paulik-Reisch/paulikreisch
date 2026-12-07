@@ -9,7 +9,7 @@ import type { Metadata } from 'next';
 export async function generateMetadata(): Promise<Metadata> {
   return {
     title: "Philipp Paulik | Autor & Kreativkopf",
-    description: 'Lerne Philipp Paulik kennen, einen der kreativen Köpfe hinter der satirischen Buchreihe „Hallo Welt“. Entdecke seine Arbeit, seinen Werdegang und sein Portfolio.',
+    description: 'Philipp Paulik, einer der kreativen Köpfe hinter der Schulsatire „Hallo Welt“: seine Arbeit, sein Werdegang und sein Portfolio.',
     alternates: {
       canonical: '/ueber/philipp-paulik',
     },
