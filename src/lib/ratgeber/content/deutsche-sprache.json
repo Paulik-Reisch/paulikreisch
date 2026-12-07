@@ -57,6 +57,11 @@
         "label": "Duden: Kompositum",
         "url": "https://www.duden.de/rechtschreibung/Kompositum"
       }
+    ],
+    "related": [
+      "falsche-anglizismen",
+      "mark-twain-deutsche-sprache",
+      "zungenbrecher-deutsch"
     ]
   },
   {
@@ -118,6 +123,11 @@
         "label": "Duden: Beispiele für Anglizismen und Scheinanglizismen",
         "url": "https://www.duden.de/sprachwissen/fuer-lernende/anglizismen-beispiele"
       }
+    ],
+    "related": [
+      "mark-twain-deutsche-sprache",
+      "zungenbrecher-deutsch",
+      "wortspiele-beispiele"
     ]
   },
   {
@@ -179,6 +189,11 @@
         "label": "Goethe-Institut: grammatische Hürden und Twains Essay",
         "url": "https://www.goethe.de/resources/files/pdf315/konzeption-fuer-die-zusatzqualifikation-von-lehrkraeften.pdf"
       }
+    ],
+    "related": [
+      "zungenbrecher-deutsch",
+      "wortspiele-beispiele",
+      "komposita-gefahren"
     ]
   },
   {
@@ -235,6 +250,11 @@
         "label": "Goethe-Institut: Aussprache und Sprachlernen",
         "url": "https://www.goethe.de/de/spr/ueb.html"
       }
+    ],
+    "related": [
+      "wortspiele-beispiele",
+      "komposita-gefahren",
+      "woerter-des-jahres"
     ]
   },
   {
@@ -291,6 +311,11 @@
         "label": "Duden: Wortspiel",
         "url": "https://www.duden.de/rechtschreibung/Wortspiel"
       }
+    ],
+    "related": [
+      "komposita-gefahren",
+      "woerter-des-jahres",
+      "deutsch-lernen-schwer"
     ]
   },
   {
@@ -352,6 +377,11 @@
         "label": "Duden: Bindestrich",
         "url": "https://www.duden.de/sprachwissen/sprachratgeber/Wann-muss-der-Bindestrich-gebraucht-werden"
       }
+    ],
+    "related": [
+      "woerter-des-jahres",
+      "deutsch-lernen-schwer",
+      "worthaft-tipps"
     ]
   },
   {
@@ -413,6 +443,11 @@
         "label": "GfdS: Hintergrund zur Aktion Wort des Jahres",
         "url": "https://gfds.de/aktionen/wort-des-jahres/"
       }
+    ],
+    "related": [
+      "deutsch-lernen-schwer",
+      "worthaft-tipps",
+      "sprichwoerter-wortlich-genommen"
     ]
   },
   {
@@ -474,6 +509,11 @@
         "label": "Goethe-Institut: grammatische Strukturen und Deutsch als Zweitsprache",
         "url": "https://www.goethe.de/resources/files/pdf315/konzeption-fuer-die-zusatzqualifikation-von-lehrkraeften.pdf"
       }
+    ],
+    "related": [
+      "worthaft-tipps",
+      "sprichwoerter-wortlich-genommen",
+      "denglisch-werbung"
     ]
   },
   {
@@ -531,6 +571,11 @@
         "label": "Worthaft – Spiel und Regeln",
         "url": "https://games.paulikreisch.de/worthaft"
       }
+    ],
+    "related": [
+      "sprichwoerter-wortlich-genommen",
+      "denglisch-werbung",
+      "palindrome-worte"
     ]
   },
   {
@@ -588,6 +633,11 @@
         "label": "Duden: Redensart",
         "url": "https://www.duden.de/rechtschreibung/Redensart"
       }
+    ],
+    "related": [
+      "denglisch-werbung",
+      "palindrome-worte",
+      "laengste-deutsche-woerter"
     ]
   },
   {
@@ -649,6 +699,11 @@
         "label": "Duden: Beispiele für Anglizismen und Scheinanglizismen",
         "url": "https://www.duden.de/sprachwissen/fuer-lernende/anglizismen-beispiele"
       }
+    ],
+    "related": [
+      "palindrome-worte",
+      "laengste-deutsche-woerter",
+      "falsche-anglizismen"
     ]
   },
   {
@@ -706,6 +761,11 @@
         "label": "Duden: Palindrom",
         "url": "https://www.duden.de/sprachwissen/sprachratgeber/Palindrom"
       }
+    ],
+    "related": [
+      "laengste-deutsche-woerter",
+      "falsche-anglizismen",
+      "mark-twain-deutsche-sprache"
     ]
   }
 ]

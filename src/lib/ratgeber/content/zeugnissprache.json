@@ -414,7 +414,9 @@
       }
     ],
     "related": [
-      "zeugnis-recht-eltern"
+      "zeugnis-recht-eltern",
+      "notendurchschnitt-berechnen",
+      "zeugnis-sprueche-karten"
     ]
   },
   {
@@ -475,7 +477,9 @@
       }
     ],
     "related": [
-      "notenschluessel-prozente"
+      "notenschluessel-prozente",
+      "zeugnis-sprueche-karten",
+      "schlechtes-zeugnis-was-tun"
     ]
   },
   {
@@ -529,7 +533,9 @@
       }
     ],
     "related": [
-      "schlechtes-zeugnis-was-tun"
+      "schlechtes-zeugnis-was-tun",
+      "elterngespraech-fragen",
+      "zeugnis-recht-eltern"
     ]
   },
   {
@@ -779,7 +785,9 @@
       }
     ],
     "related": [
-      "zeugnis-recht-eltern"
+      "zeugnis-recht-eltern",
+      "zeugnis-formulierungen-liste",
+      "arbeitszeugnis-geheimcode"
     ]
   }
 ]

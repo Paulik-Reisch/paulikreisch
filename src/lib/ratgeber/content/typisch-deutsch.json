@@ -52,6 +52,11 @@
         "question": "Wer kann mir bei einer langen Baustelle Auskunft geben?",
         "answer": "Bei kommunalen Straßen ist meist die Stadt oder Gemeinde zuständig; bei übergeordneten Straßen kann ein Landesbetrieb oder eine andere Straßenbaubehörde verantwortlich sein. Nennen Sie Straße, Abschnitt und das Datum auf dem Baustellenschild."
       }
+    ],
+    "related": [
+      "karneval-erklaerung",
+      "puenktlichkeit",
+      "feierabend-kultur"
     ]
   },
   {
@@ -107,6 +112,11 @@
         "question": "Muss ich mich für Karneval verkleiden?",
         "answer": "Das hängt von Veranstaltung und Ort ab. Bei manchen Straßenfeiern sind Kostüme verbreitet, bei anderen ist normale Kleidung völlig in Ordnung. Ein Blick auf die Hinweise des Veranstalters klärt Erwartungen und mögliche Kostümregeln."
       }
+    ],
+    "related": [
+      "puenktlichkeit",
+      "feierabend-kultur",
+      "urlaub-handtuch"
     ]
   },
   {
@@ -157,6 +167,11 @@
         "question": "Ist es unhöflich, fünf Minuten früher zu kommen?",
         "answer": "Bei privaten Einladungen kann deutliches Früherkommen die Gastgeber:innen in der Vorbereitung stören. Bei Terminen mit Anmeldung ist pünktliches Erscheinen sinnvoll. Wenn Sie früher da sind, warten Sie gegebenenfalls draußen oder fragen Sie, ob der Zeitpunkt passt."
       }
+    ],
+    "related": [
+      "feierabend-kultur",
+      "urlaub-handtuch",
+      "grillfleisch-eskalation"
     ]
   },
   {
@@ -207,6 +222,11 @@
         "question": "Muss ich nach Feierabend auf Arbeitsnachrichten antworten?",
         "answer": "Das hängt von Tätigkeit, Vereinbarungen und möglichen Bereitschaftsregelungen ab. Für die konkrete Pflicht ist die individuelle Rechts- und Arbeitssituation maßgeblich. Teams sollten Erwartungen und Notfälle klar regeln, statt sie durch vage Nachrichten entstehen zu lassen."
       }
+    ],
+    "related": [
+      "urlaub-handtuch",
+      "grillfleisch-eskalation",
+      "deutsche-brot-sorten"
     ]
   },
   {
@@ -257,6 +277,11 @@
         "question": "Ist Handtuchreservierung wirklich typisch deutsch?",
         "answer": "Das ist ein verbreitetes Urlaubsklischee, aber keine belastbare Aussage über alle deutschen Reisenden. Platzknappheit und individuelle Gewohnheiten gibt es an Urlaubsorten vieler Länder."
       }
+    ],
+    "related": [
+      "grillfleisch-eskalation",
+      "deutsche-brot-sorten",
+      "wetter-smalltalk"
     ]
   },
   {
@@ -308,6 +333,11 @@
         "question": "Wie vermeide ich Streit wegen Rauch?",
         "answer": "Grillen Sie so, dass Rauch möglichst nicht in Nachbarwohnungen zieht, halten Sie lokale Ruhezeiten ein und sprechen Sie Beschwerden ruhig an. Bei wiederkehrenden Konflikten helfen konkrete Absprachen und die Prüfung der Hausregeln."
       }
+    ],
+    "related": [
+      "deutsche-brot-sorten",
+      "wetter-smalltalk",
+      "deutsche-im-ausland"
     ]
   },
   {
@@ -359,6 +389,11 @@
         "question": "Welche Brotsorte bleibt am längsten frisch?",
         "answer": "Das hängt von Rezept, Feuchtigkeit, Schnitt und Lagerung ab. Kräftigere Roggenbrote bleiben oft länger saftig als sehr lockere helle Brote, aber die Bäckerei kann Ihnen für das konkrete Brot eine genauere Auskunft geben."
       }
+    ],
+    "related": [
+      "wetter-smalltalk",
+      "deutsche-im-ausland",
+      "regeln-ampe-inacht"
     ]
   },
   {
@@ -410,6 +445,11 @@
         "question": "Was sage ich, wenn ich nicht über das Wetter reden möchte?",
         "answer": "Antworten Sie freundlich und kurz oder wechseln Sie das Thema: „Stimmt, heute ist es wechselhaft. Haben Sie schon …?“ Sie können ein Gespräch auch mit einer höflichen Verabschiedung beenden."
       }
+    ],
+    "related": [
+      "deutsche-im-ausland",
+      "regeln-ampe-inacht",
+      "versicherungen-deutschland"
     ]
   },
   {
@@ -461,6 +501,11 @@
         "question": "Wie frage ich im Ausland nach lokalen Regeln?",
         "answer": "Fragen Sie konkret und höflich, etwa: „Gibt es hier eine Regel für Fotos?“ Nutzen Sie für verbindliche Informationen offizielle Stellen oder Beschilderung und akzeptieren Sie, wenn Einzelne nicht Auskunft geben möchten."
       }
+    ],
+    "related": [
+      "regeln-ampe-inacht",
+      "versicherungen-deutschland",
+      "sonntagsruhe"
     ]
   },
   {
@@ -517,6 +562,11 @@
         "label": "Straßenverkehrs-Ordnung, § 37 (Gesetze im Internet)",
         "url": "https://www.gesetze-im-internet.de/stvo_2013/__37.html"
       }
+    ],
+    "related": [
+      "versicherungen-deutschland",
+      "sonntagsruhe",
+      "baustellen-dauer"
     ]
   },
   {
@@ -578,6 +628,11 @@
         "label": "§ 823 BGB: Schadensersatzpflicht (Gesetze im Internet)",
         "url": "https://www.gesetze-im-internet.de/bgb/__823.html"
       }
+    ],
+    "related": [
+      "sonntagsruhe",
+      "baustellen-dauer",
+      "karneval-erklaerung"
     ]
   },
   {
@@ -643,6 +698,11 @@
         "label": "Arbeitszeitgesetz, § 10 (Gesetze im Internet)",
         "url": "https://www.gesetze-im-internet.de/arbzg/__10.html"
       }
+    ],
+    "related": [
+      "baustellen-dauer",
+      "karneval-erklaerung",
+      "puenktlichkeit"
     ]
   }
 ]

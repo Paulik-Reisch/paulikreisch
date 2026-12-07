@@ -112,3 +112,15 @@ test('the guide title keeps the site suffix only when the whole title stays unde
   const long='Ein sehr langer Ratgebertitel, der mit Suffix deutlich über die Grenze hinausgehen würde';
   assert.equal(guideTitle(long),long);
 });
+
+test('every article links to at least two other articles of its pillar',()=>{
+  for(const pillar of guidePillars){
+    const articles=getGuideArticles(pillar.slug);
+    const slugs=new Set(articles.map(a=>a.slug));
+    for(const a of articles){
+      const rel=a.related??[];
+      assert.ok(rel.length>=2,`${pillar.slug}/${a.slug} needs related links`);
+      for(const s of rel){assert.ok(slugs.has(s)&&s!==a.slug,`${pillar.slug}/${a.slug} has bad related ${s}`);}
+    }
+  }
+});

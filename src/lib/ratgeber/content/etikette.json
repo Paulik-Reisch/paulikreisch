@@ -47,6 +47,11 @@
         "question": "In welche Richtung füllt man den Löffel?",
         "answer": "Das Füllen von sich weg ist eine verbreitete Empfehlung für klare Suppe, aber keine zwingende Regel für jedes Gefäß. Wichtiger sind kontrollierte Bewegungen und dass nichts tropft."
       }
+    ],
+    "related": [
+      "tischmanieren-regeln",
+      "handy-etikette",
+      "sie-oder-du"
     ]
   },
   {
@@ -97,6 +102,11 @@
         "question": "Welche Tischmanieren sind am wichtigsten?",
         "answer": "Rücksicht und Aufmerksamkeit: nicht mit vollem Mund sprechen, Speisen nicht ungefragt nehmen, Allergien respektieren, das Handy weglegen und andere nicht unterbrechen. Der Grad an Förmlichkeit richtet sich nach Anlass und Gastgeber:innen."
       }
+    ],
+    "related": [
+      "handy-etikette",
+      "sie-oder-du",
+      "restaurant-knigge"
     ]
   },
   {
@@ -147,6 +157,11 @@
         "question": "Darf ich Gäste fotografieren und das Bild posten?",
         "answer": "Fragen Sie die Abgebildeten vor dem Foto und vor der Veröffentlichung. Einverständnis sollte konkret sein und kann nicht aus bloßer Anwesenheit abgeleitet werden."
       }
+    ],
+    "related": [
+      "sie-oder-du",
+      "restaurant-knigge",
+      "gastgeschenk-regeln"
     ]
   },
   {
@@ -198,6 +213,11 @@
         "question": "Was mache ich, wenn ich beim Siezen unsicher bin?",
         "answer": "Fragen Sie: „Wie möchten Sie angesprochen werden?“ Bis zur Klärung ist eine höfliche formelle Anrede ein meist sicherer Start in einem formellen Kontext."
       }
+    ],
+    "related": [
+      "restaurant-knigge",
+      "gastgeschenk-regeln",
+      "business-knigge"
     ]
   },
   {
@@ -249,6 +269,11 @@
         "question": "Wie viel Trinkgeld gibt man im Restaurant?",
         "answer": "Es gibt keine starre allgemeine Pflicht oder feste Prozentzahl. Viele Gäste runden auf oder geben einen freiwilligen Betrag. Entscheiden Sie selbst und nennen Sie den Zahlbetrag vor Abschluss der Zahlung."
       }
+    ],
+    "related": [
+      "gastgeschenk-regeln",
+      "business-knigge",
+      "haendedruck-richtig"
     ]
   },
   {
@@ -299,6 +324,11 @@
         "question": "Was ist ein sicheres Gastgeschenk?",
         "answer": "Eine kleine Karte, Tee, eine regionale Kleinigkeit oder Blumen können passen. Berücksichtigen Sie Allergien, Alkoholwunsch und Aufwand. Wenn die Gastgeber:innen ausdrücklich nichts wünschen, respektieren Sie das."
       }
+    ],
+    "related": [
+      "business-knigge",
+      "haendedruck-richtig",
+      "kleidung-dresscode"
     ]
   },
   {
@@ -349,6 +379,11 @@
         "question": "Muss man im Meeting die Kamera einschalten?",
         "answer": "Das hängt von Teamabsprachen und Situation ab. Kommunizieren Sie Erwartungen transparent und berücksichtigen Sie technische, gesundheitliche und private Gründe. Die Kamera allein ist kein verlässlicher Maßstab für Aufmerksamkeit."
       }
+    ],
+    "related": [
+      "haendedruck-richtig",
+      "kleidung-dresscode",
+      "knigge-geschichte"
     ]
   },
   {
@@ -399,6 +434,11 @@
         "question": "Was mache ich, wenn jemand meine Hand nicht nimmt?",
         "answer": "Fahren Sie freundlich mit der verbalen Begrüßung fort. Die Person kann gesundheitliche, persönliche oder andere Gründe haben und muss diese nicht erklären."
       }
+    ],
+    "related": [
+      "kleidung-dresscode",
+      "knigge-geschichte",
+      "trauer-etikette"
     ]
   },
   {
@@ -450,6 +490,11 @@
         "question": "Darf ich wegen eines unklaren Dresscodes nachfragen?",
         "answer": "Ja. Eine kurze, rechtzeitige Frage hilft Gastgeber:innen und Gästen, die Erwartung abzustimmen. Nennen Sie den Begriff aus der Einladung und fragen Sie nach einem konkreten Beispiel."
       }
+    ],
+    "related": [
+      "knigge-geschichte",
+      "trauer-etikette",
+      "internationale-etikette"
     ]
   },
   {
@@ -514,6 +559,11 @@
         "label": "Projekt Gutenberg: Über den Umgang mit Menschen (Edition und Ausgabe beachten)",
         "url": "https://projekt-gutenberg.org/authors/adolph-freiherr-knigge/books/ueber-den-umgang-mit-menschen/"
       }
+    ],
+    "related": [
+      "trauer-etikette",
+      "internationale-etikette",
+      "suppe-loeffeln-etikette"
     ]
   },
   {
@@ -564,6 +614,11 @@
         "question": "Was schreibe ich in eine Kondolenzkarte?",
         "answer": "Nennen Sie den Verlust, drücken Sie Mitgefühl aus und bieten Sie bei Bedarf konkrete Hilfe an. Schreiben Sie persönlich und knapp; eine Antwort ist nicht erforderlich."
       }
+    ],
+    "related": [
+      "internationale-etikette",
+      "suppe-loeffeln-etikette",
+      "tischmanieren-regeln"
     ]
   },
   {
@@ -614,6 +669,11 @@
         "question": "Was mache ich, wenn ich versehentlich unhöflich war?",
         "answer": "Hören Sie die Rückmeldung an, entschuldigen Sie sich kurz und ändern Sie Ihr Verhalten. Eine ruhige Korrektur ist meist besser als eine Rechtfertigung oder ein kulturelles Klischee."
       }
+    ],
+    "related": [
+      "suppe-loeffeln-etikette",
+      "tischmanieren-regeln",
+      "handy-etikette"
     ]
   }
 ]
