@@ -42,6 +42,8 @@ const sitemapData: SitemapNode[] = [
     children: [
       { label: 'Leseprobe „Hallo Welt“', href: '/leseprobe', icon: BookOpen, description: 'Ausgewählte veröffentlichte Kapitel lesen' },
       { label: 'Zungenbrecher-Trainer', href: '/zungenbrecher-trainer', icon: BookOpen, description: 'Deutlich sprechen üben' },
+      { label: 'Satire oder Ironie? Quiz', href: '/satire-ironie-quiz', icon: BookOpen, description: 'Ironie, Satire und Parodie unterscheiden' },
+      { label: 'Business-Knigge Checkliste', href: '/knigge-checkliste', icon: BookOpen, description: 'Zum Abhaken und Drucken' },
       { label: 'Buchhandlung', href: '/shop', icon: BookOpen, description: 'Unsere Bücher & Publikationen' },
     ],
   },

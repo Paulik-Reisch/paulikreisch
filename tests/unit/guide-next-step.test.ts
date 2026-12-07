@@ -1,4 +1,5 @@
 import {test} from 'node:test';import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import {guideNextStep} from '../../src/lib/ratgeber/next-step';
 import {guidePillars} from '../../src/lib/ratgeber/pillars';
 import {ctaEventParams,trackGoogleEvent} from '../../src/lib/google-analytics';
@@ -16,4 +17,12 @@ test('CTA events accept only the known steps and need a loaded gtag',()=>{
   assert.equal(ctaEventParams('evil','/x'),null);assert.equal(ctaEventParams(null,'/x'),null);
   assert.equal(trackGoogleEvent({},'e',{a:'b'}),false);
   const calls:unknown[][]=[];assert.equal(trackGoogleEvent({gtag:(...a)=>{calls.push(a)}},'e',{a:'b'}),true);assert.deepEqual(calls,[['event','e',{a:'b'}]]);
+});
+
+test('satire and knigge pillars point to their free tools and the tools are in the sitemaps',()=>{
+  assert.equal(guideNextStep('satire-ironie').href,'/satire-ironie-quiz');
+  assert.equal(guideNextStep('business-knigge').href,'/knigge-checkliste');
+  const xml=readFileSync('src/app/sitemap.xml/route.ts','utf8');
+  const html=readFileSync('src/app/sitemap/page.tsx','utf8');
+  for(const path of ['/satire-ironie-quiz','/knigge-checkliste']){assert.ok(xml.includes(`path: '${path}'`),path);assert.ok(html.includes(`href: '${path}'`),path);}
 });

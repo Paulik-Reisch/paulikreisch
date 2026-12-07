@@ -25,6 +25,8 @@ export async function GET() {
     { path: '/', priority: 1.0, changefreq: 'weekly' },
     { path: '/shop', priority: 0.9, changefreq: 'weekly' },
     { path: '/zungenbrecher-trainer', priority: 0.7, changefreq: 'monthly' },
+    { path: '/satire-ironie-quiz', priority: 0.7, changefreq: 'monthly' },
+    { path: '/knigge-checkliste', priority: 0.7, changefreq: 'monthly' },
     { path: '/leseprobe', priority: 0.8, changefreq: 'monthly' },
     { path: '/ueber/autoren', priority: 0.7, changefreq: 'monthly' },
     { path: '/ueber/philipp-paulik', priority: 0.6, changefreq: 'monthly' },
