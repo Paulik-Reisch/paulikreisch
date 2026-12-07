@@ -558,5 +558,35 @@
       "slug": "satire-oder-fake-news",
       "keyword": "satire oder fake news"
     }
+  ],
+  "business-knigge": [
+    {
+      "slug": "business-vorstellen-begruessen",
+      "keyword": "business vorstellen begruessen"
+    },
+    {
+      "slug": "visitenkarte-knigge",
+      "keyword": "visitenkarte knigge"
+    },
+    {
+      "slug": "business-mail-knigge",
+      "keyword": "business mail knigge"
+    },
+    {
+      "slug": "meeting-knigge",
+      "keyword": "meeting knigge"
+    },
+    {
+      "slug": "geschaeftsessen-knigge",
+      "keyword": "geschaeftsessen knigge"
+    },
+    {
+      "slug": "small-talk-im-beruf",
+      "keyword": "small talk im beruf"
+    },
+    {
+      "slug": "videocall-knigge",
+      "keyword": "videocall knigge"
+    }
   ]
 }
