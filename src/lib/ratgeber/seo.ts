@@ -13,6 +13,7 @@ export const guideImages: Record<string,{file:string;alt:string}> = {
   beamtendeutsch:{file:'beamtendeutsch.jpg',alt:'Stapel von Behördenformularen und Stempeln auf einem Amtsschreibtisch'},
   'deutsche-sprache':{file:'deutsche-sprache.jpg',alt:'Aufgeschlagenes Wörterbuch mit Haftnotizen und hölzernen Buchstabensteinen'},
   'typisch-deutsch':{file:'typisch-deutsch.jpg',alt:'Kleingarten mit Zaun, Fahrrad und Brotkorb am Abend'},
+  'deutlich-sprechen':{file:'deutlich-sprechen.jpg',alt:'Taschenspiegel, Smartphone-Aufnahme, Wasserglas und Skizzen von Lippenformen auf einem Holztisch'},
   etikette:{file:'etikette.jpg',alt:'Festlich gedeckter Tisch mit Suppenschale, Besteck und Serviette'},
 };
 const guideSlugFromPath = (path: string) => path.split('/')[2] ?? '';

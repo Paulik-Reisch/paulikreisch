@@ -39,6 +39,7 @@ export async function GET() {
     { path: '/ratgeber/beamtendeutsch', priority: 0.8, changefreq: 'monthly' },
     { path: '/ratgeber/deutsche-sprache', priority: 0.8, changefreq: 'monthly' },
     { path: '/ratgeber/typisch-deutsch', priority: 0.75, changefreq: 'monthly' },
+    { path: '/ratgeber/deutlich-sprechen', priority: 0.75, changefreq: 'monthly' },
     { path: '/ratgeber/etikette', priority: 0.75, changefreq: 'monthly' },
     { path: '/gpt', priority: 0.4, changefreq: 'monthly' },
     { path: '/sitemap', priority: 0.3, changefreq: 'monthly' },
