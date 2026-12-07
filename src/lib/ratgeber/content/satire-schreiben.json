@@ -119,7 +119,8 @@
     ],
     "related": [
       "satire-schreiben-uebungen",
-      "satire-themen-finden"
+      "satire-themen-finden",
+      "satire-ironie-parodie-unterschied"
     ]
   },
   {
@@ -164,6 +165,10 @@
     ],
     "faqs": [
       {
+        "question": "Wie analysiert man Satire?",
+        "answer": "Erst den Anlass und das Ziel der Kritik klären, dann sprachliche Mittel wie Übertreibung oder Ironie am Text belegen und zuletzt die Wirkung deuten. Textbeobachtung und Deutung bleiben dabei getrennt."
+      },
+      {
         "question": "Muss jede Satire Ironie enthalten?",
         "answer": "Nein. Sie kann durch Übertreibung, Parodie oder eine absurde Handlung arbeiten."
       },
@@ -174,7 +179,8 @@
     ],
     "related": [
       "stilmittel-mit-beispielen",
-      "satire-beispiele-analysiert"
+      "satire-beispiele-analysiert",
+      "satire-ironie-parodie-unterschied"
     ]
   },
   {
@@ -229,14 +235,15 @@
     ],
     "related": [
       "satire-schreiben-uebungen",
-      "satire-kurzgeschichte-beispiele"
+      "satire-kurzgeschichte-beispiele",
+      "satire-ironie-parodie-unterschied"
     ]
   },
   {
     "slug": "satire-ironie-parodie-unterschied",
     "title": "Satire, Ironie und Parodie: der Unterschied",
-    "description": "Satire, Ironie und Parodie einfach unterschieden: drei Begriffe, typische Merkmale und erfundene Beispiele.",
-    "answer": "Ironie ist ein sprachliches Verfahren, Parodie imitiert eine Form oder ein Werk, Satire ist eine kritische Darstellungsweise. Sie können zusammen auftreten.",
+    "description": "Satire und Ironie einfach unterschieden, dazu die Parodie: typische Merkmale, drei Prüffragen und erfundene Beispiele zum Einordnen.",
+    "answer": "Der Unterschied: Ironie ist ein sprachliches Mittel, bei dem das Gemeinte vom Wortlaut abweicht. Satire ist eine kritische Darstellungsweise, die einen Missstand sichtbar macht. Satire nutzt Ironie oft als Werkzeug, aber Ironie allein ist noch keine Satire. Die Parodie, die eine Form nachahmt, kommt häufig als dritter Begriff dazu.",
     "sections": [
       {
         "id": "ironie",
@@ -274,6 +281,14 @@
     ],
     "faqs": [
       {
+        "question": "Was ist der Unterschied zwischen Satire und Ironie?",
+        "answer": "Ironie beschreibt, wie etwas gesagt wird: Wortlaut und gemeinte Bewertung gehen auseinander. Satire beschreibt, wozu ein Text da ist: Er kritisiert einen Missstand oder eine Haltung. Satire kann ironisch sein, muss aber nicht."
+      },
+      {
+        "question": "Ist jede Ironie auch Satire?",
+        "answer": "Nein. Ein ironischer Satz im Alltag, etwa „Das lief ja vorbildlich“ nach einer Panne, ist noch keine Satire. Dazu fehlt eine erkennbare, gezielte Kritik in der Darstellung."
+      },
+      {
         "question": "Kann ein Text gleichzeitig Satire und Parodie sein?",
         "answer": "Ja. Eine Parodie kann die Form liefern, mit der ein Text einen Missstand satirisch kritisiert."
       },
@@ -285,7 +300,8 @@
     "related": [
       "stilmittel-mit-beispielen",
       "satire-beispiele-analysiert"
-    ]
+    ],
+    "seoTitle": "Satire und Ironie: der Unterschied einfach erklärt"
   },
   {
     "slug": "satire-beispiele-analysiert",
@@ -339,7 +355,8 @@
     ],
     "related": [
       "satire-analyse-anleitung",
-      "stilmittel-mit-beispielen"
+      "stilmittel-mit-beispielen",
+      "satire-ironie-parodie-unterschied"
     ]
   },
   {
@@ -522,7 +539,8 @@
     ],
     "related": [
       "satire-themen-finden",
-      "satire-schreiben-uebungen"
+      "satire-schreiben-uebungen",
+      "satire-ironie-parodie-unterschied"
     ]
   },
   {
@@ -577,7 +595,8 @@
     ],
     "related": [
       "satire-aufbau-in-7-schritten",
-      "satire-themen-finden"
+      "satire-themen-finden",
+      "satire-ironie-parodie-unterschied"
     ]
   },
   {
