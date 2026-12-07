@@ -6,6 +6,7 @@ import { useFormStatus } from "react-dom";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import { subscribeToNewsletterAction, logEventAction } from "@/app/actions";
+import { trackGoogleEvent } from "@/lib/google-analytics";
 import { LibraryBig, Loader2 } from "lucide-react";
 import { Logo } from "../ui/logo";
 import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
@@ -82,6 +83,7 @@ export function Footer({ gamesSurface = false }: { gamesSurface?: boolean } = {}
     if (state.success && handledNewsletterState.current !== state) {
       handledNewsletterState.current = state;
       toast({ title: "Fast geschafft!", description: state.message });
+      trackGoogleEvent(window as unknown as { gtag?: (...args: unknown[]) => void }, 'generate_lead', { method: 'newsletter', page_path: pathname });
       const analyticsId = getBrowserAnalyticsId();
       if (analyticsId && formRef.current) {
         const formData = new FormData(formRef.current);
