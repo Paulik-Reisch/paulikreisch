@@ -588,5 +588,35 @@
       "slug": "videocall-knigge",
       "keyword": "videocall knigge"
     }
+  ],
+  "karneval": [
+    {
+      "slug": "karneval-fasching-fastnacht",
+      "keyword": "karneval fasching fastnacht"
+    },
+    {
+      "slug": "helau-alaaf-narri-narro",
+      "keyword": "helau alaaf narri narro"
+    },
+    {
+      "slug": "wann-ist-karneval",
+      "keyword": "wann ist karneval"
+    },
+    {
+      "slug": "rosenmontag-bedeutung",
+      "keyword": "rosenmontag bedeutung"
+    },
+    {
+      "slug": "karneval-herkunft-geschichte",
+      "keyword": "karneval herkunft geschichte"
+    },
+    {
+      "slug": "karneval-fuer-neulinge",
+      "keyword": "karneval fuer neulinge"
+    },
+    {
+      "slug": "karneval-kostueme-ideen",
+      "keyword": "karneval kostueme ideen"
+    }
   ]
 }
