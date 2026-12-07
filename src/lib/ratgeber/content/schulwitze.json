@@ -50,6 +50,11 @@
         "question": "Darf ich einen Lehrerwitz im Unterricht erzählen?",
         "answer": "Das hängt von Situation und Schulregeln ab. Warte einen passenden Moment und erzähle nichts, das eine Person vor der Klasse herabsetzt."
       }
+    ],
+    "related": [
+      "schuelerwitze-die-besten",
+      "mathe-witze",
+      "flachwitze-schule"
     ]
   },
   {
@@ -103,6 +108,11 @@
         "question": "Wie mache ich einen Witz über meine Klasse?",
         "answer": "Nimm eine gemeinsame, harmlose Situation und vermeide Merkmale, die einzelne Personen bloßstellen oder ausgrenzen."
       }
+    ],
+    "related": [
+      "mathe-witze",
+      "flachwitze-schule",
+      "deutsche-wortwitze"
     ]
   },
   {
@@ -156,6 +166,11 @@
         "question": "Kann Humor beim Lernen helfen?",
         "answer": "Ein passender Witz kann eine lockere Pause schaffen. Er ersetzt weder Übung noch Erklärung und wirkt nicht für alle gleich."
       }
+    ],
+    "related": [
+      "flachwitze-schule",
+      "deutsche-wortwitze",
+      "physik-chemie-witze"
     ]
   },
   {
@@ -209,6 +224,11 @@
         "question": "Wie viele Witze soll ich hintereinander erzählen?",
         "answer": "Ein oder zwei reichen meist. Lass anderen Raum, selbst etwas beizutragen oder das Thema zu wechseln."
       }
+    ],
+    "related": [
+      "deutsche-wortwitze",
+      "physik-chemie-witze",
+      "abi-witze-sprueche"
     ]
   },
   {
@@ -263,6 +283,11 @@
         "question": "Wie schreibe ich bessere Wortwitze?",
         "answer": "Sammle doppeldeutige Wörter, teste eine wörtliche Lesart und streiche alles, was vor der Pointe erklärt werden muss."
       }
+    ],
+    "related": [
+      "physik-chemie-witze",
+      "abi-witze-sprueche",
+      "witz-erzaehlen-timing"
     ]
   },
   {
@@ -317,6 +342,11 @@
         "question": "Darf ich Laborwitze im Versuch erzählen?",
         "answer": "Folge zuerst den Sicherheitsanweisungen und unterbrich keine Erklärung. Ein Scherz passt erst, wenn er niemanden ablenkt oder eine Regel verharmlost."
       }
+    ],
+    "related": [
+      "abi-witze-sprueche",
+      "witz-erzaehlen-timing",
+      "warum-lachen-wir"
     ]
   },
   {
@@ -370,6 +400,11 @@
         "question": "Kann ich die Sprüche kopieren?",
         "answer": "Du kannst sie als Vorlage verwenden und für Karte oder Rede anpassen. Ergänze am besten eigene Worte und eine Erinnerung."
       }
+    ],
+    "related": [
+      "witz-erzaehlen-timing",
+      "warum-lachen-wir",
+      "witze-fuer-elternabend"
     ]
   },
   {
@@ -425,6 +460,11 @@
         "question": "Soll ich den Witz erklären?",
         "answer": "Nur wenn jemand nachfragt. Eine knappe Erklärung kann helfen; oft ist es besser, die Pointe einfach wirken zu lassen."
       }
+    ],
+    "related": [
+      "warum-lachen-wir",
+      "witze-fuer-elternabend",
+      "pausensprueche"
     ]
   },
   {
@@ -478,6 +518,11 @@
         "question": "Warum lachen manche Menschen über Flachwitze?",
         "answer": "Vorhersehbarkeit kann gerade Teil des Reizes sein. Geschmack unterscheidet sich; niemand muss einen Witz lustig finden."
       }
+    ],
+    "related": [
+      "witze-fuer-elternabend",
+      "pausensprueche",
+      "lehrerwitze-die-besten"
     ]
   },
   {
@@ -531,6 +576,11 @@
         "question": "Was, wenn niemand lachen möchte?",
         "answer": "Dann lass Humor weg und konzentriere dich auf das Anliegen. Ein Elternabend muss keine Unterhaltung sein."
       }
+    ],
+    "related": [
+      "pausensprueche",
+      "lehrerwitze-die-besten",
+      "schuelerwitze-die-besten"
     ]
   },
   {
@@ -584,6 +634,11 @@
         "question": "Wie schreibe ich einen eigenen Pausenspruch?",
         "answer": "Nimm einen gemeinsamen Moment, halte ihn in einem kurzen Satz fest und gib ihm eine freundliche Wendung. Lies ihn vor dem Teilen noch einmal aus Sicht der Betroffenen."
       }
+    ],
+    "related": [
+      "lehrerwitze-die-besten",
+      "schuelerwitze-die-besten",
+      "mathe-witze"
     ]
   }
 ]

@@ -62,6 +62,11 @@
         "label": "§ 70 VwGO: Widerspruch",
         "url": "https://www.gesetze-im-internet.de/vwgo/__70.html"
       }
+    ],
+    "related": [
+      "widerspruch-einlegen-muster",
+      "in-dreifacher-ausfuehrung",
+      "amtsschimmel-geschichten"
     ]
   },
   {
@@ -126,6 +131,11 @@
         "label": "§ 3a VwVfG: elektronische Kommunikation",
         "url": "https://www.gesetze-im-internet.de/vwvfg/__3a.html"
       }
+    ],
+    "related": [
+      "in-dreifacher-ausfuehrung",
+      "amtsschimmel-geschichten",
+      "buerokratie-rekorde"
     ]
   },
   {
@@ -186,6 +196,11 @@
         "label": "§ 37 VwVfG: Formen von Verwaltungsakten",
         "url": "https://www.gesetze-im-internet.de/vwvfg/__37.html"
       }
+    ],
+    "related": [
+      "amtsschimmel-geschichten",
+      "buerokratie-rekorde",
+      "aktenzeichen-verstehen"
     ]
   },
   {
@@ -246,6 +261,11 @@
         "label": "§ 70 VwGO: Widerspruch",
         "url": "https://www.gesetze-im-internet.de/vwgo/__70.html"
       }
+    ],
+    "related": [
+      "buerokratie-rekorde",
+      "aktenzeichen-verstehen",
+      "online-behoerde-antraege"
     ]
   },
   {
@@ -302,6 +322,11 @@
         "label": "Bundesrechnungshof: aktuelle Prüfberichte",
         "url": "https://www.bundesrechnungshof.de/"
       }
+    ],
+    "related": [
+      "aktenzeichen-verstehen",
+      "online-behoerde-antraege",
+      "faxgeraet-behoerden"
     ]
   },
   {
@@ -358,6 +383,11 @@
         "label": "§ 37 VwVfG: Bestimmtheit und Form des Verwaltungsakts",
         "url": "https://www.gesetze-im-internet.de/vwvfg/__37.html"
       }
+    ],
+    "related": [
+      "online-behoerde-antraege",
+      "faxgeraet-behoerden",
+      "formular-tipps"
     ]
   },
   {
@@ -419,6 +449,11 @@
         "label": "Bundesportal: Verwaltungsleistungen und Online-Anträge",
         "url": "https://verwaltung.bund.de/"
       }
+    ],
+    "related": [
+      "faxgeraet-behoerden",
+      "formular-tipps",
+      "behoerde-termin-schneller"
     ]
   },
   {
@@ -480,6 +515,11 @@
         "label": "§ 3a Verwaltungsverfahrensgesetz",
         "url": "https://www.gesetze-im-internet.de/vwvfg/__3a.html"
       }
+    ],
+    "related": [
+      "formular-tipps",
+      "behoerde-termin-schneller",
+      "verwaltungsdeutsch-geschichte"
     ]
   },
   {
@@ -536,6 +576,11 @@
         "label": "§ 3a Verwaltungsverfahrensgesetz: elektronische Formulare",
         "url": "https://www.gesetze-im-internet.de/vwvfg/__3a.html"
       }
+    ],
+    "related": [
+      "behoerde-termin-schneller",
+      "verwaltungsdeutsch-geschichte",
+      "amtlichen-brief-schreiben"
     ]
   },
   {
@@ -593,6 +638,11 @@
         "label": "Bundesportal: offizielle Verwaltungsleistungen",
         "url": "https://verwaltung.bund.de/"
       }
+    ],
+    "related": [
+      "verwaltungsdeutsch-geschichte",
+      "amtlichen-brief-schreiben",
+      "behoerdenbrief-uebersetzen"
     ]
   },
   {
@@ -658,6 +708,11 @@
         "label": "§ 3a Verwaltungsverfahrensgesetz",
         "url": "https://www.gesetze-im-internet.de/vwvfg/__3a.html"
       }
+    ],
+    "related": [
+      "amtlichen-brief-schreiben",
+      "behoerdenbrief-uebersetzen",
+      "widerspruch-einlegen-muster"
     ]
   },
   {
@@ -719,6 +774,11 @@
         "label": "§ 3a Verwaltungsverfahrensgesetz",
         "url": "https://www.gesetze-im-internet.de/vwvfg/__3a.html"
       }
+    ],
+    "related": [
+      "behoerdenbrief-uebersetzen",
+      "widerspruch-einlegen-muster",
+      "in-dreifacher-ausfuehrung"
     ]
   }
 ]

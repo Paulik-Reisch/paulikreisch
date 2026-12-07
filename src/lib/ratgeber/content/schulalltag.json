@@ -50,6 +50,11 @@
         "question": "Ist diese Typologie ernst gemeint?",
         "answer": "Nein. Sie ist ausdrücklich Satire. Sie beschreibt Unterrichtssituationen, nicht den Charakter einzelner Lehrkräfte."
       }
+    ],
+    "related": [
+      "vertretungsstunde-ueberleben",
+      "referat-halten-ohne-panik",
+      "klassenarbeit-vorbereiten"
     ]
   },
   {
@@ -106,6 +111,11 @@
         "question": "Was mache ich, wenn die Aufgabe zu schwer ist?",
         "answer": "Bearbeite den Teil, den du verstehst, und notiere genau, an welcher Stelle du festhängst. Damit kann die Fachlehrkraft später gezielter helfen."
       }
+    ],
+    "related": [
+      "referat-halten-ohne-panik",
+      "klassenarbeit-vorbereiten",
+      "sitzordnung-analyse"
     ]
   },
   {
@@ -161,6 +171,11 @@
         "question": "Was hilft bei Lampenfieber?",
         "answer": "Vorbereitung, ein geprobter Einstieg und ruhiges Atmen können den Start erleichtern. Wenn die Sorge dauerhaft stark ist, sprich mit einer vertrauten Person oder Lehrkraft über passende Unterstützung."
       }
+    ],
+    "related": [
+      "klassenarbeit-vorbereiten",
+      "sitzordnung-analyse",
+      "heftfuehrung-system"
     ]
   },
   {
@@ -215,6 +230,11 @@
         "question": "Soll ich bis spät in die Nacht lernen?",
         "answer": "Eine Nachtschicht lässt wenig Zeit für Erholung. Plane die Wiederholung früher und nutze den letzten Abend für Materialcheck und leichte Übung."
       }
+    ],
+    "related": [
+      "sitzordnung-analyse",
+      "heftfuehrung-system",
+      "klassenfahrt-packliste"
     ]
   },
   {
@@ -270,6 +290,11 @@
         "question": "Wie überzeuge ich die Lehrkraft?",
         "answer": "Beschreibe eine konkrete Schwierigkeit und ihre Auswirkung auf deine Arbeit. Eine sachliche Bitte mit Lösungsvorschlag hilft mehr als ein Urteil über den Platz."
       }
+    ],
+    "related": [
+      "heftfuehrung-system",
+      "klassenfahrt-packliste",
+      "schulmuedigkeit-was-tun"
     ]
   },
   {
@@ -324,6 +349,11 @@
         "question": "Was mache ich mit einem chaotischen Heft?",
         "answer": "Beginne mit der aktuellen Woche: Daten ergänzen, Blätter sortieren und offene Stellen markieren. Du musst nicht das gesamte Schuljahr an einem Abend neu gestalten."
       }
+    ],
+    "related": [
+      "klassenfahrt-packliste",
+      "schulmuedigkeit-was-tun",
+      "muendliche-note-verbessern"
     ]
   },
   {
@@ -379,6 +409,11 @@
         "question": "Was, wenn ich etwas vergesse?",
         "answer": "Informiere eine Begleitperson, wenn es wichtig ist. Für viele Kleinigkeiten gibt es vor Ort eine Lösung; eine Liste muss nicht jeden denkbaren Notfall abdecken."
       }
+    ],
+    "related": [
+      "schulmuedigkeit-was-tun",
+      "muendliche-note-verbessern",
+      "schulhof-regeln"
     ]
   },
   {
@@ -433,6 +468,11 @@
         "question": "Wann sollte ich mit jemandem sprechen?",
         "answer": "Wenn die Belastung wiederkehrt, länger anhält oder Schule und Alltag deutlich erschwert, ist ein Gespräch mit einer vertrauten erwachsenen Person sinnvoll. Du brauchst dafür keine Diagnose."
       }
+    ],
+    "related": [
+      "muendliche-note-verbessern",
+      "schulhof-regeln",
+      "stundenplan-optimieren"
     ]
   },
   {
@@ -488,6 +528,11 @@
         "question": "Kann ich eine mündliche Note ändern lassen?",
         "answer": "Beginne mit einem Gespräch und bitte um nachvollziehbare Kriterien sowie Beispiele. Bei formalen Fragen können Erziehungsberechtigte die schulischen Regeln und zuständigen Ansprechpersonen erfragen."
       }
+    ],
+    "related": [
+      "schulhof-regeln",
+      "stundenplan-optimieren",
+      "hausaufgaben-ausreden"
     ]
   },
   {
@@ -542,6 +587,11 @@
         "question": "Was, wenn jemand meine Grenze nicht respektiert?",
         "answer": "Sag klar, dass es aufhören soll, und geh zu einer erwachsenen Aufsichtsperson, wenn es weitergeht oder du dich unsicher fühlst. Du musst einen wiederkehrenden Konflikt nicht allein lösen."
       }
+    ],
+    "related": [
+      "stundenplan-optimieren",
+      "hausaufgaben-ausreden",
+      "lehrertypen-bestimmungsbuch"
     ]
   },
   {
@@ -598,6 +648,11 @@
         "question": "Was mache ich, wenn ich hinterherhinke?",
         "answer": "Wähle die dringendste Aufgabe, teile sie in einen kleinen Startschritt und informiere bei Bedarf frühzeitig die Lehrkraft. Plane danach neu, statt alle offenen Punkte gleichzeitig nachzuholen."
       }
+    ],
+    "related": [
+      "hausaufgaben-ausreden",
+      "lehrertypen-bestimmungsbuch",
+      "vertretungsstunde-ueberleben"
     ]
   },
   {
@@ -653,6 +708,11 @@
         "question": "Was sage ich, wenn ich keine Zeit hatte?",
         "answer": "Sag knapp, dass die Aufgabe nicht fertig ist, und nenne einen realistischen nächsten Schritt. Wenn das häufig passiert, bitte um ein Gespräch über Umfang und Organisation."
       }
+    ],
+    "related": [
+      "lehrertypen-bestimmungsbuch",
+      "vertretungsstunde-ueberleben",
+      "referat-halten-ohne-panik"
     ]
   }
 ]
