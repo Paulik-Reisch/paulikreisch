@@ -31,7 +31,7 @@ test('every cluster answers a distinct question with useful sections, examples a
       assert.match(article.slug,/^[a-z0-9-]+$/,label);
       assert.ok(article.title.length>12,label);
       assert.ok(!titles.has(article.title),`duplicate title: ${article.title}`);titles.add(article.title);
-      assert.ok(article.description.length>=70&&article.description.length<=250,`description: ${label}`);
+      assert.ok(article.description.length>=70&&article.description.length<=160,`description: ${label}`);
       assert.ok(article.answer.length>=100,`answer: ${label}`);
       assert.ok(visibleText(article).split(/\s+/u).length>=400,`article under400words: ${label}`);
       assert.ok(article.sections.length>=4,`sections: ${label}`);

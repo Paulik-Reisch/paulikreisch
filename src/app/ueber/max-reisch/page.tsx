@@ -7,7 +7,7 @@ import type { Metadata } from 'next';
 export async function generateMetadata(): Promise<Metadata> {
   return {
     title: "Maximilian Reisch | Autor & Stratege",
-    description: 'Lerne Maximilian Reisch kennen, einen der strategischen Köpfe hinter der satirischen Buchreihe „Hallo Welt“. Entdecke seine Rolle als Autor und Strukturschaffender des Duos.',
+    description: 'Maximilian Reisch, strategischer Kopf hinter der Schulsatire „Hallo Welt“: seine Rolle als Autor und Strukturschaffender des Duos.',
     alternates: {
       canonical: '/ueber/max-reisch',
     },

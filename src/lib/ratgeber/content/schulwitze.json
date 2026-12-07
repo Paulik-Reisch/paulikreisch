@@ -108,7 +108,7 @@
   {
     "slug": "mathe-witze",
     "title": "Mathe-Witze: 12 originale Wortspiele für den Zahlenspaß",
-    "description": "Zwölf selbst formulierte Mathe-Witze über Zahlen, Geometrie und Rechenwege. Dazu kurze Hinweise, wie du Wortspiele erzählst, ohne mathematische Begriffe zu verwechseln.",
+    "description": "Zwölf selbst formulierte Mathe-Witze über Zahlen, Geometrie und Rechenwege, plus Tipps zum Erzählen ohne verwechselte Fachbegriffe.",
     "answer": "Mathehumor spielt mit Doppeldeutigkeiten und bekannten Aufgaben. Er muss keine Formel ersetzen; wenn ein Witz einen Fachbegriff benutzt, sollte die Pointe trotzdem verständlich bleiben. Hier kommen zwölf kurze Einfälle für Mathepause, Karte oder Tafelrand.",
     "sections": [
       {
@@ -268,7 +268,7 @@
   {
     "slug": "physik-chemie-witze",
     "title": "Physik- und Chemie-Witze: 12 harmlose Fachwortspiele",
-    "description": "Zwölf kurze Witze über Atome, Kräfte, Reaktionen und Laboralltag. Die Sammlung ist als Wortspiel gedacht und ersetzt keine Erklärung naturwissenschaftlicher Begriffe.",
+    "description": "Zwölf kurze Physik- und Chemie-Witze über Atome, Kräfte, Reaktionen und Laboralltag. Als Wortspiel gedacht, keine Erklärung der Fachbegriffe.",
     "answer": "Fachwortwitze machen bekannte Begriffe überraschend menschlich. Damit niemand den Scherz für eine Definition hält, bleiben die Pointen klar spielerisch und wissenschaftliche Aussagen werden nicht verbogen.",
     "sections": [
       {
@@ -322,7 +322,7 @@
   {
     "slug": "abi-witze-sprueche",
     "title": "Abi-Witze und Sprüche: 12 neue Zeilen für Karten und Feier",
-    "description": "Zwölf kurze, originale Abi-Sprüche mit Augenzwinkern – für Glückwunschkarte, Jahrbuch oder Rede. Dazu Tipps, wie du sie persönlich machst, ohne Prüfungsstress kleinzureden.",
+    "description": "Zwölf originale Abi-Sprüche mit Augenzwinkern für Karte, Jahrbuch oder Rede, plus Tipps, sie persönlich zu machen, ohne Prüfungsstress kleinzureden.",
     "answer": "Ein Abi-Spruch darf die lange Schulzeit feiern und zugleich anerkennen, dass Prüfungen anstrengend sein können. Die folgenden Zeilen sind humorvoll, aber freundlich. Ergänze eine konkrete Erinnerung, damit aus einem Spruch ein persönlicher Glückwunsch wird.",
     "sections": [
       {
@@ -375,7 +375,7 @@
   {
     "slug": "witz-erzaehlen-timing",
     "title": "Witz erzählen: Timing, Pausen und die Pointe am richtigen Platz",
-    "description": "Wie du eine Pointe verständlich erzählst: kurz vorbereiten, Schlüsselwort ans Satzende setzen und nach dem Witz eine Pause lassen – mit kleinen Übungen zum Ausprobieren.",
+    "description": "Witze erzählen mit gutem Timing: kurz vorbereiten, das Schlüsselwort ans Satzende setzen, nach der Pointe pausieren. Mit Übungen zum Ausprobieren.",
     "answer": "Ein guter Witz braucht nicht nur eine Pointe, sondern auch einen klaren Aufbau. Das Publikum muss die Situation verstehen, bevor die Wendung kommt. Sprich langsam genug, setze eine kurze Pause und erkläre den Witz nur, wenn jemand danach fragt.",
     "sections": [
       {
@@ -429,7 +429,7 @@
   {
     "slug": "warum-lachen-wir",
     "title": "Warum lachen wir? Ein alltagsnaher Blick auf Humor",
-    "description": "Lachen entsteht in unterschiedlichen Situationen: bei Überraschung, gemeinsamer Freude oder auch Nervosität. Dieser Überblick erklärt vorsichtig, wie man Humor im Miteinander wahrnimmt, ohne eine einzige Ursache zu behaupten.",
+    "description": "Warum lachen wir? Überraschung, gemeinsame Freude, auch Nervosität: ein vorsichtiger Überblick, wie Humor im Miteinander entsteht.",
     "answer": "Menschen lachen aus vielen Gründen, und nicht jedes Lachen bedeutet dasselbe. Ein Witz kann überraschend sein, ein gemeinsamer Moment erleichtert wirken oder eine peinliche Situation überspielen. Deshalb lohnt es sich, auf Kontext und Reaktion zu achten, statt Lachen automatisch als Zustimmung zu lesen.",
     "sections": [
       {
@@ -482,7 +482,7 @@
   {
     "slug": "witze-fuer-elternabend",
     "title": "Witze für den Elternabend: 12 freundliche Eisbrecher",
-    "description": "Zwölf kurze, harmlose Schulwitze für eine lockere Runde am Elternabend – plus Hinweise, wie Humor den Abend auflockert, ohne Anliegen oder einzelne Schüler:innen kleinzureden.",
+    "description": "Zwölf kurze, harmlose Schulwitze für den Elternabend, dazu Hinweise, wie Humor die Runde auflockert, ohne Anliegen kleinzureden.",
     "answer": "Ein Elternabend ist vor allem ein Ort für Austausch über Schule und Kinder. Ein kurzer Witz kann eine angespannte Pause auflockern, ersetzt aber keine sachliche Klärung. Die Sammlung bleibt bei Ranzen, Stundenplänen und Elternalltag.",
     "sections": [
       {
@@ -535,7 +535,7 @@
   {
     "slug": "pausensprueche",
     "title": "Pausensprüche: 15 kurze Zeilen für den Schulhof",
-    "description": "Fünfzehn freundliche Sprüche für Pause, Klassenchat oder Karte – von motivierend bis albern. Dazu Hinweise, welche Sprüche verbinden und welche besser in der Schublade bleiben.",
+    "description": "Fünfzehn freundliche Pausensprüche für Klassenchat oder Karte, von motivierend bis albern, dazu Hinweise, welche besser in der Schublade bleiben.",
     "answer": "Ein Pausenspruch darf kurz und lustig sein, sollte aber niemanden wegen Aussehen, Herkunft, Noten oder persönlicher Lage treffen. Diese Sammlung setzt auf gemeinsame Schulmomente und positive Zeilen, die sich leicht merken lassen.",
     "sections": [
       {
