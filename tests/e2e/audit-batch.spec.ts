@@ -83,10 +83,10 @@ test('XML sitemap includes approved pages and excludes retired or noindex routes
   expect(xml).toContain('https://paulikreisch.de/gpt</loc>');
   expect(xml).not.toContain('/autoren/');
   expect(xml).not.toContain('/game-labs');
-  expect(xml).toContain('https://paulikreisch.de/games</loc>');
-  expect(xml).toContain('https://paulikreisch.de/sudoku</loc>');
+  expect(xml).not.toContain('https://paulikreisch.de/games</loc>');
+  expect(xml).not.toContain('https://paulikreisch.de/sudoku</loc>');
   expect(xml).not.toContain('https://paulikreisch.de/worthaft</loc>');
-  expect(xml).toContain('https://paulikreisch.de/worthaft/ueber</loc>');
+  expect(xml).not.toContain('https://paulikreisch.de/worthaft/ueber</loc>');
 });
 
 test('retired author routes return 404 without removing current author pages', async ({ request }) => {

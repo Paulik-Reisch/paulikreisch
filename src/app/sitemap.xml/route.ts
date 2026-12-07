@@ -29,9 +29,6 @@ export async function GET() {
     { path: '/ueber/philipp-paulik', priority: 0.6, changefreq: 'monthly' },
     { path: '/ueber/max-reisch', priority: 0.6, changefreq: 'monthly' },
     { path: '/ueber/luin-schiffbauer', priority: 0.6, changefreq: 'monthly' },
-    { path: '/games', priority: 0.7, changefreq: 'weekly' },
-    { path: '/sudoku', priority: 0.8, changefreq: 'daily' },
-    { path: '/worthaft/ueber', priority: 0.6, changefreq: 'monthly' },
     { path: '/ratgeber', priority: 0.85, changefreq: 'weekly' },
     { path: '/ratgeber/satire-schreiben', priority: 0.85, changefreq: 'monthly' },
     { path: '/ratgeber/zeugnissprache', priority: 0.85, changefreq: 'monthly' },
@@ -44,7 +41,6 @@ export async function GET() {
     { path: '/ratgeber/typisch-deutsch', priority: 0.75, changefreq: 'monthly' },
     { path: '/ratgeber/etikette', priority: 0.75, changefreq: 'monthly' },
     { path: '/gpt', priority: 0.4, changefreq: 'monthly' },
-    { path: '/buchhandlung-paulik-reisch', priority: 0.5, changefreq: 'monthly' },
     { path: '/sitemap', priority: 0.3, changefreq: 'monthly' },
     // legal pages (static fallback if Firestore empty)
     { path: '/impressum', priority: 0.3, changefreq: 'yearly' },

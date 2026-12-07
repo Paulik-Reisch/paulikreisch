@@ -1,7 +1,7 @@
 import { SHORT_LINK_HOSTS, SHORT_LINK_CODE } from './lib/short-links';
 import { NextResponse, type NextRequest } from 'next/server';
 import {
-  GAMES_ACCOUNT_API_PATH, GAMES_HOST, GAMES_ORIGIN, GAMES_WORD_DEFINITION_PATH, WORTHAFT_CANONICAL, WORTHAFT_PATH, WORTHAFT_TRANSFER_PATH, isGamesAsset, isGamesCatalogAlias, isGamesPage, isGamesPlayerPath, isGamesSudokuAlias,
+  GAMES_ACCOUNT_API_PATH, GAMES_HOST, GAMES_INDEXABLE_PATHS, GAMES_ORIGIN, gamesUrl, GAMES_WORD_DEFINITION_PATH, WORTHAFT_CANONICAL, WORTHAFT_PATH, WORTHAFT_TRANSFER_PATH, isGamesAsset, isGamesCatalogAlias, isGamesPage, isGamesPlayerPath, isGamesSudokuAlias,
 } from './lib/games-host-policy';
 import { ANALYTICS_HOST, ANALYTICS_ORIGIN, MANAGER_HOST, STATIC_HOST, isHiddenManagementPath } from './lib/management-hosts';
 import {
@@ -61,12 +61,14 @@ export function middleware(request: NextRequest) {
       });
     }
     if (path === '/sitemap.xml') {
-      return new NextResponse(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>${WORTHAFT_CANONICAL}</loc></url></urlset>\n`, {
+      return new NextResponse(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${GAMES_INDEXABLE_PATHS.map((gamePath) => `<url><loc>${gamesUrl(gamePath)}</loc></url>`).join('')}</urlset>\n`, {
         headers: { 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': 'public, max-age=3600' },
       });
     }
+    // Redirect shells and player-only pages are not search landing pages. The
+    // game pages themselves are indexable here; the apex copies (kept so guest
+    // saves in the old origin stay reachable) point their canonical to this host.
     const staged = (response: NextResponse) => {
-      // The apex versions remain canonical until guest-save migration exists.
       response.headers.set('X-Robots-Tag', 'noindex, follow');
       return response;
     };
@@ -78,7 +80,7 @@ export function middleware(request: NextRequest) {
     if (path === '/') {
       const url = request.nextUrl.clone();
       url.pathname = '/games';
-      return staged(NextResponse.rewrite(url, gameRequest));
+      return NextResponse.rewrite(url, gameRequest);
     }
     if (path === '/games' || path === '/games/' || isGamesCatalogAlias(path)) return staged(move(GAMES_ORIGIN, '/'));
     // Keep the existing cookie path and permit a human-friendly bookmark.
@@ -86,7 +88,7 @@ export function middleware(request: NextRequest) {
     if (isGamesSudokuAlias(path)) return staged(move(GAMES_ORIGIN, '/sudoku'));
     if (path === WORTHAFT_PATH) return NextResponse.next(gameRequest);
     if (path === WORTHAFT_PATH + '/') return move(GAMES_ORIGIN, WORTHAFT_PATH);
-    if (isGamesPage(path)) return staged(NextResponse.next(gameRequest));
+    if (isGamesPage(path)) return isGamesPlayerPath(path) || path.endsWith('/saved-game') ? staged(NextResponse.next(gameRequest)) : NextResponse.next(gameRequest);
     if (isGamesAsset(path)) return NextResponse.next();
     return privateResponse(new NextResponse('Not found', { status: 404 }));
   }

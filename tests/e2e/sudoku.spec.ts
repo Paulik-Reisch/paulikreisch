@@ -32,7 +32,7 @@ for (const width of [320, 375, 414, 768, 1440]) {
     await expect(selected).toContainText('7');
     expect(await board.locator('[data-fixed]').allTextContents()).toEqual(clues);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', 'https://paulikreisch.de/sudoku');
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', 'https://games.paulikreisch.de/sudoku');
 
   });
 }

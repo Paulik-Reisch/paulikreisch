@@ -10,11 +10,11 @@ function request(path: string, host = games, method = 'GET', origin?: string) {
   return new NextRequest(`https://${host}${path}`, { method, headers: { host, ...(origin ? { origin } : {}) } });
 }
 
-test('Games host serves the catalog at root without redirecting the browser or indexing duplicates', () => {
+test('Games host serves the catalog at root without redirecting the browser and keeps it indexable', () => {
   const res = middleware(request('/?from=bookmark'));
   assert.equal(res.headers.get('x-middleware-rewrite'), `https://${games}/games?from=bookmark`);
   assert.equal(res.headers.get('location'), null);
-  assert.match(res.headers.get('x-robots-tag') ?? '', /noindex/);
+  assert.equal(res.headers.get('x-robots-tag'), null);
   for (const route of ['/games', '/gamelabs', '/game-labs']) {
     assert.equal(middleware(request(route + '?x=1')).headers.get('location'), `https://${games}/?x=1`);
   }
@@ -97,14 +97,19 @@ test('the public Worthaft game moves permanently, while help and the read-only e
   }
 });
 
-test('the Games sitemap contains only the indexable canonical Worthaft page', async () => {
+test('the Games sitemap lists every indexable game page on the Games host and no private page', async () => {
   const robots = middleware(request('/robots.txt'));
   assert.equal(robots.status, 200);
   assert.match(await robots.text(), /Sitemap: https:\/\/games\.paulikreisch\.de\/sitemap\.xml/);
   const sitemap = middleware(request('/sitemap.xml'));
   assert.equal(sitemap.status, 200);
   const body = await sitemap.text();
-  assert.match(body, /<loc>https:\/\/games\.paulikreisch\.de\/worthaft<\/loc>/);
-  assert.equal(body.match(/<loc>/g)?.length, 1);
-  assert.match(middleware(request('/sudoku')).headers.get('x-robots-tag') ?? '', /noindex/);
+  const locs = [...body.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => match[1]);
+  assert.deepEqual(locs, ['/', '/worthaft', '/worthaft/ueber', '/wikiland', '/sudoku', '/game-labs/bits'].map((path) => `https://${games}${path}`));
+  for (const path of ['/', '/worthaft', '/worthaft/ueber', '/wikiland', '/sudoku', '/game-labs/bits']) {
+    assert.equal(middleware(request(path)).headers.get('x-robots-tag'), null, path);
+  }
+  for (const path of ['/konto', '/stats', '/game-labs/wikiland/saved-game']) {
+    assert.match(middleware(request(path)).headers.get('x-robots-tag') ?? '', /noindex/, path);
+  }
 });
