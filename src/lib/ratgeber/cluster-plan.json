@@ -528,5 +528,35 @@
       "slug": "wann-logopaedie",
       "keyword": "wann zur logopädie"
     }
+  ],
+  "satire-ironie": [
+    {
+      "slug": "ironie-erklaert",
+      "keyword": "ironie erklaert"
+    },
+    {
+      "slug": "sarkasmus-und-ironie",
+      "keyword": "sarkasmus und ironie"
+    },
+    {
+      "slug": "parodie-persiflage-travestie",
+      "keyword": "parodie persiflage travestie"
+    },
+    {
+      "slug": "ironie-erkennen-im-text",
+      "keyword": "ironie erkennen im text"
+    },
+    {
+      "slug": "ironie-beispiele-alltag",
+      "keyword": "ironie beispiele alltag"
+    },
+    {
+      "slug": "ironie-im-netz-missverstaendnisse",
+      "keyword": "ironie im netz missverstaendnisse"
+    },
+    {
+      "slug": "satire-oder-fake-news",
+      "keyword": "satire oder fake news"
+    }
   ]
 }
