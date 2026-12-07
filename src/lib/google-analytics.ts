@@ -30,6 +30,6 @@ export function trackGoogleEvent(win: { gtag?: (...args: unknown[]) => void }, n
 
 /** Event for a clicked call to action: which step (leseprobe, buch, newsletter) on which path. */
 export function ctaEventParams(kind: string | null | undefined, path: string): Record<string, string> | null {
-  if (!kind || !['leseprobe', 'buch', 'newsletter'].includes(kind)) return null;
+  if (!kind || !['leseprobe', 'buch', 'newsletter', 'tool'].includes(kind)) return null;
   return { cta: kind, page_path: path };
 }

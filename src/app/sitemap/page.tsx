@@ -41,6 +41,7 @@ const sitemapData: SitemapNode[] = [
     description: 'Bücher und Leseproben',
     children: [
       { label: 'Leseprobe „Hallo Welt“', href: '/leseprobe', icon: BookOpen, description: 'Ausgewählte veröffentlichte Kapitel lesen' },
+      { label: 'Zungenbrecher-Trainer', href: '/zungenbrecher-trainer', icon: BookOpen, description: 'Deutlich sprechen üben' },
       { label: 'Buchhandlung', href: '/shop', icon: BookOpen, description: 'Unsere Bücher & Publikationen' },
     ],
   },
