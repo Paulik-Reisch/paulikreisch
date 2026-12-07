@@ -42,6 +42,7 @@ export async function GET() {
     { path: '/ratgeber/typisch-deutsch', priority: 0.75, changefreq: 'monthly' },
     { path: '/ratgeber/karneval', priority: 0.75, changefreq: 'monthly' },
     { path: '/ratgeber/brot', priority: 0.75, changefreq: 'monthly' },
+    { path: '/ratgeber/baustellen', priority: 0.75, changefreq: 'monthly' },
     { path: '/ratgeber/business-knigge', priority: 0.75, changefreq: 'monthly' },
     { path: '/ratgeber/satire-ironie', priority: 0.75, changefreq: 'monthly' },
     { path: '/ratgeber/deutlich-sprechen', priority: 0.75, changefreq: 'monthly' },

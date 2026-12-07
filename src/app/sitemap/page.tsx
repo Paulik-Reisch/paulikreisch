@@ -62,6 +62,7 @@ const sitemapData: SitemapNode[] = [
       { label: 'Typisch deutsch', href: '/ratgeber/typisch-deutsch', description: '12 Eigenheiten-Kapitel' },
       { label: 'Karneval', href: '/ratgeber/karneval', description: 'Karneval, Fasching und Fastnacht' },
       { label: 'Brot und Brotkultur', href: '/ratgeber/brot', description: 'Brotsorten, Backen und Brötchen-Namen' },
+      { label: 'Baustellen', href: '/ratgeber/baustellen', description: 'Baustellen, Schilder und Baulärm' },
       { label: 'Business-Knigge', href: '/ratgeber/business-knigge', description: 'Umgangsformen im Berufsalltag' },
       { label: 'Satire und Ironie', href: '/ratgeber/satire-ironie', description: 'Ironie, Sarkasmus und Parodie unterscheiden' },
       { label: 'Deutlich sprechen', href: '/ratgeber/deutlich-sprechen', description: 'Artikulation, Tempo und Stimme' },
