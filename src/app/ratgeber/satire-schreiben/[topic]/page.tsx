@@ -7,7 +7,7 @@ export const dynamicParams = false;
 export function generateStaticParams(){return getGuideArticles(pillar.slug).map(article=>({topic:article.slug}));}
 export async function generateMetadata({params}:{params:Promise<{topic:string}>}){
  const {topic}=await params;const article=getGuideArticle(pillar.slug,topic);if(!article)notFound();
- return guideMetadata(article.title,article.description,'/ratgeber/satire-schreiben/'+article.slug,true);
+ return guideMetadata(article.seoTitle??article.title,article.description,'/ratgeber/satire-schreiben/'+article.slug,true);
 }
 export default async function Page({params}:{params:Promise<{topic:string}>}){
  const {topic}=await params;const article=getGuideArticle(pillar.slug,topic);if(!article)notFound();

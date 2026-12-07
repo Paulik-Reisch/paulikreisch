@@ -2,6 +2,7 @@
   {
     "slug": "baustellen-dauer",
     "title": "Warum dauern Baustellen so lange? Ursachen verständlich erklärt",
+    "seoTitle": "Warum dauern Baustellen so lange? Ursachen",
     "description": "Warum eine Baustelle länger wirkt als ihr Zeitplan: Planung, Leitungen, Verkehr und verständliche Fragen für Anwohner:innen.",
     "answer": "Baustellen dauern unterschiedlich lang, weil unter der sichtbaren Fahrbahn oft mehrere Arbeiten koordiniert werden müssen: Planung, Leitungen, Genehmigungen, Bauabläufe, Verkehrssicherung und Wetter. Eine einzelne Ursache erklärt selten den ganzen Zeitplan.",
     "sections": [
@@ -52,6 +53,7 @@
   {
     "slug": "karneval-erklaerung",
     "title": "Was ist Karneval? Ursprung, Ablauf und regionale Unterschiede",
+    "seoTitle": "Was ist Karneval? Ursprung und Unterschiede",
     "description": "Karneval einfach erklärt: die wichtigsten Tage, regionale Namen und Hinweise für den ersten Besuch – ohne eine Region zur ganzen Republik zu erklären.",
     "answer": "Karneval ist eine saisonale Feierzeit mit Umzügen, Kostümen und Veranstaltungen. Namen, Traditionen und Intensität unterscheiden sich regional: Im Rheinland sagt man oft Karneval, andernorts Fasching oder Fastnacht.",
     "sections": [
@@ -252,6 +254,7 @@
   {
     "slug": "grillfleisch-eskalation",
     "title": "Grillen in Deutschland: Gewohnheit, Regeln und gute Nachbarschaft",
+    "seoTitle": "Grillen in Deutschland: Regeln und Nachbarschaft",
     "description": "Grillen als Sommerritual – mit praktischen Hinweisen zu Hausordnung, Rauch, Rücksicht und vegetarischen Gästen.",
     "answer": "Grillen ist eine beliebte Freizeitform, aber kein exklusiv deutsches Ritual und nicht überall gleich geregelt. Gerät, Ort, Hausordnung, Mietvertrag und örtliche Vorgaben können relevant sein; Rauch und Lärm bleiben Fragen der Rücksichtnahme.",
     "sections": [
@@ -302,6 +305,7 @@
   {
     "slug": "deutsche-brot-sorten",
     "title": "Deutsche Brotsorten: Vielfalt, Namen und wie man sie auswählt",
+    "seoTitle": "Deutsche Brotsorten: Vielfalt und Auswahl",
     "description": "Ein alltagstauglicher Überblick über Roggen-, Misch- und Vollkornbrot sowie regionale Namen – ohne Fantasiezahlen zur Sortenvielfalt.",
     "answer": "Brot in Deutschland umfasst viele regionale und handwerkliche Varianten. Begriffe wie Roggenmischbrot oder Vollkornbrot geben Hinweise auf Zutaten und Herstellung; genaue Zusammensetzung und Geschmack unterscheiden sich je Bäckerei und Produkt.",
     "sections": [
@@ -352,6 +356,7 @@
   {
     "slug": "wetter-smalltalk",
     "title": "Small Talk übers Wetter: Einstieg, Antworten und höflicher Ausstieg",
+    "seoTitle": "Small Talk übers Wetter: Einstieg und Ausstieg",
     "description": "Wettergespräche im Alltag: wann sie funktionieren, wie daraus ein echtes Gespräch wird und wie man höflich das Thema wechselt.",
     "answer": "Wetter ist ein leicht zugängliches Small-Talk-Thema, weil viele Menschen dieselbe Situation erleben können. Es ist aber kein exklusiv deutsches Gesprächsmuster und muss nicht zum Gespräch über Klima, Urlaub oder Lebensplanung führen.",
     "sections": [
@@ -402,6 +407,7 @@
   {
     "slug": "deutsche-im-ausland",
     "title": "Deutsche im Urlaub: Klischees erkennen und respektvoll reisen",
+    "seoTitle": "Deutsche im Urlaub: Klischees und Respekt",
     "description": "Urlaubsklischees einordnen und praktische Hinweise für respektvollen Umgang mit Gastgeber:innen, Regeln und lokaler Kultur.",
     "answer": "Klischees über deutsche Reisende bündeln einzelne Beobachtungen, beschreiben aber keine ganze Gruppe. Rücksichtsvoll reisen heißt, lokale Hinweise zu prüfen, Menschen nicht als Kulisse zu behandeln und Unsicherheit höflich anzusprechen.",
     "sections": [
@@ -508,6 +514,7 @@
   {
     "slug": "versicherungen-deutschland",
     "title": "Warum gibt es in Deutschland so viele Versicherungen? Überblick statt Kaufempfehlung",
+    "seoTitle": "Warum so viele Versicherungen in Deutschland?",
     "description": "Pflicht, freiwilliger Schutz und persönliche Risiken auseinanderhalten – mit Beispielen, ohne pauschale Produkt- oder Kaufempfehlungen.",
     "answer": "In Deutschland gibt es gesetzlich vorgeschriebene Versicherungen, tarifliche oder vertragliche Anforderungen und freiwillige Produkte. Welche davon für eine Person wichtig sind, hängt von Lebenslage, Risiko und geltenden Regeln ab; pauschale Kaufempfehlungen wären unseriös.",
     "sections": [
@@ -568,6 +575,7 @@
   {
     "slug": "sonntagsruhe",
     "title": "Sonntagsruhe: Was gilt, und warum die Regeln regional variieren",
+    "seoTitle": "Sonntagsruhe: Was gilt, was regional abweicht",
     "description": "Verfassungsrechtlicher Ausgangspunkt, Unterschiede zwischen Ländern und praktische Hinweise für Lärm und Arbeiten am Sonntag.",
     "answer": "Sonntage und staatlich anerkannte Feiertage stehen unter verfassungsrechtlichem Schutz als Tage der Arbeitsruhe und seelischen Erhebung. Konkrete Regeln zu Arbeit, Lärm und Ausnahmen ergeben sich zusätzlich aus Bundes- und Landesrecht und können regional variieren.",
     "sections": [
