@@ -102,8 +102,6 @@
 .artDot { fill: var(--rust); }
 
 .section { scroll-margin-top: .75rem; }
-.sectionHead { margin-bottom: 2.4rem; }
-.sectionHead h2 { margin: 0; font: 700 clamp(2rem, 4vw, 3.4rem)/1.12 var(--heading); letter-spacing: -.05em; }
 
 .dailyGrid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(.9rem, 2vw, 1.5rem); }
 .gameCard { min-width: 0; }

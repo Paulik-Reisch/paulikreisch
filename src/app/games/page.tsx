@@ -197,10 +197,6 @@ export default async function GamesPage() {
           </section>
 
           <section className={`${styles.shell} ${styles.section}`} id="taegliche-raetsel" aria-label="Spiele">
-            <div className={styles.sectionHead}>
-              <p className={styles.eyebrow}>Heute im Angebot</p>
-              <h2>Vier Rätsel, eine Pause.</h2>
-            </div>
             <div className={styles.dailyGrid}>
               {dailyGames.map(game => <GameCard key={game.id} game={game} />)}
             </div>
