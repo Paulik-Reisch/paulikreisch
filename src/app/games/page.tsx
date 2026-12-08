@@ -70,42 +70,39 @@ const dailyGames: readonly Game[] = [
 function HeroArt() {
   return (
     <svg className={styles.heroArt} viewBox="0 0 570 440" fill="none" aria-hidden="true">
-      <path d="M75 328c84 87 259 94 368-5C552 224 552 76 471 44c-63-25-127 36-141 101-21 99 97 108 146 55" stroke="#a9beff" strokeOpacity=".62" strokeWidth="1.5" strokeDasharray="5 7"/>
-      <circle cx="296" cy="214" r="141" fill="#ffffff" opacity=".10"/>
-      <circle cx="296" cy="214" r="179" stroke="#bccbff" strokeOpacity=".26"/>
-      <g transform="translate(113 100) rotate(-13 126 116)">
-        <rect x="11" y="13" width="218" height="218" rx="26" fill="#102562" opacity=".5"/>
-        <rect width="218" height="218" rx="26" fill="#fffdf3"/>
-        <path d="M9 34a25 25 0 0 1 25-25h150a25 25 0 0 1 25 25v150a25 25 0 0 1-25 25H34a25 25 0 0 1-25-25Z" stroke="#151b36" strokeWidth="2"/>
-        <path d="M31 84h156M31 136h156M84 30v157M136 30v157" stroke="#151b36" strokeWidth="2"/>
-        <rect x="86" y="86" width="48" height="48" fill="#ffe04f"/>
-        <g fill="#151b36" fontFamily="var(--font-inter), sans-serif" fontSize="33" fontWeight="700" textAnchor="middle">
+      <path className={styles.artRing} d="M75 328c84 87 259 94 368-5C552 224 552 76 471 44c-63-25-127 36-141 101-21 99 97 108 146 55" strokeWidth="1.5" strokeDasharray="5 7"/>
+      <circle className={styles.artDisc} cx="296" cy="214" r="150"/>
+      <g transform="translate(113 100) rotate(-9 126 116)">
+        <rect className={styles.artShadow} x="11" y="13" width="218" height="218"/>
+        <rect className={styles.artCard} width="218" height="218"/>
+        <path className={styles.artLine} d="M31 84h156M31 136h156M84 30v157M136 30v157"/>
+        <rect className={styles.artAccent} x="86" y="86" width="48" height="48"/>
+        <g className={styles.artText} fontSize="33" textAnchor="middle">
           <text x="58" y="69">7</text><text x="110" y="69">2</text><text x="163" y="121">4</text>
           <text x="110" y="121">9</text><text x="58" y="174">3</text><text x="163" y="174">6</text>
         </g>
       </g>
-      <g transform="translate(316 242) rotate(15 86 55)">
-        <rect x="10" y="11" width="162" height="97" rx="23" fill="#102562" opacity=".62"/>
-        <rect width="162" height="97" rx="23" fill="#ffe04f"/>
-        <path d="M53 48h98" stroke="#151b36" strokeWidth="1.5" strokeOpacity=".28"/>
-        <rect x="18" y="17" width="31" height="30" rx="7" fill="#151b36"/>
-        <rect x="18" y="50" width="31" height="30" rx="7" fill="#151b36"/>
-        <rect x="55" y="17" width="31" height="30" rx="7" fill="#fffdf3"/>
-        <rect x="92" y="50" width="31" height="30" rx="7" fill="#173ba3"/>
-        <rect x="92" y="17" width="31" height="30" rx="7" fill="#fffdf3"/>
-        <g fill="#fffdf3" fontFamily="var(--font-inter), sans-serif" fontSize="20" fontWeight="700" textAnchor="middle">
-          <text x="33.5" y="39">0</text><text x="33.5" y="72">1</text><text x="107.5" y="72">0</text>
+      <g transform="translate(316 242) rotate(9 86 55)">
+        <rect className={styles.artShadow} x="10" y="11" width="162" height="97"/>
+        <rect className={styles.artGreen} width="162" height="97"/>
+        <rect className={styles.artAccent} x="18" y="17" width="31" height="30"/>
+        <rect className={styles.artPaper} x="18" y="50" width="31" height="30"/>
+        <rect className={styles.artPaper} x="55" y="17" width="31" height="30"/>
+        <rect className={styles.artAccent} x="92" y="50" width="31" height="30"/>
+        <rect className={styles.artPaper} x="92" y="17" width="31" height="30"/>
+        <rect className={styles.artAccent} x="129" y="17" width="23" height="30"/>
+        <g className={styles.artInk} fontFamily="var(--font-lora), Georgia, serif" fontSize="20" fontWeight="700" textAnchor="middle">
+          <text x="33.5" y="39">0</text><text x="33.5" y="72">1</text><text x="107.5" y="72">0</text><text x="71" y="39">1</text><text x="107.5" y="39">1</text>
         </g>
-        <text x="71" y="39" fill="#151b36" fontFamily="var(--font-inter), sans-serif" fontSize="20" fontWeight="700" textAnchor="middle">1</text>
       </g>
-      <g transform="translate(358 62) rotate(13 64 41)">
-        <rect x="7" y="8" width="133" height="85" rx="21" fill="#102562" opacity=".65"/>
-        <rect width="133" height="85" rx="21" fill="#c4d2ff"/>
-        <path d="M23 27h50m-50 13h82M23 54h57" stroke="#112365" strokeWidth="8" strokeLinecap="round"/>
-        <path d="m99 66 8 8 13-16" stroke="#112365" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/>
+      <g transform="translate(358 62) rotate(6 64 41)">
+        <rect className={styles.artShadow} x="7" y="8" width="133" height="85"/>
+        <rect className={styles.artCard} width="133" height="85"/>
+        <path className={styles.artStroke} d="M23 27h50m-50 13h82M23 54h57" strokeWidth="8" strokeLinecap="square"/>
+        <path className={styles.artStroke} d="m99 66 8 8 13-16" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/>
       </g>
-      <path d="M76 137v42m-21-21h42M510 130v38m-19-19h38M263 353v35m-17-18h34" stroke="#ffe04f" strokeWidth="5" strokeLinecap="round"/>
-      <circle cx="98" cy="329" r="6" fill="#ffe04f"/><circle cx="426" cy="364" r="7" fill="#9ab6ff"/>
+      <path className={styles.artSpark} d="M76 137v42m-21-21h42M510 130v38m-19-19h38M263 353v35m-17-18h34" strokeWidth="5" strokeLinecap="round"/>
+      <circle className={styles.artDot} cx="98" cy="329" r="6"/><circle className={styles.artDot} cx="426" cy="364" r="7"/>
     </svg>
   );
 }
@@ -161,7 +158,7 @@ function GameCard({ game }: { game: Game }) {
           <h2>{game.title}</h2>
           <p className={styles.gameDescription}>{game.description}</p>
           <span className={styles.gameLink} aria-hidden="true">
-            Spielen <ArrowUpRight size={17} />
+            Spielen <ArrowUpRight size={15} />
           </span>
         </div>
       </Link>
@@ -188,10 +185,11 @@ export default async function GamesPage() {
           <section className={styles.hero} aria-labelledby="games-title">
             <div className={styles.heroInner}>
               <div className={styles.heroContent}>
+                <p className={styles.eyebrow}>Das tägliche Rätsel</p>
                 <h1 id="games-title">Zeit für eine<br className={styles.heroBreak} /> Denkpause<span>.</span></h1>
-                <p>Wörter finden, Artikel aufdecken, Zahlen knacken. In jedem Spiel wartet heute dasselbe Rätsel auf alle.</p>
+                <p className={styles.lead}>Wörter finden, Artikel aufdecken, Zahlen knacken. In jedem Spiel wartet heute dasselbe Rätsel auf alle.</p>
                 <a className={styles.heroLink} href="#taegliche-raetsel">
-                  Spiele entdecken <ArrowDown size={18} aria-hidden="true" />
+                  Spiele entdecken <ArrowDown size={15} aria-hidden="true" />
                 </a>
               </div>
               <HeroArt />
@@ -199,6 +197,10 @@ export default async function GamesPage() {
           </section>
 
           <section className={`${styles.shell} ${styles.section}`} id="taegliche-raetsel" aria-label="Spiele">
+            <div className={styles.sectionHead}>
+              <p className={styles.eyebrow}>Heute im Angebot</p>
+              <h2>Vier Rätsel, eine Pause.</h2>
+            </div>
             <div className={styles.dailyGrid}>
               {dailyGames.map(game => <GameCard key={game.id} game={game} />)}
             </div>
