@@ -6,6 +6,7 @@ import * as DialogPrimitive from '@radix-ui/react-dialog';
 import Link from 'next/link';
 import { Logo } from '@/components/ui/logo';
 import { ThemeToggle } from '@/components/theme-toggle';
+import { PUBLIC_ORIGIN } from '@/lib/admin-host-policy';
 
 const button = 'inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-[10px] border-2 border-[#1d1a15] bg-white px-4 py-2 text-[0.9rem] font-semibold text-[#1d1a15] shadow-[0_3px_0_#1d1a15] transition-[transform,box-shadow,background-color] hover:-translate-y-px hover:bg-[#f7f2e7] hover:shadow-[0_4px_0_#1d1a15] active:translate-y-px active:shadow-[0_1px_0_#1d1a15] dark:border-[#6b6353] dark:bg-[#2a251e] dark:text-[#f2ede3] dark:shadow-[0_3px_0_#000000] dark:hover:bg-[#332d24] dark:hover:shadow-[0_4px_0_#000000] dark:active:shadow-[0_1px_0_#000000]';
 
@@ -50,7 +51,7 @@ export function GamesMenu({ homeHref, mainHref }: { homeHref: string; mainHref: 
             </button>
           </div>
           <nav aria-label="Hauptnavigation" className="flex flex-col gap-4 overflow-y-auto px-6 py-6">
-            <Link href={homeHref} onClick={() => setOpen(false)} className={button}>Startseite</Link>
+            <a href={`${PUBLIC_ORIGIN}/`} className={button}>Startseite</a>
             <a href={mainHref} className={button}>Über Paulik &amp; Reisch <ArrowUpRight size={17} aria-hidden="true" /></a>
           </nav>
           <div className="flex items-center justify-between gap-3 border-t border-[#e8ddd0]/80 px-6 py-4 dark:border-[#3a352d]/80">
