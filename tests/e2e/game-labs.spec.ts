@@ -20,7 +20,7 @@ for (const width of [320, 390, 1440]) {
     expect(heroBox?.width).toBe(width);
     await page.getByRole('button', { name: 'Menü öffnen' }).click();
     const navigation = page.getByRole('dialog', { name: 'Navigation' }).getByRole('navigation', { name: 'Hauptnavigation' });
-    await expect(navigation.getByRole('link', { name: 'Startseite' })).toHaveAttribute('href', '/games');
+    await expect(navigation.getByRole('link', { name: 'Startseite' })).toHaveAttribute('href', 'https://paulikreisch.de/');
     await expect(navigation.getByRole('link', { name: 'Über Paulik & Reisch' })).toHaveAttribute('href', 'https://paulikreisch.de/ueber/autoren');
     await page.keyboard.press('Escape');
     await expect(page.getByRole('contentinfo').getByRole('heading', { name: 'Kontakt' })).toBeVisible();

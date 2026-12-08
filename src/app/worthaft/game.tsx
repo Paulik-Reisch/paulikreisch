@@ -65,6 +65,9 @@ import {
   type InvalidWorthaftWord,
 } from '@/lib/worthaft-invalid-word';
 
+/** Tanz der Buchstaben endet nach ca. 2 s, das Konfetti läuft ca. 4 s aus. */
+const WIN_POPUP_DELAY_MS = 3500;
+
 const fireWorthaftFireworks = () => {
   const duration = 5 * 1000;
   const animationEnd = Date.now() + duration;
@@ -1168,11 +1171,16 @@ export default function WorthaftGame({
             setGameState('won');
             completionRef.current = true;
             // 🎆 Fireworks — respektiert Animationen-Einstellung
+            // Das Ergebnis-Popup wartet, bis Buchstabentanz und Konfetti gelaufen sind.
+            let winPopupDelay = 0;
             try {
               const raw = worthaftStorage.getItem('worthaft-settings');
               const parsed = raw ? JSON.parse(raw) : {};
               const animOn = parsed.animationsEnabled !== false;
-              if (animOn && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) fireWorthaftFireworks();
+              if (animOn && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+                fireWorthaftFireworks();
+                winPopupDelay = WIN_POPUP_DELAY_MS;
+              }
             } catch { /* Let the result display even if animations are unavailable. */ }
             setRowTimes(newRowTimes);
             setCurrentGuess(Array(WORD_LENGTH).fill('')); // Clear current guess
@@ -1182,7 +1190,8 @@ export default function WorthaftGame({
             clearWorthaftRowStart(worthaftStorage);
             saveState(newGuesses, 'won', newLetterStatuses, hotTip, newRowTimes);
             setIsCompletedToday(true);
-            setIsDialogOpen(true);
+            if (winPopupDelay > 0) window.setTimeout(() => setIsDialogOpen(true), winPopupDelay);
+            else setIsDialogOpen(true);
             return;
         }
 
