@@ -1,7 +1,6 @@
-.nav, .clearance { display: none; }
+.nav { display: none; }
 
 @media screen and (max-width: 767px) {
-  .clearance { display: block; height: calc(76px + env(safe-area-inset-bottom, 0px)); }
   :global(html):has(.nav) { scroll-padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
   .nav {
     display: grid;

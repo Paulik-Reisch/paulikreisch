@@ -23,7 +23,6 @@ export function GamesMobileNavigation({ pathname }: { pathname: string }) {
   return (
     <>
       <GamesNavScroll />
-      <div className={styles.clearance} aria-hidden="true" />
       <nav className={styles.nav} aria-label="Games-Navigation">
         {items.map(({ href, label, Icon }) => (
           <a key={href} href={href}
