@@ -1,4 +1,5 @@
 import { WORDS } from './worthaft-words';
+import { withoutWorthaftExample } from './worthaft-definition-text';
 
 const allowedWords = new Set(WORDS);
 const MAX_REQUEST_BYTES = 256;
@@ -76,7 +77,7 @@ export function createDefinitionHandler(dependencies: Dependencies) {
           messages: [
             {
               role: 'system',
-              content: 'Du erklärst Wörter für das deutsche Worträtsel Worthaft. Erkläre das angegebene Wort auf Deutsch in zwei bis drei kurzen, leicht verständlichen Sätzen. Nenne seine übliche Bedeutung und ein kurzes Beispiel. Bei mehreren Bedeutungen nenne die häufigste. Wenn du unsicher bist, sage das ehrlich. Antworte ausschließlich mit der Erklärung als Klartext, ohne Markdown, Überschrift oder Einleitung.',
+              content: 'Du erklärst Wörter für das deutsche Worträtsel Worthaft. Erkläre die übliche Bedeutung des angegebenen Wortes auf Deutsch in ein bis drei kurzen, leicht verständlichen Sätzen. Verwende keine Beispiele, keine Beispielsätze und keine Anwendungsbeispiele. Bei mehreren Bedeutungen nenne die häufigste. Wenn du unsicher bist, sage das ehrlich. Antworte ausschließlich mit der Erklärung als Klartext, ohne Markdown, Überschrift oder Einleitung.',
             },
             { role: 'user', content: word },
           ],
@@ -93,7 +94,8 @@ export function createDefinitionHandler(dependencies: Dependencies) {
       if (typeof content !== 'string' || !content.trim() || content.length > 2000) {
         throw new DefinitionError(503, 'Es konnte gerade keine Worterklärung erstellt werden.');
       }
-      const definition = content.trim();
+      const definition = withoutWorthaftExample(content);
+      if (!definition) throw new DefinitionError(503, 'Es konnte gerade keine Worterklärung erstellt werden.');
       if (cache.size >= MAX_CACHE_ENTRIES) cache.delete(cache.keys().next().value!);
       cache.set(word, { definition, expires: now() + CACHE_TTL_MS });
       return definition;
