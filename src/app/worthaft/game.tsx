@@ -21,7 +21,7 @@ import {
 } from "@/components/ui/dialog";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet";
 import { useIsMobile } from '@/hooks/use-mobile';
-import { ArrowRight, Delete, HelpCircle, Volume2, VolumeX, Flame, Settings as Gear, Music, Info, Sparkles, Check } from 'lucide-react';
+import { ArrowRight, Delete, HelpCircle, Volume2, VolumeX, Flame, Settings as Gear, Music, Info, Sparkles, Check, KeyboardOff } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -265,6 +265,41 @@ const Keyboard = ({ onChar, onEnter, onDelete, letterStatuses, onHotTip, hotTip,
   );
 };
 
+// Bei ausgeblendeter Bildschirmtastatur (nur Desktop) sitzt der Heiße Tipp als
+// runde Flamme rechts neben der aktiven Zeile und wandert mit. Nach der Nutzung
+// zeigt ein Kästchen an derselben Stelle den verratenen Buchstaben, weil keine
+// Tastatur-Taste mehr markiert werden kann.
+const HiddenKeyboardHotTip = ({ hotTip, tipAvailable, onHotTip, animationsEnabled, activeRow, tileHeight }: {
+    hotTip: HotTip | null;
+    tipAvailable: boolean;
+    onHotTip: () => void;
+    animationsEnabled: boolean;
+    activeRow: number;
+    tileHeight: number;
+}) => {
+    if (!hotTip && !tipAvailable) return null;
+    return (
+        <div className="absolute flex -translate-y-1/2 flex-col items-center" style={{ left: 'calc(100% + 12px)', top: `${activeRow * (tileHeight + 6) + tileHeight / 2}px` }} data-testid="worthaft-hidden-keyboard-tip">
+            {hotTip ? (
+                <span
+                    className={cn(
+                        'worthaft-tip-key flex h-9 w-9 items-center justify-center rounded-[5px] border bg-muted font-bold uppercase',
+                        animationsEnabled && 'worthaft-tip-key-animated',
+                    )}
+                    aria-label={`Heißer Tipp: ${hotTip.letter} kommt im Lösungswort vor.`}
+                >
+                    {hotTip.letter}
+                </span>
+            ) : (
+                <Button variant="outline" size="icon" onClick={onHotTip} aria-label="Heißer Tipp – einen Buchstaben verraten"
+                    className="h-11 w-11 rounded-full border-orange-500/60 text-orange-500 shadow-sm hover:text-orange-600">
+                    <Flame className="h-5 w-5" />
+                </Button>
+            )}
+        </div>
+    );
+};
+
 const Grid = ({ guesses, currentGuess, isShaking, currentRowIndex, activeIndex, onCellClick, gameState, settings, isCelebrating, winningRowRef }: {
     isCelebrating: boolean;
     winningRowRef: React.RefObject<HTMLDivElement>;
@@ -369,10 +404,11 @@ const Grid = ({ guesses, currentGuess, isShaking, currentRowIndex, activeIndex, 
 };
 
 
-const HotTipDisplay = ({ isOpen, onOpenChange, onAccept }: {
+const HotTipDisplay = ({ isOpen, onOpenChange, onAccept, keyboardHidden = false }: {
     isOpen: boolean;
     onOpenChange: (open: boolean) => void;
     onAccept: () => void;
+    keyboardHidden?: boolean;
 }) => {
     const isMobile = useIsMobile();
 
@@ -383,7 +419,9 @@ const HotTipDisplay = ({ isOpen, onOpenChange, onAccept }: {
                     Heißer Tipp! 🔥
                 </DialogTitle>
                 <DialogDescription className="pt-2 text-balance">
-                    Der Joker markiert einen Buchstaben auf der Tastatur, der im Lösungswort vorkommt. Finde selbst heraus, an welche Stelle er gehört. Du kannst den Tipp einmal pro Tag nutzen.
+                    {keyboardHidden
+                        ? 'Der Joker verrät einen Buchstaben, der im Lösungswort vorkommt. Finde selbst heraus, an welche Stelle er gehört. Du kannst den Tipp einmal pro Tag nutzen.'
+                        : 'Der Joker markiert einen Buchstaben auf der Tastatur, der im Lösungswort vorkommt. Finde selbst heraus, an welche Stelle er gehört. Du kannst den Tipp einmal pro Tag nutzen.'}
                 </DialogDescription>
             </DialogHeader>
             <DialogFooter className="mt-6 flex-col-reverse sm:flex-row gap-2">
@@ -547,6 +585,22 @@ const WorthaftSettingsDialog = ({
               </select>
             </div>
           </fieldset>
+          {!isMobile && (
+            <div className="flex items-center justify-between gap-3 rounded-md border p-3">
+              <div className="flex items-center gap-2">
+                <KeyboardOff className="h-5 w-5" />
+                <div className="flex flex-col">
+                  <Label htmlFor="worthaft-setting-hide-keyboard" className="text-sm font-medium">Bildschirmtastatur ausblenden</Label>
+                  <span className="text-xs text-muted-foreground">Nur am Desktop. Der heiße Tipp wandert mit der aktiven Zeile neben dem Spielfeld.</span>
+                </div>
+              </div>
+              <Checkbox
+                id="worthaft-setting-hide-keyboard"
+                checked={settings.hideKeyboard}
+                onCheckedChange={(c) => setSettings({ hideKeyboard: !!c })}
+              />
+            </div>
+          )}
           <div className="flex items-center justify-between rounded-md border p-3">
             <div className="flex items-center gap-2">
               <Flame className="h-5 w-5 text-orange-500" />
@@ -1421,6 +1475,9 @@ ${WORTHAFT_CANONICAL}`;
     };
 
     const boardWidth = Math.round(getWorthaftTileDimensions(settings.tileWidth, settings.tileHeight).width * 5 + 24);
+    // Bildschirmtastatur nur am Desktop ausblendbar: am Handy ist sie die einzige Eingabe.
+    const isMobile = useIsMobile();
+    const keyboardHidden = settings.hideKeyboard && !isMobile;
     const settingsButton = <GameSettingsButton ref={settingsButtonRef} onClick={() => setIsSettingsOpen(true)} />;
 
     return (
@@ -1432,7 +1489,7 @@ ${WORTHAFT_CANONICAL}`;
             {gamesSurface ? <GameHeader title="Worthaft" icon={<span className="worthaft-icon-shimmer [&>svg]:size-full"><WorthaftIcon /></span>}>{settingsButton}</GameHeader> : <Header actions={settingsButton} />}
             <main className="flex-1 py-2 md:py-3">
                 <div className="w-full max-w-sm mx-auto px-4 sm:px-0 flex flex-col items-center justify-start">
-                    <div className="w-full mx-auto" style={{ maxWidth: `${boardWidth}px` }}>
+                    <div className="relative w-full mx-auto" style={{ maxWidth: `${boardWidth}px` }}>
                         <Grid
                             guesses={guesses}
                             currentGuess={currentGuess}
@@ -1445,17 +1502,28 @@ ${WORTHAFT_CANONICAL}`;
                             gameState={gameState}
                             settings={settings}
                         />
-                        <Keyboard
-                            onChar={handleChar}
-                            onEnter={handleEnter}
-                            onDelete={handleDelete}
-                            letterStatuses={letterStatuses}
-                            onHotTip={() => setShowHotTipDialog(true)}
-                            hotTip={hotTip}
-                            gameState={gameState}
-                            settings={settings}
-                            boardWidth={boardWidth}
-                        />
+                        {keyboardHidden ? (
+                            <HiddenKeyboardHotTip
+                                hotTip={hotTip}
+                                tipAvailable={settings.hotTipEnabled && gameState === 'playing' && !hotTip}
+                                onHotTip={() => setShowHotTipDialog(true)}
+                                animationsEnabled={settings.animationsEnabled}
+                                activeRow={guesses.length}
+                                tileHeight={getWorthaftTileDimensions(settings.tileWidth, settings.tileHeight).height}
+                            />
+                        ) : (
+                            <Keyboard
+                                onChar={handleChar}
+                                onEnter={handleEnter}
+                                onDelete={handleDelete}
+                                letterStatuses={letterStatuses}
+                                onHotTip={() => setShowHotTipDialog(true)}
+                                hotTip={hotTip}
+                                gameState={gameState}
+                                settings={settings}
+                                boardWidth={boardWidth}
+                            />
+                        )}
                     </div>
                     {gameState !== 'playing' && !isCelebrating && (
                         <Button ref={reopenResultRef} variant="outline" type="button" className="relative z-10 mt-4"
@@ -1466,7 +1534,7 @@ ${WORTHAFT_CANONICAL}`;
                     {/* Sonnenschein-Halbkreis-Glow hinter der Tastatur (laufende Motion) */}
                     <div
                         aria-hidden
-                        className="pointer-events-none relative -mt-10 flex justify-center overflow-visible"
+                        className={cn("pointer-events-none relative -mt-10 flex justify-center overflow-visible", keyboardHidden && "hidden")}
                     >
                         <div
                             className="h-20 w-[140%] max-w-3xl animate-sun-glow rounded-[50%]"
@@ -1504,6 +1572,7 @@ ${WORTHAFT_CANONICAL}`;
                  isOpen={showHotTipDialog}
                  onOpenChange={setShowHotTipDialog}
                  onAccept={handleAcceptHotTip}
+                 keyboardHidden={keyboardHidden}
              />
              <FeedbackDrawer
                  isOpen={isFeedbackOpen}
@@ -1537,4 +1606,4 @@ ${WORTHAFT_CANONICAL}`;
             )}
         </div>
     );
-          }
+}
