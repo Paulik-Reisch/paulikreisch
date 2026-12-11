@@ -24,11 +24,31 @@ async function mockOnDemandAnonymousAuth(page: Page) {
   return () => requests;
 }
 
-async function openOptionalFeedback(page: Page) {
-  const banner = page.getByTestId('worthaft-result-banner');
-  await expect(banner.getByRole('heading', { name: 'Worttastisch!' })).toBeVisible();
-  await banner.getByRole('button', { name: 'Statistiken', exact: true }).click();
-  await banner.getByRole('button', { name: 'Feedback zum Wort', exact: true }).click();
+async function expectFeedbackBeforeResult(page: Page) {
+  await expect(page.getByRole('dialog', { name: 'Feedback', exact: true })).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByTestId('worthaft-result-banner')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Ergebnis teilen', exact: true })).toHaveCount(0);
+}
+
+for (const width of [390, 1440]) {
+  test(`feedback opens without a focused vote and keeps keyboard focus visible at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await page.route(/identitytoolkit|firestore.googleapis.com|securetoken/, route => route.abort());
+    await page.addInitScript(() => {
+      const date = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Berlin', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+      localStorage.setItem('hallowelt_cookie_consent', '{}');
+      localStorage.setItem('worthaft-daily-game', JSON.stringify({ date, status: 'won', guesses: [{ guess: 'BRUCH', statuses: Array(5).fill('correct') }], letterStatuses: {}, rowTimes: [1000] }));
+    });
+    await page.goto('/worthaft');
+    const feedback = page.getByRole('dialog', { name: 'Feedback', exact: true });
+    const positive = feedback.getByRole('button', { name: 'Ja, das Wort war gut', exact: true });
+    await expect(feedback).toBeFocused();
+    await expect(positive).not.toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(positive).toBeFocused();
+    await expect(positive).toHaveCSS('outline-style', 'auto');
+    await expect(feedback.getByRole('button', { name: 'Feedback senden' })).toHaveCount(0);
+  });
 }
 
 test('Worthaft renders the board without a client-side word-list loading screen', async ({ page }) => {
@@ -60,7 +80,7 @@ for (const width of [320, 375, 414, 768, 1440]) {
     let requests = 0;
     await page.route('**/api/worthaft/definition', route => {
       requests += 1;
-      return route.fulfill({ json: { definition: 'Ein Beispielwort mit einer kurzen deutschen Erklärung.' } });
+      return route.fulfill({ json: { definition: 'Ein Beispielwort mit einer kurzen deutschen Erklärung.\n\nBeispiel: Dieser Satz soll nicht erscheinen.' } });
     });
     await page.addInitScript(() => {
       const now = new Date();
@@ -69,7 +89,7 @@ for (const width of [320, 375, 414, 768, 1440]) {
       localStorage.setItem('worthaft-daily-game', JSON.stringify({ date, status: 'won', guesses: [{ guess: 'BRUCH', statuses: Array(5).fill('correct') }], letterStatuses: {}, rowTimes: [1000] }));
     });
     await page.goto('/worthaft');
-    await openOptionalFeedback(page);
+    await expectFeedbackBeforeResult(page);
     const skip = page.getByRole('button', { name: 'Überspringen', exact: true });
     await expect(skip).toBeVisible();
     await skip.click();
@@ -83,7 +103,12 @@ for (const width of [320, 375, 414, 768, 1440]) {
     const meaning = page.getByRole('button', { name: /^Bedeutung von / });
     await expect(meaning).toHaveText(/^[\p{L}]{5}$/u);
     await meaning.click();
-    await expect(page.getByText('Ein Beispielwort mit einer kurzen deutschen Erklärung.', { exact: true })).toBeVisible();
+    const definitionDialog = page.getByRole('dialog', { name: /^Was bedeutet .+\?$/ });
+    await expect(definitionDialog.getByText('Dein Wort des Tages, kurz erklärt.', { exact: true })).toHaveCount(0);
+    await expect(definitionDialog.locator('.lucide-book-open')).toHaveCount(0);
+    await expect(definitionDialog.getByText('Dieser Satz soll nicht erscheinen.', { exact: false })).toHaveCount(0);
+    await expect(definitionDialog.getByText('Ein Beispielwort mit einer kurzen deutschen Erklärung.', { exact: true })).toBeVisible();
+    await expect(definitionDialog.getByText('Mit KI erklärt · Die Erklärung kann Fehler enthalten.', { exact: true })).toBeVisible();
     expect(requests).toBe(1);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     expect(await page.evaluate(() => Object.keys(localStorage).filter(key => key.startsWith('worthaft-feedback-')).map(key => localStorage.getItem(key)))).toEqual(['skipped']);
@@ -128,10 +153,13 @@ test('positive Worthaft feedback is local: no Auth or Firestore requests', async
     localStorage.removeItem(`worthaft-feedback-${date}`);
   });
   await page.goto('/worthaft');
-  await openOptionalFeedback(page);
+  await expectFeedbackBeforeResult(page);
   await page.getByRole('button', { name: 'Ja, das Wort war gut' }).click();
   await page.getByRole('button', { name: 'Feedback senden', exact: true }).click();
   await expect(page.getByText('Danke für Dein Feedback!', { exact: true })).toBeVisible();
+  await expect(page.getByTestId('worthaft-result-banner')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Schließen', exact: true }).click();
+  await expect(page.getByRole('dialog', { name: 'Worttastisch!', exact: true })).toBeVisible();
   expect(networkRequests).toEqual([]);
   expect(await page.evaluate(() => {
     const now = new Date();
@@ -152,7 +180,7 @@ test('negative Worthaft feedback attempts a Firestore write', async ({ page }) =
     localStorage.setItem('worthaft-daily-game', JSON.stringify({ date, status: 'won', guesses: [{ guess: 'BRUCH', statuses: Array(5).fill('correct') }], letterStatuses: {}, rowTimes: [1000] }));
   });
   await page.goto('/worthaft');
-  await openOptionalFeedback(page);
+  await expectFeedbackBeforeResult(page);
   await page.getByRole('button', { name: 'Nein, das Wort war nicht gut' }).click();
   await page.getByRole('button', { name: 'ist kein (deutsches) Wort.' }).click();
   expect(authRequests()).toBe(0);
@@ -345,27 +373,72 @@ test('Worthaft remembers separate desktop and mobile result layouts and keeps st
 });
 
 
-for (const width of [375, 1440]) {
-  test(`Worthaft winning shows the outcome without advancing a timer at ${width}px`, async ({ page }) => {
+async function playWinningGuess(page: Page) {
+  const response = await page.goto('/worthaft');
+  // Match the answer already sent to the game, regardless of the current daily word source.
+  const wire = (await response!.text()).replace(/\\"/g, '"');
+  const solution = wire.match(/"dailyWord":"([A-ZÄÖÜẞ]{5})"/u)?.[1];
+  expect(solution).toBeTruthy();
+  await expect(page.getByTestId('worthaft-keyboard').getByRole('button', { name: 'Wort prüfen' })).toBeEnabled();
+  return async () => {
+    await page.keyboard.type(solution!.toLocaleLowerCase('de'));
+    await page.keyboard.press('Enter');
+  };
+}
+
+for (const { width, disabled } of [{ width: 375, disabled: true }, { width: 1440, disabled: false }]) {
+  const motion = disabled ? 'disabled' : 'reduced';
+  test(`a winning guess opens feedback immediately with ${motion} animation`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
+    if (!disabled) await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.route(/identitytoolkit|firestore.googleapis.com|securetoken/, route => route.abort());
+    await page.addInitScript(({ disabled }) => {
+      localStorage.setItem('hallowelt_cookie_consent', '{}');
+      localStorage.setItem('worthaft-settings', JSON.stringify({ animationsEnabled: !disabled }));
+    }, { disabled });
+    const submit = await playWinningGuess(page);
+    await page.clock.install();
+    await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 500);
+    await submit();
+    await expectFeedbackBeforeResult(page);
+    await expect(page.locator('body > canvas')).toHaveCount(0);
+    await expect(page.getByTestId('worthaft-grid').locator('.flip-in')).toHaveCount(0);
+  });
+}
+
+for (const width of [390, 1440]) {
+  test(`the win dance and all confetti finish before feedback and sharing at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: width < 768 ? 844 : 900 });
     await page.route(/identitytoolkit|firestore.googleapis.com|securetoken/, route => route.abort());
     await page.addInitScript(() => {
       localStorage.setItem('hallowelt_cookie_consent', '{}');
-      localStorage.setItem('worthaft-settings', JSON.stringify({ animationsEnabled: false }));
+      Object.defineProperty(navigator, 'share', { configurable: true, value: async (data: ShareData) => {
+        document.documentElement.dataset.sharedResult = data.text;
+      } });
     });
-    const response = await page.goto('/worthaft');
-    // Match the answer already sent to the game, regardless of the current daily word source.
-    const wire = (await response!.text()).replace(/\\"/g, '"');
-    const solution = wire.match(/"dailyWord":"([A-ZÄÖÜẞ]{5})"/u)?.[1];
-    expect(solution).toBeTruthy();
-    await expect(page.getByTestId('worthaft-keyboard').getByRole('button', { name: 'Wort prüfen' })).toBeEnabled();
-    await page.clock.install();
-    await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 500);
-    await page.keyboard.type(solution!.toLocaleLowerCase('de'));
-    await page.keyboard.press('Enter');
-    const result = page.getByTestId('worthaft-result-banner');
-    await expect(result.getByRole('heading', { name: 'Worttastisch!' })).toBeVisible();
-    await expect(result).toHaveCSS('animation-name', 'none');
-    await expect(page.getByRole('button', { name: 'Überspringen', exact: true })).toHaveCount(0);
+    const submit = await playWinningGuess(page);
+    await submit();
+    const grid = page.getByTestId('worthaft-grid');
+    const confetti = page.locator('body > canvas');
+    await expect(grid.locator('.flip-in')).toHaveCount(5);
+    await expect(confetti).toBeVisible();
+    await expect(page.getByRole('dialog', { name: 'Feedback', exact: true })).toHaveCount(0);
+    await expect(page.getByTestId('worthaft-result-banner')).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Spielergebnis ansehen' })).toHaveCount(0);
+    // At the old 3.5 s cutoff, confetti is still playing and no popup is visible.
+    await page.waitForTimeout(3500);
+    await expect(confetti).toBeVisible();
+    await expect(page.getByRole('dialog', { name: 'Feedback', exact: true })).toHaveCount(0);
+    await expect(page.getByTestId('worthaft-result-banner')).toHaveCount(0);
+    await expectFeedbackBeforeResult(page);
+    await expect(confetti).toHaveCount(0);
+    await expect.poll(() => grid.evaluate(el => el.getAnimations({ subtree: true })
+      .filter(a => a.playState === 'running').length)).toBe(0);
+    await page.getByRole('button', { name: 'Überspringen' }).click();
+    await expect(page.getByRole('dialog', { name: 'Feedback', exact: true })).toHaveCount(0);
+    const result = page.getByRole('dialog', { name: 'Worttastisch!', exact: true });
+    await expect(result).toBeVisible();
+    await result.getByRole('button', { name: 'Ergebnis teilen', exact: true }).click();
+    await expect(page.locator('html')).toHaveAttribute('data-shared-result', /Mein Ergebnis: 1 \/ 6/);
   });
 }
