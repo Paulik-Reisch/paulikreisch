@@ -591,7 +591,7 @@ const WorthaftSettingsDialog = ({
                 <KeyboardOff className="h-5 w-5" />
                 <div className="flex flex-col">
                   <Label htmlFor="worthaft-setting-hide-keyboard" className="text-sm font-medium">Bildschirmtastatur ausblenden</Label>
-                  <span className="text-xs text-muted-foreground">Nur am Desktop. Der heiße Tipp wandert unter das Spielfeld.</span>
+                  <span className="text-xs text-muted-foreground">Nur am Desktop. Der heiße Tipp wandert mit der aktiven Zeile neben dem Spielfeld.</span>
                 </div>
               </div>
               <Checkbox
@@ -1606,4 +1606,4 @@ ${WORTHAFT_CANONICAL}`;
             )}
         </div>
     );
-          }
+}
