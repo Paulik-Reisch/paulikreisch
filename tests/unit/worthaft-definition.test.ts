@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createDefinitionHandler, normalizeDefinitionWord } from '../../src/lib/worthaft-definition';
 
+import { withoutWorthaftExample } from '../../src/lib/worthaft-definition-text';
+
 const request = (word: unknown) => new Request('https://worthaft.example/api/worthaft/definition', {
   method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ word }),
 });
@@ -48,6 +50,7 @@ test('keeps credentials server-side and uses the requested model with bounded to
     assert.equal(body.model, 'openrouter/free');
     assert.equal(body.max_tokens, 260);
     assert.equal(body.messages[1].content, 'birne');
+    assert.match(body.messages[0].content, /keine Beispiele, keine Beispielsätze/);
     return completion();
   } });
   const response = await handler(request('BIRNE'));
@@ -55,6 +58,31 @@ test('keeps credentials server-side and uses the requested model with bounded to
   assert.equal(response.headers.get('cache-control'), 'no-store');
   assert.deepEqual(await response.json(), { word: 'birne', definition: 'Eine Birne ist eine Frucht.' });
   await handler(request('birne'));
+  assert.equal(calls, 1);
+});
+
+test('separates explicitly labeled example sentences without cutting definition prose', () => {
+  const definition = 'Eine Birne ist eine Frucht. Sie kann beispielsweise grün oder gelb sein.';
+  for (const suffix of ['\n\nBeispiel: „Eine reife Birne.“', ' Beispielsatz: „Sie isst eine Birne.“', '\n- **Beispiel:** „Sie isst eine Birne.“']) {
+    assert.equal(withoutWorthaftExample(definition + suffix), definition);
+  }
+  const prose = 'Ein Beispiel ist ein Fall, der etwas erläutert. Es gehört hier zur Definition.';
+  assert.equal(withoutWorthaftExample(prose), prose);
+  assert.equal(withoutWorthaftExample('Beispiel: „Sie isst eine Birne.“'), '');
+});
+
+test('does not serve or cache a labeled example returned by the provider', async () => {
+  const definition = 'Eine Birne ist die Frucht des Birnbaums.';
+  let calls = 0;
+  const handler = createDefinitionHandler({
+    apiKey: () => 'secret',
+    fetch: async () => {
+      calls++;
+      return Response.json({ choices: [{ message: { content: definition + '\n\nBeispiel: „Sie isst eine Birne.“' } }] });
+    },
+  });
+  assert.deepEqual(await (await handler(request('birne'))).json(), { word: 'birne', definition });
+  assert.deepEqual(await (await handler(request('birne'))).json(), { word: 'birne', definition });
   assert.equal(calls, 1);
 });
 

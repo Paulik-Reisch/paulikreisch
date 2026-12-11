@@ -40,13 +40,13 @@ export default function FeedbackDrawer({
   onOpenChange,
   solution,
   onSubmitted,
-  onClose,
+  onAfterClose,
 }: {
   isOpen: boolean;
   onOpenChange: (open: boolean) => void;
   solution: string;
   onSubmitted?: () => void;
-  onClose?: () => void;
+  onAfterClose: () => void;
 }) {
   const isMobile = useIsMobile();
   const [step, setStep] = useState<Step>('ask');
@@ -284,7 +284,7 @@ export default function FeedbackDrawer({
               <Check className="h-8 w-8" />
             </span>
             <h2 className="font-headline mb-1.5 text-xl font-extrabold">Danke für Dein Feedback!</h2>
-            <Button variant="outline" onClick={() => (onClose ? onClose() : onOpenChange(false))} className="rounded-full px-6">
+            <Button variant="outline" onClick={() => onOpenChange(false)} className="rounded-full px-6">
               Schließen
             </Button>
           </motion.div>
@@ -304,10 +304,25 @@ export default function FeedbackDrawer({
     </>
   );
 
+  const handleOpenAutoFocus = (event: Event) => {
+    // Focus the dialog itself so neither vote looks preselected. Tab still
+    // moves into its controls and shows the normal keyboard focus indicator.
+    if (event.target instanceof HTMLElement) {
+      event.preventDefault();
+      event.target.focus({ preventScroll: true });
+    }
+  };
+
+  const handleCloseAutoFocus = (event: Event) => {
+    event.preventDefault();
+    // A breakpoint change can unmount the active dialog while it is still open.
+    if (!isOpen) onAfterClose();
+  };
+
   if (isMobile) {
     return (
       <Sheet open={isOpen} onOpenChange={onOpenChange}>
-        <SheetContent side="bottom" className="p-0 pt-0 max-h-[90vh] overflow-y-auto rounded-t-lg">
+        <SheetContent side="bottom" onOpenAutoFocus={handleOpenAutoFocus} onCloseAutoFocus={handleCloseAutoFocus} className="p-0 pt-0 max-h-[90vh] overflow-y-auto rounded-t-lg outline-none motion-reduce:animate-none">
           <div className="p-6">
             <SheetHeader className="text-left sr-only">
               <SheetTitle>Feedback</SheetTitle>
@@ -322,7 +337,7 @@ export default function FeedbackDrawer({
 
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
-      <DialogContent className="p-0 max-w-sm rounded-t-lg overflow-hidden">
+      <DialogContent onOpenAutoFocus={handleOpenAutoFocus} onCloseAutoFocus={handleCloseAutoFocus} className="p-0 max-w-sm rounded-t-lg overflow-hidden outline-none motion-reduce:animate-none">
         <div className="p-6">
           <DialogHeader className="sr-only">
             <DialogTitle>Feedback</DialogTitle>

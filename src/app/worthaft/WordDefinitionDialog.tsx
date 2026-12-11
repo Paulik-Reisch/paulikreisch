@@ -1,11 +1,12 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { BookOpen, Loader2, RotateCcw } from 'lucide-react';
+import { Loader2, RotateCcw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { useIsMobile } from '@/hooks/use-mobile';
+import { withoutWorthaftExample } from '@/lib/worthaft-definition-text';
 
 export default function WordDefinitionDialog({ word, triggerClassName }: { word: string; triggerClassName?: string }) {
   const [open, setOpen] = useState(false);
@@ -34,10 +35,12 @@ export default function WordDefinitionDialog({ word, triggerClassName }: { word:
         });
         const data: unknown = await response.json();
         if (!response.ok || !data || typeof data !== 'object' || !('definition' in data)
-          || typeof data.definition !== 'string' || !data.definition.trim()) {
+          || typeof data.definition !== 'string') {
           throw new Error('Definition unavailable');
         }
-        if (!controller.signal.aborted) setDefinition(data.definition.trim());
+        const text = withoutWorthaftExample(data.definition);
+        if (!text) throw new Error('Definition unavailable');
+        if (!controller.signal.aborted) setDefinition(text);
       } catch {
         if (!controller.signal.aborted) {
           setError('Die Erklärung ist gerade nicht verfügbar. Versuche es gleich noch einmal.');
@@ -53,17 +56,10 @@ export default function WordDefinitionDialog({ word, triggerClassName }: { word:
   const Trigger = isMobile ? SheetTrigger : DialogTrigger;
   const Header = isMobile ? SheetHeader : DialogHeader;
   const Title = isMobile ? SheetTitle : DialogTitle;
-  const Description = isMobile ? SheetDescription : DialogDescription;
   const content = (
     <>
-      <Header className="text-left space-y-3">
-        <span aria-hidden="true" className="flex h-11 w-11 items-center justify-center rounded-2xl bg-primary/10 text-primary">
-          <BookOpen className="h-5 w-5" />
-        </span>
-        <div>
-          <Title className="font-headline text-2xl">Was bedeutet {word}?</Title>
-          <Description className="mt-1">Dein Wort des Tages, kurz erklärt.</Description>
-        </div>
+      <Header className="pr-6 text-left">
+        <Title className="font-headline text-2xl">Was bedeutet {word}?</Title>
       </Header>
       <div className="mt-5 rounded-2xl border bg-muted/40 p-4 sm:p-5" aria-live="polite" aria-busy={!definition && !error}>
         {definition ? (
@@ -95,11 +91,11 @@ export default function WordDefinitionDialog({ word, triggerClassName }: { word:
         </button>
       </Trigger>
       {isMobile ? (
-        <SheetContent side="bottom" className="max-h-[85dvh] overflow-y-auto rounded-t-3xl px-5 pt-6 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+        <SheetContent side="bottom" aria-describedby={undefined} className="max-h-[85dvh] overflow-y-auto rounded-t-3xl px-5 pt-6 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
           {content}
         </SheetContent>
       ) : (
-        <DialogContent className="max-h-[85dvh] max-w-md overflow-y-auto rounded-2xl p-6">
+        <DialogContent aria-describedby={undefined} className="max-h-[85dvh] max-w-md overflow-y-auto rounded-2xl p-6">
           {content}
         </DialogContent>
       )}
