@@ -182,3 +182,17 @@ test('older v1 backups leave destination layouts alone, but backups with explici
   value(applyWorthaftImport(target, explicit, true));
   assert.deepEqual(JSON.parse(target.getItem(keys.settings)!), settings);
 });
+
+test('backups from before hideKeyboard import cleanly and keep the destination choice', () => {
+  const local = { ...DEFAULT_WORTHAFT_SETTINGS, palette: 'classic', hideKeyboard: true };
+  const oldSettings: Partial<typeof settings> = { ...settings };
+  delete oldSettings.hideKeyboard;
+  const target = storage({ [keys.settings]: local });
+  const preview = value(prepareWorthaftImport(target, value(read({ ...fixture, settings: oldSettings })), TODAY, solution));
+  value(applyWorthaftImport(target, preview, true));
+  assert.deepEqual(JSON.parse(target.getItem(keys.settings)!), { ...settings, hideKeyboard: true });
+
+  const explicit = value(prepareWorthaftImport(target, value(read({ ...fixture, settings: { ...settings, hideKeyboard: false } })), TODAY, solution));
+  value(applyWorthaftImport(target, explicit, true));
+  assert.deepEqual(JSON.parse(target.getItem(keys.settings)!), { ...settings, hideKeyboard: false });
+});
