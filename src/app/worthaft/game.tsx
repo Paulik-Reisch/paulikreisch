@@ -65,21 +65,34 @@ import {
   type InvalidWorthaftWord,
 } from '@/lib/worthaft-invalid-word';
 
-/** Tanz der Buchstaben endet nach ca. 2 s, das Konfetti läuft ca. 4 s aus. */
-const WIN_POPUP_DELAY_MS = 3500;
-
-const fireWorthaftFireworks = () => {
-  const duration = 5 * 1000;
-  const animationEnd = Date.now() + duration;
+const startWorthaftFireworks = () => {
+  const fire = confetti.create(undefined, { useWorker: true, resize: true, disableForReducedMotion: true });
+  const duration = 5000;
+  const animationEnd = performance.now() + duration;
   const defaults: Parameters<typeof confetti>[0] = { startVelocity: 30, spread: 360, ticks: 60, zIndex: 9999 };
   const randomInRange = (min: number, max: number) => Math.random() * (max - min) + min;
+  let finish!: () => void;
+  const finished = new Promise<void>(resolve => { finish = resolve; });
+  let lastBurst: ReturnType<typeof fire> = null;
   const interval = window.setInterval(() => {
-    const timeLeft = animationEnd - Date.now();
-    if (timeLeft <= 0) return clearInterval(interval);
-    const particleCount = 50 * (timeLeft / duration);
-    confetti({ ...defaults, particleCount, origin: { x: randomInRange(0.1, 0.3), y: Math.random() - 0.2 } });
-    confetti({ ...defaults, particleCount, origin: { x: randomInRange(0.7, 0.9), y: Math.random() - 0.2 } });
+    const timeLeft = animationEnd - performance.now();
+    if (timeLeft <= 0) {
+      window.clearInterval(interval);
+      // canvas-confetti resolves when the last particles leave the canvas.
+      void Promise.resolve(lastBurst).then(finish, finish);
+      return;
+    }
+    try {
+      const particleCount = 50 * (timeLeft / duration);
+      fire({ ...defaults, particleCount, origin: { x: randomInRange(0.1, 0.3), y: Math.random() - 0.2 } });
+      lastBurst = fire({ ...defaults, particleCount, origin: { x: randomInRange(0.7, 0.9), y: Math.random() - 0.2 } });
+    } catch {
+      window.clearInterval(interval);
+      try { fire.reset(); } catch { /* There is no usable canvas. */ }
+      finish();
+    }
   }, 250);
+  return { finished, cancel: () => { window.clearInterval(interval); fire.reset(); finish(); } };
 };
 
 const loadSettings = (): WorthaftSettings => {
@@ -252,7 +265,9 @@ const Keyboard = ({ onChar, onEnter, onDelete, letterStatuses, onHotTip, hotTip,
   );
 };
 
-const Grid = ({ guesses, currentGuess, isShaking, currentRowIndex, activeIndex, onCellClick, gameState, settings }: {
+const Grid = ({ guesses, currentGuess, isShaking, currentRowIndex, activeIndex, onCellClick, gameState, settings, isCelebrating, winningRowRef }: {
+    isCelebrating: boolean;
+    winningRowRef: React.RefObject<HTMLDivElement>;
     guesses: { guess: string; statuses: LetterStatus[] }[];
     currentGuess: string[];
     isShaking: boolean;
@@ -277,7 +292,7 @@ const Grid = ({ guesses, currentGuess, isShaking, currentRowIndex, activeIndex, 
         const isWonRow = rowIndex === winningRowIndex;
 
         return (
-        <div key={rowIndex} className={cn(
+        <div key={rowIndex} ref={isWonRow ? winningRowRef : undefined} className={cn(
           "grid grid-cols-5 gap-1.5 relative",
           isShaking && rowIndex === currentRowIndex && "animate-shake",
         )}>
@@ -295,7 +310,7 @@ const Grid = ({ guesses, currentGuess, isShaking, currentRowIndex, activeIndex, 
             const status: LetterStatus = guessInfo?.statuses[colIndex] || 'empty';
             const isCellEditable = canInteractWithWorthaftGame(gameState) && isCurrentRow;
 
-            const anims = settings.animationsEnabled;
+            const anims = settings.animationsEnabled && (!isWonRow || isCelebrating);
             const isSubmittedRow = !!guessInfo;
 
             // Flip nur für bereits eingereichte Reihen (wenn Animationen an).
@@ -333,7 +348,7 @@ const Grid = ({ guesses, currentGuess, isShaking, currentRowIndex, activeIndex, 
                         isCellEditable && 'cursor-pointer',
                         isCurrentRow && hasLetter && 'border-muted-foreground',
                         isCellEditable && activeIndex === colIndex && 'border-primary ring-2 ring-primary scale-105',
-                        anims && isSubmittedRow && 'flip-in'
+                        anims && isSubmittedRow && 'flip-in motion-reduce:!animate-none'
                     )}
                     style={{
                       aspectRatio: `${tileDimensions.width} / ${tileDimensions.height}`,
@@ -807,6 +822,10 @@ export default function WorthaftGame({
     const reopenResultRef = useRef<HTMLButtonElement>(null);
     const settingsButtonRef = useRef<HTMLButtonElement>(null);
     const completionRef = useRef(false);
+    const feedbackClosedRef = useRef(false);
+    const winningRowRef = useRef<HTMLDivElement>(null);
+    const completionTimeout = useRef<ReturnType<typeof setTimeout>>();
+    const [isCelebrating, setIsCelebrating] = useState(false);
     const [isCompletedToday, setIsCompletedToday] = useState(false);
     const [timeToNextGame, setTimeToNextGame] = useState('');
     const [isShaking, setIsShaking] = useState(false);
@@ -825,6 +844,41 @@ export default function WorthaftGame({
     const inactivityTimerRef = useRef<NodeJS.Timeout | null>(null);
     const [isHotTipPopupDisabled, setIsHotTipPopupDisabled] = useState(false);
     const getTodayString = () => dailyDate;
+
+    const showCompletion = useCallback(() => {
+        clearTimeout(completionTimeout.current);
+        if (feedbackClosedRef.current || hasWorthaftFeedbackDecision(worthaftStorage, dailyDate)) setIsDialogOpen(true);
+        else setIsFeedbackOpen(true);
+    }, [dailyDate]);
+
+    useEffect(() => {
+        if (!isCelebrating) return;
+        const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+        if (!settings.animationsEnabled || motion.matches) {
+            setIsCelebrating(false);
+            showCompletion();
+            return;
+        }
+        let cancelled = false;
+        const fireworks = startWorthaftFireworks();
+        const dance = winningRowRef.current?.getAnimations?.({ subtree: true }) ?? [];
+        const showPopup = () => {
+            if (cancelled) return;
+            setIsCelebrating(false);
+            showCompletion();
+        };
+        void Promise.all([
+            fireworks.finished,
+            Promise.allSettled(dance.map(animation => animation.finished)),
+        ]).then(showPopup);
+        const onMotionChange = () => { if (motion.matches) showPopup(); };
+        motion.addEventListener('change', onMotionChange);
+        return () => {
+            cancelled = true;
+            motion.removeEventListener('change', onMotionChange);
+            fireworks.cancel();
+        };
+    }, [isCelebrating, settings.animationsEnabled, showCompletion]);
 
     // Format a duration in ms as M:SS (or M:SS for tens of minutes).
     const formatDuration = (ms: number) => {
@@ -914,7 +968,6 @@ export default function WorthaftGame({
     }, [settings.musicEnabled, isMuted]);
 
     useEffect(() => {
-        let completionTimeout: ReturnType<typeof setTimeout> | undefined;
         const initializeGame = () => {
             setIsWordListReady(true);
 
@@ -961,17 +1014,8 @@ export default function WorthaftGame({
                         if (dailyState.status === 'won' || dailyState.status === 'lost') {
                             completedToday = true;
                             setIsCompletedToday(true);
-                            if (dailyState.status === 'won') {
-                                setIsDialogOpen(true);
-                            } else {
-                                completionTimeout = setTimeout(() => {
-                                    if (hasWorthaftFeedbackDecision(worthaftStorage, todayStr)) {
-                                        setIsDialogOpen(true);
-                                    } else {
-                                        setIsFeedbackOpen(true);
-                                    }
-                                }, 2000);
-                            }
+                            if (dailyState.status === 'won') showCompletion();
+                            else completionTimeout.current = setTimeout(showCompletion, 2000);
                         }
                     }
                 } catch (e) {
@@ -993,8 +1037,8 @@ export default function WorthaftGame({
         };
 
         initializeGame();
-        return () => clearTimeout(completionTimeout);
-    }, [dailyDate, dailyWord]);
+        return () => clearTimeout(completionTimeout.current);
+    }, [dailyDate, dailyWord, showCompletion]);
 
     useEffect(() => {
         if (!isWordListReady || gameState !== 'playing') return;
@@ -1170,18 +1214,6 @@ export default function WorthaftGame({
             setLetterStatuses(newLetterStatuses);
             setGameState('won');
             completionRef.current = true;
-            // 🎆 Fireworks — respektiert Animationen-Einstellung
-            // Das Ergebnis-Popup wartet, bis Buchstabentanz und Konfetti gelaufen sind.
-            let winPopupDelay = 0;
-            try {
-              const raw = worthaftStorage.getItem('worthaft-settings');
-              const parsed = raw ? JSON.parse(raw) : {};
-              const animOn = parsed.animationsEnabled !== false;
-              if (animOn && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-                fireWorthaftFireworks();
-                winPopupDelay = WIN_POPUP_DELAY_MS;
-              }
-            } catch { /* Let the result display even if animations are unavailable. */ }
             setRowTimes(newRowTimes);
             setCurrentGuess(Array(WORD_LENGTH).fill('')); // Clear current guess
 
@@ -1190,8 +1222,11 @@ export default function WorthaftGame({
             clearWorthaftRowStart(worthaftStorage);
             saveState(newGuesses, 'won', newLetterStatuses, hotTip, newRowTimes);
             setIsCompletedToday(true);
-            if (winPopupDelay > 0) window.setTimeout(() => setIsDialogOpen(true), winPopupDelay);
-            else setIsDialogOpen(true);
+            if (settings.animationsEnabled && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+                setIsCelebrating(true);
+            } else {
+                showCompletion();
+            }
             return;
         }
 
@@ -1237,13 +1272,7 @@ export default function WorthaftGame({
             clearWorthaftRowStart(worthaftStorage);
             saveState(newGuesses, 'lost', newLetterStatuses, hotTip, newRowTimes);
             setIsCompletedToday(true);
-            setTimeout(() => {
-                if (hasWorthaftFeedbackDecision(worthaftStorage, getTodayString())) {
-                    setIsDialogOpen(true);
-                } else {
-                    setIsFeedbackOpen(true);
-                }
-            }, 1200);
+            completionTimeout.current = setTimeout(showCompletion, 1200);
         } else {
             // Game is still playing, prepare the next row
             setCurrentGuess(Array(WORD_LENGTH).fill(''));
@@ -1255,7 +1284,7 @@ export default function WorthaftGame({
             writeWorthaftRowTimer(worthaftStorage, getTodayString(), 0);
             saveState(newGuesses, 'playing', newLetterStatuses, hotTip, newRowTimes);
         }
-    }, [currentGuess, dailyDate, gameState, guesses, letterStatuses, solution, recordCompletion, toast, saveState, hotTip, rowTimes, isWordListReady, antiWords, words, router]);
+    }, [currentGuess, dailyDate, gameState, guesses, letterStatuses, solution, recordCompletion, toast, saveState, hotTip, rowTimes, isWordListReady, antiWords, words, router, settings.animationsEnabled, showCompletion]);
 
     const handleDelete = () => {
         if (gameState !== 'playing') return;
@@ -1411,6 +1440,8 @@ ${WORTHAFT_CANONICAL}`;
                             currentRowIndex={guesses.length}
                             activeIndex={activeIndex}
                             onCellClick={setActiveIndex}
+                            winningRowRef={winningRowRef}
+                            isCelebrating={isCelebrating}
                             gameState={gameState}
                             settings={settings}
                         />
@@ -1426,9 +1457,9 @@ ${WORTHAFT_CANONICAL}`;
                             boardWidth={boardWidth}
                         />
                     </div>
-                    {gameState !== 'playing' && (
+                    {gameState !== 'playing' && !isCelebrating && (
                         <Button ref={reopenResultRef} variant="outline" type="button" className="relative z-10 mt-4"
-                            onClick={() => setIsDialogOpen(true)}>
+                            onClick={showCompletion}>
                             Spielergebnis ansehen
                         </Button>
                     )}
@@ -1479,12 +1510,13 @@ ${WORTHAFT_CANONICAL}`;
                  onOpenChange={(open) => {
                      setIsFeedbackOpen(open);
                      if (!open) {
+                         feedbackClosedRef.current = true;
                          setCanGiveFeedback(!hasWorthaftFeedbackDecision(worthaftStorage, dailyDate));
-                         setIsDialogOpen(true);
                      }
                  }}
-                solution={solution}
-            />
+                 onAfterClose={() => setIsDialogOpen(true)}
+                 solution={solution}
+             />
             <WorthaftSettingsDialog
                 isOpen={isSettingsOpen}
                 onOpenChange={setIsSettingsOpen}
@@ -1505,4 +1537,4 @@ ${WORTHAFT_CANONICAL}`;
             )}
         </div>
     );
-}
+          }
