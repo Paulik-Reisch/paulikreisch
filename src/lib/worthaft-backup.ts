@@ -21,11 +21,14 @@ type LocalStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 type Stats = typeof EMPTY_WORTHAFT_STATS;
 type BackupData = { board: SavedDailyGame | null; history: WorthaftGameRecord[]; stats: Stats; settings: WorthaftSettings | null };
 type BackupFile = BackupData & { format: 'worthaft-backup'; version: 1 };
-const resultLayoutKeys = ['desktopResultLayout', 'mobileResultLayout'] as const;
-type ResultLayoutKey = (typeof resultLayoutKeys)[number];
-const isResultLayoutKey = (key: string): key is ResultLayoutKey =>
-  resultLayoutKeys.some(candidate => candidate === key);
-type DecodedBackupData = BackupData & { absentResultLayouts: ResultLayoutKey[] };
+// Einstellungen, die ein Backup weglassen darf, weil es sie bei Version 1
+// noch nicht gab. Ein fehlender Wert darf die Datei weder ungültig machen
+// noch die Wahl auf dem Zielgerät überschreiben.
+const optionalSettingsKeys = ['desktopResultLayout', 'mobileResultLayout', 'hideKeyboard'] as const;
+type OptionalSettingsKey = (typeof optionalSettingsKeys)[number];
+const isOptionalSettingsKey = (key: string): key is OptionalSettingsKey =>
+  optionalSettingsKeys.some(candidate => candidate === key);
+type DecodedBackupData = BackupData & { absentSettingsKeys: OptionalSettingsKey[] };
 
 type BackupError = 'format' | 'version' | 'size' | 'local' | 'changed' | 'write' | 'rollback';
 type Failure = { ok: false; error: BackupError };
@@ -118,12 +121,12 @@ export function readWorthaftBackupFile(raw: string, today: string): Result<Decod
       (data.board !== null && (!board || !validBoardShape(board, today))) ||
       (rawSettings !== null && (!isObject(rawSettings) || !settings ||
         !Object.entries(settings).every(([key, value]) => rawSettings[key] === value ||
-          (isResultLayoutKey(key) && !Object.prototype.hasOwnProperty.call(rawSettings, key)))))) return fail('format');
-    // Version 1 was shipped before either layout field existed. Missing
-    // options must not overwrite the choices made on the destination device.
-    const absentResultLayouts = isObject(rawSettings)
-      ? resultLayoutKeys.filter(key => !Object.prototype.hasOwnProperty.call(rawSettings, key)) : [];
-    return success({ board: board && cleanBoard(board), history, stats, settings, absentResultLayouts });
+          (isOptionalSettingsKey(key) && !Object.prototype.hasOwnProperty.call(rawSettings, key)))))) return fail('format');
+    // Version 1 was shipped before the layout fields and hideKeyboard existed.
+    // Missing options must not overwrite the choices made on the destination device.
+    const absentSettingsKeys = isObject(rawSettings)
+      ? optionalSettingsKeys.filter(key => !Object.prototype.hasOwnProperty.call(rawSettings, key)) : [];
+    return success({ board: board && cleanBoard(board), history, stats, settings, absentSettingsKeys });
   } catch { return fail('format'); }
 }
 
@@ -244,7 +247,7 @@ export function prepareWorthaftImport(
     if (history.length > MAX_RECORDS || !validStats(stats)) return fail('size');
     const restoredSettings = incoming.settings && normalizeWorthaftSettings({
       ...incoming.settings,
-      ...Object.fromEntries(incoming.absentResultLayouts.flatMap(key =>
+      ...Object.fromEntries(incoming.absentSettingsKeys.flatMap(key =>
         local.settings ? [[key, local.settings[key]]] : [])),
     });
     const settings = restoredSettings !== null && !equal(local.settings, restoredSettings);
