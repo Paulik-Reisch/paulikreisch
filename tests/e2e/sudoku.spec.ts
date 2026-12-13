@@ -4,6 +4,7 @@ import { getScheduledSudoku } from '../../src/lib/daily-sudoku';
 import { encodeSudoku, startSudoku, sudokuStorageKey } from '../../src/lib/sudoku-play-state';
 
 const today = '2026-12-06'; // First Hyper day, pinned independently of CI's clock.
+const pinnedClues = getScheduledSudoku(today).givens.filter(Boolean).map(String);
 
 test.beforeEach(async ({ page }) => {
   await page.clock.setFixedTime(new Date(`${today}T12:00:00Z`));
@@ -19,8 +20,11 @@ for (const width of [320, 375, 414, 768, 1440]) {
     const board = page.getByRole('grid', { name: /Sudoku-Spielfeld Hyper/ });
     await expect(board).toBeVisible();
     await expect(board.getByRole('gridcell')).toHaveCount(81);
-    const clues = await board.locator('[data-fixed]').allTextContents();
-    expect(clues.length).toBeGreaterThan(20);
+    // The browser clock is pinned, but SSR may show a different Hyper
+    // puzzle until the client switches to the pinned day on hydration.
+    expect(pinnedClues.length).toBeGreaterThan(20);
+    const fixed = board.locator('[data-fixed]');
+    await expect(fixed).toHaveText(pinnedClues);
     const selected = board.locator('[aria-selected="true"]');
     await expect(selected).toHaveAttribute('aria-readonly', 'false');
     if (width === 1440) {
@@ -30,7 +34,7 @@ for (const width of [320, 375, 414, 768, 1440]) {
     await expect(selected).toContainText('7');
     await page.reload();
     await expect(selected).toContainText('7');
-    expect(await board.locator('[data-fixed]').allTextContents()).toEqual(clues);
+    await expect(fixed).toHaveText(pinnedClues);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', 'https://games.paulikreisch.de/sudoku');
 
@@ -42,6 +46,9 @@ test('keyboard, notes, undo and checks keep the only daily board after reload', 
   await page.goto('/sudoku');
   const board = page.getByRole('grid', { name: /Sudoku-Spielfeld Hyper/ });
   const selected = board.locator('[aria-selected="true"]');
+  // A server-rendered Hyper board can match the grid role before hydration
+  // swaps it for the day pinned by the browser's test clock.
+  await expect(board.locator('[data-fixed]')).toHaveText(pinnedClues);
   await selected.focus();
   await page.keyboard.press('N');
   await page.keyboard.press('2');
