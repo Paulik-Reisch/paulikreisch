@@ -407,16 +407,31 @@ for (const { width, disabled } of [{ width: 375, disabled: true }, { width: 1440
 }
 
 for (const width of [390, 1440]) {
-  test(`the win dance and all confetti finish before feedback and sharing at ${width}px`, async ({ page }) => {
+  test(`feedback opens during the end of the win dance, before sharing at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: width < 768 ? 844 : 900 });
     await page.route(/identitytoolkit|firestore.googleapis.com|securetoken/, route => route.abort());
     await page.addInitScript(() => {
-      localStorage.setItem('hallowelt_cookie_consent', '{}');
+      localStorage.setItem('hallowelt_cookie_consent', JSON.stringify({ necessary: true, analytics: false, marketing: false }));
       Object.defineProperty(navigator, 'share', { configurable: true, value: async (data: ShareData) => {
         document.documentElement.dataset.sharedResult = data.text;
       } });
     });
     const submit = await playWinningGuess(page);
+    // Observe the first feedback mount, rather than racing its entrance transition.
+    await page.evaluate(() => {
+      const observer = new MutationObserver(() => {
+        if (!Array.from(document.querySelectorAll('[role="dialog"] h2')).some(title => title.textContent === 'Feedback')) return;
+        const grid = document.querySelector('[data-testid="worthaft-grid"]');
+        const animations = grid?.getAnimations({ subtree: true }) ?? [];
+        const remaining = animations.reduce((latest, animation) => {
+          const end = Number(animation.effect?.getComputedTiming().endTime ?? 0);
+          return Math.max(latest, end - Number(animation.currentTime ?? 0));
+        }, 0);
+        document.documentElement.dataset.feedbackDanceRemaining = String(Math.round(remaining));
+        observer.disconnect();
+      });
+      observer.observe(document.body, { childList: true, subtree: true });
+    });
     await submit();
     const grid = page.getByTestId('worthaft-grid');
     const confetti = page.locator('body > canvas');
@@ -425,12 +440,13 @@ for (const width of [390, 1440]) {
     await expect(page.getByRole('dialog', { name: 'Feedback', exact: true })).toHaveCount(0);
     await expect(page.getByTestId('worthaft-result-banner')).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Spielergebnis ansehen' })).toHaveCount(0);
-    // At the old 3.5 s cutoff, confetti is still playing and no popup is visible.
-    await page.waitForTimeout(3500);
-    await expect(confetti).toBeVisible();
-    await expect(page.getByRole('dialog', { name: 'Feedback', exact: true })).toHaveCount(0);
-    await expect(page.getByTestId('worthaft-result-banner')).toHaveCount(0);
+    // The celebration should fit the roughly two-second dance, not the old
+    // five-second fireworks loop. The bound allows for rendering under CI load.
+    await expect(page.getByRole('dialog', { name: 'Feedback', exact: true })).toBeVisible({ timeout: 3500 });
     await expectFeedbackBeforeResult(page);
+    const remaining = Number(await page.locator('html').getAttribute('data-feedback-dance-remaining'));
+    expect(remaining).toBeGreaterThan(0);
+    expect(remaining).toBeLessThanOrEqual(650);
     await expect(confetti).toHaveCount(0);
     await expect.poll(() => grid.evaluate(el => el.getAnimations({ subtree: true })
       .filter(a => a.playState === 'running').length)).toBe(0);
@@ -440,5 +456,34 @@ for (const width of [390, 1440]) {
     await expect(result).toBeVisible();
     await result.getByRole('button', { name: 'Ergebnis teilen', exact: true }).click();
     await expect(page.locator('html')).toHaveAttribute('data-shared-result', /Mein Ergebnis: 1 \/ 6/);
+  });
+}
+
+for (const dismissWith of ['close button', 'Escape']) {
+  test(`closing the result via ${dismissWith} restores focus without a footer jump`, async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 570 });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.route(/identitytoolkit|firestore.googleapis.com|securetoken/, route => route.abort());
+    await page.addInitScript(() => {
+      const date = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Berlin', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+      localStorage.setItem('hallowelt_cookie_consent', JSON.stringify({ necessary: true, analytics: false, marketing: false }));
+      localStorage.setItem(`worthaft-feedback-${date}`, 'skipped');
+      localStorage.setItem('worthaft-daily-game', JSON.stringify({
+        date, status: 'won', guesses: [{ guess: 'BIRNE', statuses: Array(5).fill('correct') }], letterStatuses: {}, rowTimes: [25000],
+      }));
+    });
+    await page.goto('/worthaft');
+    const result = page.getByRole('dialog', { name: 'Worttastisch!', exact: true });
+    await expect(result).toBeVisible();
+    const reopen = page.getByRole('button', { name: 'Spielergebnis ansehen', includeHidden: true });
+    const scrollBefore = await page.evaluate(() => window.scrollY);
+    expect((await reopen.boundingBox())!.y).toBeGreaterThan(570);
+
+    if (dismissWith === 'Escape') await page.keyboard.press('Escape');
+    else await result.getByRole('button', { name: 'Ergebnis schließen' }).click();
+
+    await expect(result).toHaveCount(0);
+    await expect(reopen).toBeFocused();
+    expect(await page.evaluate(() => window.scrollY)).toBe(scrollBefore);
   });
 }

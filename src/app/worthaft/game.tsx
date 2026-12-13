@@ -67,9 +67,10 @@ import {
 
 const startWorthaftFireworks = () => {
   const fire = confetti.create(undefined, { useWorker: true, resize: true, disableForReducedMotion: true });
-  const duration = 5000;
-  const animationEnd = performance.now() + duration;
-  const defaults: Parameters<typeof confetti>[0] = { startVelocity: 30, spread: 360, ticks: 60, zIndex: 9999 };
+  // Stop emitting early so the last particles can fade during the letter dance.
+  const burstDuration = 1000;
+  const animationEnd = performance.now() + burstDuration;
+  const defaults: Parameters<typeof confetti>[0] = { startVelocity: 30, spread: 360, ticks: 45, zIndex: 9999 };
   const randomInRange = (min: number, max: number) => Math.random() * (max - min) + min;
   let finish!: () => void;
   const finished = new Promise<void>(resolve => { finish = resolve; });
@@ -83,7 +84,7 @@ const startWorthaftFireworks = () => {
       return;
     }
     try {
-      const particleCount = 50 * (timeLeft / duration);
+      const particleCount = 65 * (timeLeft / burstDuration);
       fire({ ...defaults, particleCount, origin: { x: randomInRange(0.1, 0.3), y: Math.random() - 0.2 } });
       lastBurst = fire({ ...defaults, particleCount, origin: { x: randomInRange(0.7, 0.9), y: Math.random() - 0.2 } });
     } catch {
@@ -914,21 +915,39 @@ export default function WorthaftGame({
             return;
         }
         let cancelled = false;
+        let popupShown = false;
         const fireworks = startWorthaftFireworks();
         const dance = winningRowRef.current?.getAnimations?.({ subtree: true }) ?? [];
         const showPopup = () => {
+            if (cancelled || popupShown) return;
+            popupShown = true;
+            showCompletion();
+        };
+        // The short fireworks normally finish first. Start the popup during the
+        // last half-second of the dance without cancelling either effect.
+        const danceRemaining = Math.max(0, ...dance.map(animation => {
+            const end = animation.effect?.getComputedTiming().endTime;
+            return typeof end === 'number' && Number.isFinite(end)
+                ? end - (typeof animation.currentTime === 'number' ? animation.currentTime : 0)
+                : 0;
+        }));
+        const popupTimer = danceRemaining > 0
+            ? window.setTimeout(showPopup, Math.max(0, danceRemaining - 500))
+            : undefined;
+        const finishCelebration = () => {
             if (cancelled) return;
             setIsCelebrating(false);
-            showCompletion();
+            showPopup();
         };
         void Promise.all([
             fireworks.finished,
             Promise.allSettled(dance.map(animation => animation.finished)),
-        ]).then(showPopup);
-        const onMotionChange = () => { if (motion.matches) showPopup(); };
+        ]).then(finishCelebration);
+        const onMotionChange = () => { if (motion.matches) finishCelebration(); };
         motion.addEventListener('change', onMotionChange);
         return () => {
             cancelled = true;
+            window.clearTimeout(popupTimer);
             motion.removeEventListener('change', onMotionChange);
             fireworks.cancel();
         };
@@ -1565,7 +1584,7 @@ ${WORTHAFT_CANONICAL}`;
                         setIsDialogOpen(false);
                         setIsFeedbackOpen(true);
                     } : undefined}
-                    onRestoreFocus={() => { if (!isFeedbackOpen) reopenResultRef.current?.focus(); }}
+                    onRestoreFocus={() => { if (!isFeedbackOpen) reopenResultRef.current?.focus({ preventScroll: true }); }}
                 />
             )}
              <HotTipDisplay
