@@ -19,8 +19,12 @@ for (const width of [320, 375, 414, 768, 1440]) {
     const board = page.getByRole('grid', { name: /Sudoku-Spielfeld Hyper/ });
     await expect(board).toBeVisible();
     await expect(board.getByRole('gridcell')).toHaveCount(81);
-    const clues = await board.locator('[data-fixed]').allTextContents();
+    // The browser clock is pinned, but SSR may show a different Hyper
+    // puzzle until the client switches to the pinned day on hydration.
+    const clues = getScheduledSudoku(today).givens.filter(Boolean).map(String);
     expect(clues.length).toBeGreaterThan(20);
+    const fixed = board.locator('[data-fixed]');
+    await expect(fixed).toHaveText(clues);
     const selected = board.locator('[aria-selected="true"]');
     await expect(selected).toHaveAttribute('aria-readonly', 'false');
     if (width === 1440) {
@@ -30,7 +34,7 @@ for (const width of [320, 375, 414, 768, 1440]) {
     await expect(selected).toContainText('7');
     await page.reload();
     await expect(selected).toContainText('7');
-    expect(await board.locator('[data-fixed]').allTextContents()).toEqual(clues);
+    await expect(fixed).toHaveText(clues);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', 'https://games.paulikreisch.de/sudoku');
 
