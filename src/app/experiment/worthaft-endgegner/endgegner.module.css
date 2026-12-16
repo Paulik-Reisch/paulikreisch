@@ -35,13 +35,9 @@
 }
 .intro h1 {
   font: 900 clamp(42px, 6.5vw, 94px)/.93 var(--font-poppins), system-ui, sans-serif;
-  letter-spacing: -.075em; margin: 0 0 22px;
+  letter-spacing: -.075em; margin: 0;
 }
 .intro h1 span { display: block; font-size: .73em; color: #ff7266; letter-spacing: -.069em; }
-.intro p { margin: 0; max-width: 22em; color: #e1c4bd; font-size: clamp(15px, 1.6vw, 20px); }
-.legend { display: flex; flex-wrap: wrap; gap: 10px 15px; padding: 0; margin: 24px 0 0; list-style: none; }
-.legend li { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 11px; }
-.legend i { display: grid; place-content: center; width: 19px; height: 19px; font: 700 12px/1 system-ui; }
 .game { min-width: 0; }
 .hud {
   display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px;
@@ -117,7 +113,38 @@
   gap: 4px 8px; padding: 4px 0;
   color: #ffe0db; font-size: 11px; text-align: center;
 }
-.status strong { color: #ff9284; }
+.resultTrigger {
+  display: block; min-height: 36px; margin: -20px auto 8px; padding: 4px 12px;
+  position: relative; border: 0; color: #ff9a8f; background: transparent;
+  cursor: pointer; font-size: 13px; font-weight: 700;
+}
+.resultTrigger:hover { text-decoration: underline; }
+.resultDialog {
+  position: fixed; inset: 0; margin: auto;
+  width: min(460px, calc(100% - 32px)); max-width: none; max-height: calc(100% - 32px);
+  padding: clamp(24px, 5vw, 36px); border: 1px solid #944441; border-top: 3px solid #ff6257;
+  color: #fff6f1; background: linear-gradient(135deg, #39181a, #190d10 72%);
+  box-shadow: 0 20px 70px #000b; color-scheme: dark; overflow: auto;
+}
+.resultDialog::backdrop { background: #080405a8; }
+.resultDialog[open] { animation: result-reveal .2s ease-out both; }
+.resultDialog h2 {
+  margin: 0 24px 10px 0; color: #fff6f1;
+  font: 900 clamp(25px, 5vw, 35px)/1.07 var(--font-poppins), system-ui, sans-serif;
+  letter-spacing: -.05em;
+}
+.resultDialog p { margin: 0; color: #efc8bf; font-size: 15px; line-height: 1.5; }
+.resultDialog strong { color: #fff6f1; }
+.resultClose {
+  position: absolute; top: 8px; right: 8px; width: 44px; height: 44px;
+  border: 0; background: transparent; color: #ff9a8f; cursor: pointer;
+  font: 500 26px/1 system-ui, sans-serif;
+}
+.resultClose:hover { color: #fff6f1; }
+@keyframes result-reveal {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
 .keyboard { display: grid; gap: 4px; }
 .keys { display: flex; justify-content: center; gap: 3px; }
 .keys button {
@@ -135,12 +162,12 @@
   .header { min-height: 46px; }
   .layout { grid-template-columns: minmax(0, 1fr); gap: 12px; width: min(calc(100% - 20px), 470px); padding: 12px 0 16px; }
   .intro { text-align: center; }
-  .intro h1 { font-size: clamp(26px, 7vw, 39px); margin: 0 0 5px; letter-spacing: -.054em; }
+  .intro h1 { font-size: clamp(26px, 7vw, 39px); margin: 0; letter-spacing: -.054em; }
   .intro h1 span { display: inline; font-size: .88em; letter-spacing: inherit; }
-  .intro p { max-width: none; font-size: 12px; }
-  .legend { justify-content: center; margin: 8px 0 0; gap: 5px 9px; }
-  .legend li { font-size: 10px; }
-  .legend i { width: 15px; height: 15px; font-size: 10px; }
+  .resultDialog {
+    inset: auto 0 max(12px, env(safe-area-inset-bottom));
+    margin: 0 auto; width: min(460px, calc(100% - 24px));
+  }
   .row { grid-template-columns: repeat(5, clamp(32px, 11vw, 47px)); }
   .boardFrame { --row-size: clamp(32px, 5.3svh, 44px); }
   .scrollHint { right: 7px; bottom: 4px; font-size: 9px; }
@@ -150,6 +177,7 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .gauge div { transition: none; }
+  .resultDialog[open] { animation: none; }
   .tile[data-ignite=true]::after { display: none; }
 }
 .srOnly {

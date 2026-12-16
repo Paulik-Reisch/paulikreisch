@@ -26,7 +26,8 @@ test('Endgegner starts explicitly, preserves guesses and times out after reload'
   await expect(page.getByRole('group', { name: 'Versuch 1', exact: true })).toHaveText(/A.*X.*I.*O.*M/);
   await expect(page.getByRole('timer')).toHaveText(/^5:[23]\d$/);
   await page.clock.fastForward(360_000);
-  await expect(page.getByText('Zeit abgelaufen')).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'Zeit abgelaufen' })).toBeVisible();
+  await page.keyboard.press('Escape');
   await expect(page.getByRole('button', { name: 'Wort prüfen' })).toBeDisabled();
 });
 
@@ -76,4 +77,42 @@ test('only six rows fit, the seventh follows the guesses and fresh hits ignite',
   }
   await expect.poll(() => board.evaluate(el => el.scrollTop)).toBeGreaterThan(0);
   await expect(board.locator('[data-row="6"]')).toBeInViewport({ ratio: 0.9 });
+});
+
+test('the result is a closable desktop popup or mobile drawer without an inline legend', async ({ page }) => {
+  await page.setExtraHTTPHeaders(gamesHeaders);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.clock.install({ time: new Date('2026-12-16T12:00:00Z') });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  expect((await page.goto(route))?.status()).toBe(200);
+  await expect(page.getByRole('heading', { name: 'Worthaft [Endgegner]' })).toBeVisible();
+  await expect(page.getByText('Ein verdammt schweres Wort.', { exact: false })).toHaveCount(0);
+  await expect(page.getByRole('list', { name: 'Farblegende' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Runde starten' }).click();
+  await page.keyboard.type('KLIRR');
+  await page.keyboard.press('Enter');
+  const dialog = page.getByRole('dialog', { name: 'Endgegner besiegt' });
+  await expect(dialog).toBeVisible();
+  await expect(dialog).toContainText('Das Wort war KLIRR. Morgen wird es noch heißer.');
+  const desktop = await dialog.boundingBox();
+  expect(Math.abs(desktop!.y + desktop!.height / 2 - 450)).toBeLessThan(3);
+
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  const result = page.getByRole('button', { name: 'Ergebnis anzeigen' });
+  await expect(result).toBeFocused();
+  await result.click();
+  await expect(dialog).toBeVisible();
+
+  for (const width of [320, 375, 414, 768]) {
+    await page.setViewportSize({ width, height: 800 });
+    const mobile = await dialog.boundingBox();
+    expect(mobile!.x).toBeGreaterThanOrEqual(10);
+    expect(mobile!.x + mobile!.width).toBeLessThanOrEqual(width - 10);
+    expect(800 - (mobile!.y + mobile!.height)).toBeCloseTo(12, 0);
+  }
+  await page.reload();
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole('button', { name: 'Ergebnis schließen' }).click();
+  await expect(dialog).toBeHidden();
 });

@@ -19,4 +19,8 @@ rows at a time and scrolls to the newly active row when necessary. Only newly
 submitted exact matches flare, and the flare respects reduced motion. The header
 uses the original Worthaft vector geometry recolored for this route.
 
+The result opens automatically as a modal after the round ends or an ended
+round is restored. It is centered on desktop and bottom-aligned on mobile.
+Closing it leaves the board visible and keeps the result available to reopen.
+
 Targeted check: `npx tsx --test tests/unit/worthaft-endgegner.test.ts`.
