@@ -3,6 +3,7 @@ import { PUBLIC_HOST } from './admin-host-policy';
 export const GAMES_HOST = `games.${PUBLIC_HOST}`;
 export const GAMES_ORIGIN = `https://${GAMES_HOST}`;
 export const WORTHAFT_PATH = '/worthaft';
+export const WORTHAFT_ENDGEGNER_PATH = '/experiment/worthaft-endgegner';
 export const WORTHAFT_CANONICAL = `${GAMES_ORIGIN}${WORTHAFT_PATH}`;
 export const GAMES_SOCIAL_IMAGE = { url: `${GAMES_ORIGIN}/games-og.jpg`, width: 1200, height: 630, alt: 'Worthaft, Wikiland, Sudoku und Bits: tägliche Rätsel von Paulik & Reisch' };
 /** Indexable game pages on the games host, in sitemap order. Account and stats pages stay out. */
@@ -49,5 +50,5 @@ export function isGamesAsset(path: string): boolean {
 }
 
 export function isGamesPreviewOnlyPath(path: string): boolean {
-  return isGamesPlayerPath(path) || path === WORTHAFT_TRANSFER_PATH || path === '/games' || /^\/sudoku(?:\/|$)/.test(path);
+  return path === WORTHAFT_ENDGEGNER_PATH || path === WORTHAFT_ENDGEGNER_PATH + '/' || isGamesPlayerPath(path) || path === WORTHAFT_TRANSFER_PATH || path === '/games' || /^\/sudoku(?:\/|$)/.test(path);
 }
