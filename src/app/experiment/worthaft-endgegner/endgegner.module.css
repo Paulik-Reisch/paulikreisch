@@ -25,11 +25,7 @@
 }
 .identity { display: flex; align-items: center; gap: 9px; white-space: nowrap; }
 .identity strong { font-size: 15px; }
-.sig {
-  display: grid; width: 30px; height: 30px; place-content: center;
-  font-weight: 900; color: #140507; background: #ff665a;
-  clip-path: polygon(0 0, 76% 0, 100% 24%, 100% 100%, 24% 100%, 0 76%);
-}
+.sig { display: block; width: 28px; height: 28px; flex: 0 0 28px; }
 .headerMode { color: #ff8a80; font: 700 11px/1 ui-monospace, monospace; }
 .publisher { color: var(--muted); font-size: 12px; text-align: right; }
 .layout {
@@ -58,14 +54,26 @@
 .gauge { height: 3px; background: #4a2c2d; }
 .gauge div { height: 100%; background: #fc5b4b; transition: width .19s linear; }
 .boardFrame {
+  --row-size: clamp(30px, 5.15vh, 48px);
+  --row-gap: 4px;
   position: relative; margin-top: 9px; padding: 9px 0;
   background: #160c0dea; border: 1px solid #492326;
 }
-.board { display: grid; justify-content: center; gap: 3px; }
+.boardViewport {
+  height: calc(var(--row-size) * 6 + var(--row-gap) * 5);
+  overflow-y: auto; overscroll-behavior-y: contain;
+  scrollbar-color: #9c4544 #211316; scrollbar-width: thin;
+}
+.board { display: grid; justify-content: center; gap: var(--row-gap); }
+.scrollHint {
+  position: absolute; right: 12px; bottom: 10px; display: flex; align-items: center; gap: 4px;
+  pointer-events: none; font-size: 10px; color: var(--muted);
+}
+.scrollHint span { width: 6px; height: 6px; border: solid currentColor; border-width: 0 1px 1px 0; transform: rotate(45deg); }
 .board[data-idle=true] { opacity: .43; }
-.row { display: grid; grid-template-columns: repeat(5, clamp(34px, 4.1vh, 45px)); gap: 4px; }
+.row { display: grid; grid-template-columns: repeat(5, clamp(39px, 5.4vh, 53px)); gap: 4px; }
 .tile {
-  position: relative; display: grid; place-items: center; height: clamp(25px, 3.65vh, 41px);
+  position: relative; display: grid; place-items: center; height: var(--row-size);
   background: #2a1e20; color: #fcf7f6; border: 1px solid #463135;
   font: 900 clamp(15px, 2.45vh, 23px)/1 var(--font-poppins), system-ui, sans-serif;
   clip-path: polygon(0 0, calc(100% - 5px) 0, 100% 5px, 100% 100%, 5px 100%, 0 calc(100% - 5px));
@@ -76,6 +84,20 @@
 .arena [data-mark=absent] { color: #fff; background: #4b484a; border-color: #696164; }
 .arena [data-mark=present] { color: #fff; background: #a71928; border-color: #e34343; }
 .arena [data-mark=correct] { color: #170a0b; background: #fff8f4; border-color: #fff; }
+.tile[data-ignite=true]::after {
+  content: ''; pointer-events: none; position: absolute; inset: 0;
+  background: radial-gradient(ellipse at 32% 100%, #d725148f 0 31%, transparent 62%),
+    radial-gradient(ellipse at 69% 110%, #ff8a2fb8 0 23%, transparent 64%),
+    linear-gradient(0deg,#ed35239c 4%,transparent 62%);
+  mix-blend-mode: multiply;
+  animation: ember-tile .62s cubic-bezier(.16,.66,.29,1) both;
+}
+@keyframes ember-tile {
+  0% { opacity: 0; transform: translateY(36%) scaleX(.85); }
+  24% { opacity: .94; transform: translateY(8%) scaleX(1); }
+  57% { opacity: .69; transform: translateY(-17%) scaleX(.84); }
+  100% { opacity: 0; transform: translateY(-45%) scaleX(.65); }
+}
 .gate {
   position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; align-items: center;
   gap: 8px; padding: 16px; text-align: center;
@@ -119,13 +141,17 @@
   .legend { justify-content: center; margin: 8px 0 0; gap: 5px 9px; }
   .legend li { font-size: 10px; }
   .legend i { width: 15px; height: 15px; font-size: 10px; }
-  .row { grid-template-columns: repeat(5, clamp(30px, 10vw, 40px)); }
-  .tile { height: clamp(23px, 3.4svh, 35px); }
+  .row { grid-template-columns: repeat(5, clamp(32px, 11vw, 47px)); }
+  .boardFrame { --row-size: clamp(32px, 5.3svh, 44px); }
+  .scrollHint { right: 7px; bottom: 4px; font-size: 9px; }
   .hud { padding: 7px 8px; gap: 7px; }
   .boardFrame { margin-top: 6px; padding: 6px 0; }
   .keys button { min-height: 36px; }
 }
-@media (prefers-reduced-motion: reduce) { .gauge div { transition: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .gauge div { transition: none; }
+  .tile[data-ignite=true]::after { display: none; }
+}
 .srOnly {
   position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
   overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0;

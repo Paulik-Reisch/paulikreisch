@@ -10,6 +10,7 @@ import {
   startEndgegner, submitEndgegner, type EndgegnerRound,
 } from '@/lib/worthaft-endgegner';
 import EndFire from './end-fire';
+import { EndgegnerIcon } from './endgegner-icon';
 import s from './endgegner.module.css';
 
 const keyboard = ['QWERTZUIOPÜ', 'ASDFGHJKLÖÄ', '↵YXCVBNMẞ⌫'];
@@ -37,6 +38,8 @@ export default function EndgegnerGame() {
   const [message, setMessage] = useState('');
   const [announcement, setAnnouncement] = useState('');
   const [now, setNow] = useState(0);
+  const [ignitionRow, setIgnitionRow] = useState<number | null>(null);
+  const viewportRef = useRef<HTMLDivElement>(null);
   const clock = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -52,6 +55,21 @@ export default function EndgegnerGame() {
   const finished = status === 'won' || status === 'spent' || status === 'timeout';
   const remaining = !round ? ENDGEGNER_TIME : remainingEndgegner(round, now);
   const guesses = round?.guesses ?? [];
+
+  const focusRow = Math.max(0, Math.min(ENDGEGNER_ATTEMPTS - 1, guesses.length - (finished && status !== 'timeout' ? 1 : 0)));
+  useEffect(() => {
+    const viewport = viewportRef.current;
+    const row = viewport?.querySelector<HTMLElement>(`[data-row="${focusRow}"]`);
+    if (!viewport || !row) return;
+    const view = viewport.getBoundingClientRect();
+    const rect = row.getBoundingClientRect();
+    const shift = rect.top < view.top - 1 ? rect.top - view.top :
+      rect.bottom > view.bottom + 1 ? rect.bottom - view.bottom : 0;
+    if (shift) viewport.scrollBy({
+      top: shift,
+      behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+    });
+  }, [focusRow]);
 
   useEffect(() => {
     if (!playing) return;
@@ -72,6 +90,7 @@ export default function EndgegnerGame() {
         const saved = load(day);
         if (!saved && (!round || round.day === day)) return;
         setRound(saved);
+        setIgnitionRow(null);
         setDraft('');
         setMessage('');
         setAnnouncement('');
@@ -113,6 +132,7 @@ export default function EndgegnerGame() {
       const saved = load(round.day);
       if (saved && (round.deadline !== saved.deadline || round.guesses.join() !== saved.guesses.join())) {
         setRound(saved);
+        setIgnitionRow(null);
         setNow(at);
         setDraft('');
         setMessage('Spielstand aus dem anderen Tab übernommen.');
@@ -123,6 +143,7 @@ export default function EndgegnerGame() {
       if (round.guesses.includes(draft)) { setMessage('Das Wort hast du schon versucht.'); return; }
       const next = submitEndgegner(round, draft, solution, at);
       if (next === round) return;
+      setIgnitionRow(next.guesses.length - 1);
       setRound(next);
       setNow(at);
       save(next);
@@ -163,7 +184,7 @@ export default function EndgegnerGame() {
       <div className={s.terrain} aria-hidden="true" />
       <EndFire className={s.fire} />
       <header className={s.header}>
-        <div className={s.identity}><span className={s.sig} aria-hidden="true">W</span><strong>Worthaft</strong><span className={s.headerMode}>[Endgegner]</span></div>
+        <div className={s.identity}><EndgegnerIcon className={s.sig} aria-hidden="true" focusable="false" /><strong>Worthaft</strong><span className={s.headerMode}>[Endgegner]</span></div>
         <span className={s.publisher}>Paulik &amp; Reisch</span>
       </header>
       <div className={s.layout}>
@@ -184,20 +205,23 @@ export default function EndgegnerGame() {
             <span className={s.time} data-urgent={playing && remaining <= 30_000}>Zeit <strong role="timer">{timeText(remaining)}</strong></span>
           </div>
           <div className={s.boardFrame}>
-            <div className={s.board} role="group" aria-label="Spielfeld" data-idle={status === 'idle'}>
+            <div ref={viewportRef} className={s.boardViewport} role="region" aria-label="Spielfeld, zwölf Zeilen, scrollbar" tabIndex={0}>
+              <div className={s.board} data-idle={status === 'idle'}>
               {Array.from({ length: ENDGEGNER_ATTEMPTS }, (_, r) => {
                 const guess = guesses[r];
                 const editable = playing && r === guesses.length;
                 const current = guess ?? (editable ? draft : '');
-                return <div key={r} className={s.row} role="group" aria-label={`Versuch ${r + 1}`} data-active={editable}>
+                return <div key={r} className={s.row} role="group" aria-label={`Versuch ${r + 1}`} data-active={editable} data-row={r}>
                   {Array.from({ length: 5 }, (_, c) => {
                     const mark = scored[r]?.[c];
-                    return <span key={c} className={s.tile} data-mark={mark} data-cursor={editable && c === current.length} aria-label={current[c] ? `${current[c]}${mark ? `, ${resultText[mark]}` : ''}` : 'Leer'}>
+                    return <span key={c} className={s.tile} data-mark={mark} data-ignite={mark === 'correct' && ignitionRow === r ? true : undefined} data-cursor={editable && c === current.length} aria-label={current[c] ? `${current[c]}${mark ? `, ${resultText[mark]}` : ''}` : 'Leer'}>
                       {current[c]}{mark && <small aria-hidden="true">{{ absent: '×', present: '~', correct: '✓' }[mark]}</small>}
                     </span>;
                   })}
                 </div>;
               })}
+              </div>
+              <span className={s.scrollHint} aria-hidden="true"><span /> 12 Zeilen</span>
             </div>
             {status === 'idle' && <div className={s.gate}>
               <p>Die Uhr läuft erst, wenn du startest.</p>

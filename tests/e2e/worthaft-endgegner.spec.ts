@@ -36,3 +36,39 @@ test('Endgegner is not an indexable Games page', async ({ request }) => {
   const apex = await request.get(route, { headers: { 'x-forwarded-host': 'paulikreisch.de' } });
   expect(apex.status()).toBe(404);
 });
+
+test('only six rows fit, the seventh follows the guesses and fresh hits ignite', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.clock.install({ time: new Date('2026-12-16T12:00:00Z') });
+  await page.goto(route);
+  await page.getByRole('button', { name: 'Runde starten' }).click();
+  const board = page.getByRole('region', { name: /Spielfeld/ });
+  const countVisibleRows = () => board.evaluate(view => {
+    const box = view.getBoundingClientRect();
+    return [...view.querySelectorAll('[data-row]')].filter(row => {
+      const area = row.getBoundingClientRect();
+      return area.top >= box.top - 1 && area.bottom <= box.bottom + 1;
+    }).length;
+  });
+  expect(await countVisibleRows()).toBe(6);
+  await board.evaluate(el => { el.scrollTop = el.scrollHeight; });
+  expect(await countVisibleRows()).toBe(6);
+  await expect(page.getByRole('group', { name: 'Versuch 12', exact: true })).toBeInViewport();
+  await board.evaluate(el => { el.scrollTop = 0; });
+
+  await page.keyboard.type('AXIOM');
+  await page.keyboard.press('Enter');
+  const first = board.locator('[data-row="0"]');
+  await expect(first.locator('[data-ignite=true][data-mark=correct]')).toHaveCount(1);
+  await expect(first.locator('[data-ignite=true]:not([data-mark=correct])')).toHaveCount(0);
+  await page.reload();
+  await expect(first.locator('[data-mark=correct]')).toHaveCount(1);
+  await expect(first.locator('[data-ignite=true]')).toHaveCount(0);
+
+  for (const word of ['EDIKT', 'FINTE', 'BARKE', 'KALIF', 'KIMME']) {
+    await page.keyboard.type(word);
+    await page.keyboard.press('Enter');
+  }
+  await expect.poll(() => board.evaluate(el => el.scrollTop)).toBeGreaterThan(0);
+  await expect(board.locator('[data-row="6"]')).toBeInViewport({ ratio: 0.9 });
+});

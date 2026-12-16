@@ -14,6 +14,9 @@ deadline; this is a casual experiment, not a server-enforced competition.
 
 WebGL is decorative; a static ember glow remains if unavailable or if reduced
 motion is requested. Keyboard feedback uses gray, red and white; tile marks
-and accessible labels also distinguish the three states.
+and accessible labels also distinguish the three states. The board shows six
+rows at a time and scrolls to the newly active row when necessary. Only newly
+submitted exact matches flare, and the flare respects reduced motion. The header
+uses the original Worthaft vector geometry recolored for this route.
 
 Targeted check: `npx tsx --test tests/unit/worthaft-endgegner.test.ts`.
