@@ -31,6 +31,31 @@ function timeText(ms: number) {
   return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`;
 }
 
+function EndgegnerResult({ outcome, solution }: { outcome: string; solution: string }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    const panel = dialog.current;
+    if (panel && !panel.open) panel.showModal();
+  }, []);
+
+  return (
+    <>
+      <button ref={trigger} type="button" className={s.resultTrigger}
+        onClick={() => dialog.current?.showModal()}>Ergebnis anzeigen</button>
+      <dialog ref={dialog} className={s.resultDialog} aria-labelledby="endgegner-result-title"
+        aria-describedby="endgegner-result-copy" onClose={() => trigger.current?.focus({ preventScroll: true })}>
+        <form method="dialog">
+          <button type="submit" className={s.resultClose} aria-label="Ergebnis schließen">×</button>
+        </form>
+        <h2 id="endgegner-result-title">{outcome}</h2>
+        <p id="endgegner-result-copy">Das Wort war <strong>{solution}</strong>. Morgen wird es noch heißer.</p>
+      </dialog>
+    </>
+  );
+}
+
 export default function EndgegnerGame() {
   const [ready, setReady] = useState(false);
   const [round, setRound] = useState<EndgegnerRound | null>(null);
@@ -190,12 +215,6 @@ export default function EndgegnerGame() {
       <div className={s.layout}>
         <section className={s.intro} aria-labelledby="endgegner-title">
           <h1 id="endgegner-title">Worthaft <span>[Endgegner]</span></h1>
-          <p>Ein verdammt schweres Wort. Zwölf Versuche, sechs Minuten.</p>
-          <ul className={s.legend} aria-label="Farblegende">
-            <li><i data-mark="absent" aria-hidden="true">×</i> Nicht im Wort</li>
-            <li><i data-mark="present" aria-hidden="true">~</i> Falsche Stelle</li>
-            <li><i data-mark="correct" aria-hidden="true">✓</i> Richtige Stelle</li>
-          </ul>
         </section>
 
         <section className={s.game} aria-label="Worthaft Endgegner spielen">
@@ -230,9 +249,8 @@ export default function EndgegnerGame() {
             </div>}
           </div>
 
-          <div role="status" className={s.status}>
-            {finished ? <><strong>{outcome}</strong><span>Das Wort war <b>{solution}</b>. Morgen wartet ein neues.</span></> : message}
-          </div>
+          <div role="status" className={s.status}>{!finished && message}</div>
+          {finished && round && <EndgegnerResult key={round.day} outcome={outcome} solution={solution} />}
           <span className={s.srOnly} role="status">{!finished && announcement}</span>
           <div className={s.keyboard} aria-label="Bildschirmtastatur">
             {keyboard.map(row => <div className={s.keys} key={row}>
