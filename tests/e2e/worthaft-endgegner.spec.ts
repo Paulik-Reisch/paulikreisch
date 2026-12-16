@@ -1,11 +1,15 @@
 import { expect, test } from '@playwright/test';
 
 const route = '/experiment/worthaft-endgegner';
+const gamesHeaders = { 'x-forwarded-host': 'games.paulikreisch.de' };
 
 test('Endgegner starts explicitly, preserves guesses and times out after reload', async ({ page }) => {
+  // Next's localhost proxy is not the public Games host.
+  await page.setExtraHTTPHeaders(gamesHeaders);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.clock.install({ time: new Date('2026-12-16T12:00:00Z') });
   const response = await page.goto(route);
+  expect(response?.status()).toBe(200);
   expect(response?.headers()['x-robots-tag']).toContain('noindex');
   await expect(page.getByRole('timer')).toHaveText('6:00');
   await expect(page.getByRole('group', { name: /^Versuch \d/ })).toHaveCount(12);
@@ -27,7 +31,7 @@ test('Endgegner starts explicitly, preserves guesses and times out after reload'
 });
 
 test('Endgegner is not an indexable Games page', async ({ request }) => {
-  const games = { headers: { 'x-forwarded-host': 'games.paulikreisch.de' } };
+  const games = { headers: gamesHeaders };
   const page = await request.get(route, games);
   expect(page.status()).toBe(200);
   expect(page.headers()['x-robots-tag']).toContain('noindex');
@@ -38,9 +42,10 @@ test('Endgegner is not an indexable Games page', async ({ request }) => {
 });
 
 test('only six rows fit, the seventh follows the guesses and fresh hits ignite', async ({ page }) => {
+  await page.setExtraHTTPHeaders(gamesHeaders);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.clock.install({ time: new Date('2026-12-16T12:00:00Z') });
-  await page.goto(route);
+  expect((await page.goto(route))?.status()).toBe(200);
   await page.getByRole('button', { name: 'Runde starten' }).click();
   const board = page.getByRole('region', { name: /Spielfeld/ });
   const countVisibleRows = () => board.evaluate(view => {
