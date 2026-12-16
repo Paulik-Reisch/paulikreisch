@@ -172,7 +172,7 @@ export default function EndgegnerGame() {
           <p>Ein verdammt schweres Wort. Zwölf Versuche, sechs Minuten.</p>
           <ul className={s.legend} aria-label="Farblegende">
             <li><i data-mark="absent" aria-hidden="true">×</i> Nicht im Wort</li>
-            <li><i data-mark="present" aria-hidden="true">↗</i> Falsche Stelle</li>
+            <li><i data-mark="present" aria-hidden="true">~</i> Falsche Stelle</li>
             <li><i data-mark="correct" aria-hidden="true">✓</i> Richtige Stelle</li>
           </ul>
         </section>
@@ -193,7 +193,7 @@ export default function EndgegnerGame() {
                   {Array.from({ length: 5 }, (_, c) => {
                     const mark = scored[r]?.[c];
                     return <span key={c} className={s.tile} data-mark={mark} data-cursor={editable && c === current.length} aria-label={current[c] ? `${current[c]}${mark ? `, ${resultText[mark]}` : ''}` : 'Leer'}>
-                      {current[c]}{mark && <small aria-hidden="true">{{ absent: '×', present: '↗', correct: '✓' }[mark]}</small>}
+                      {current[c]}{mark && <small aria-hidden="true">{{ absent: '×', present: '~', correct: '✓' }[mark]}</small>}
                     </span>;
                   })}
                 </div>;
