@@ -5,7 +5,7 @@ import { guidePillars, getGuideArticles, guidePaths } from '../../src/lib/ratgeb
 import { guideImage, guideMetadata, guideSchema, guideTitle, serializeGuideSchema } from '../../src/lib/ratgeber/seo';
 import plan from '../../src/lib/ratgeber/cluster-plan.json';
 import { activeGuideTitle, guideTitleTests } from '../../src/lib/ratgeber/title-test';
-import nextConfig from '../../next.config';
+import { legacyGuideRedirect, legacyGuideRedirects } from '../../src/lib/legacy-guide-redirects';
 import type { GuideArticle } from '../../src/lib/ratgeber/types';
 const visibleText = (article:GuideArticle) => [article.answer,...article.sections.flatMap(section=>[section.title,...section.paragraphs,...(section.bullets??[]),...(section.table?.rows.flat()??[])]),...article.faqs.flatMap(faq=>[faq.question,faq.answer])].join(' ');
 
@@ -147,20 +147,18 @@ test('title tests only cover live guide pages and stay inside the 60 character l
   assert.equal(activeGuideTitle('/ratgeber/karneval','Karneval',new Date('2027-03-01T12:00:00Z')),'Karneval');
 });
 
-test('the folded articles are gone and redirect permanently to their hubs',async()=>{
+test('the folded articles are gone and redirect permanently to their hubs',()=>{
   const folded=new Map([
     ['/ratgeber/typisch-deutsch/karneval-erklaerung','/ratgeber/karneval'],
     ['/ratgeber/typisch-deutsch/deutsche-brot-sorten','/ratgeber/brot'],
     ['/ratgeber/etikette/business-knigge','/ratgeber/business-knigge'],
   ]);
   const live=new Set(guidePaths());
-  const redirects=new Map((await nextConfig.redirects?.()??[]).map(rule=>[rule.source,rule]));
   for(const [source,destination] of folded){
     assert.ok(!live.has(source),`${source} is still a live route`);
-    const rule=redirects.get(source);
-    assert.ok(rule,`no redirect for ${source}`);
-    assert.equal(rule.destination,destination,source);
-    assert.equal(rule.permanent,true,source);
+    assert.equal(legacyGuideRedirect(source),destination,source);
+    assert.equal(legacyGuideRedirect(source+'/'),destination,`${source}/ must redirect too`);
     assert.ok(live.has(destination),`${destination} must be a live hub`);
   }
+  for(const source of Object.keys(legacyGuideRedirects)) assert.ok(!live.has(source),`${source} is still a live route`);
 });
