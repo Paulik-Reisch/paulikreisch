@@ -1,4 +1,5 @@
 import { SHORT_LINK_HOSTS, SHORT_LINK_CODE } from './lib/short-links';
+import { legacyGuideRedirect } from './lib/legacy-guide-redirects';
 import { NextResponse, type NextRequest } from 'next/server';
 import {
   GAMES_ACCOUNT_API_PATH, GAMES_HOST, GAMES_INDEXABLE_PATHS, GAMES_ORIGIN, gamesUrl, GAMES_WORD_DEFINITION_PATH, WORTHAFT_ENDGEGNER_PATH, WORTHAFT_CANONICAL, WORTHAFT_PATH, WORTHAFT_TRANSFER_PATH, isGamesAsset, isGamesCatalogAlias, isGamesPage, isGamesPlayerPath, isGamesSudokuAlias,
@@ -36,6 +37,12 @@ export function middleware(request: NextRequest) {
     url.search = search;
     return NextResponse.redirect(url, 301);
   };
+
+  // Folded single articles: permanent redirect to the hub that now owns the topic.
+  const legacyGuide = safe ? legacyGuideRedirect(path) : undefined;
+  if (legacyGuide && (host === PUBLIC_HOST || local)) {
+    return NextResponse.redirect(new URL(legacyGuide, local ? request.nextUrl.origin : PUBLIC_ORIGIN), 308);
+  }
 
   if (path === WORTHAFT_ENDGEGNER_PATH || path === WORTHAFT_ENDGEGNER_PATH + '/') {
     if (!safe) return reject();
