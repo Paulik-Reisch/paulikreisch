@@ -4,10 +4,12 @@ import { readFileSync, statSync } from 'node:fs';
 import { guidePillars, getGuideArticles, guidePaths } from '../../src/lib/ratgeber/registry';
 import { guideImage, guideMetadata, guideSchema, guideTitle, serializeGuideSchema } from '../../src/lib/ratgeber/seo';
 import plan from '../../src/lib/ratgeber/cluster-plan.json';
+import { activeGuideTitle, guideTitleTests } from '../../src/lib/ratgeber/title-test';
+import nextConfig from '../../next.config';
 import type { GuideArticle } from '../../src/lib/ratgeber/types';
 const visibleText = (article:GuideArticle) => [article.answer,...article.sections.flatMap(section=>[section.title,...section.paragraphs,...(section.bullets??[]),...(section.table?.rows.flat()??[])]),...article.faqs.flatMap(faq=>[faq.question,faq.answer])].join(' ');
 
-test('all 162 planned cluster routes exist once and remain linked to their pillar',()=>{
+test('all 159 planned cluster routes exist once and remain linked to their pillar',()=>{
   assert.equal(guidePillars.length,16);
   let total=0;
   for(const pillar of guidePillars){
@@ -17,8 +19,8 @@ test('all 162 planned cluster routes exist once and remain linked to their pilla
     assert.equal(new Set(articles.map(article=>article.slug)).size,articles.length);
     total+=articles.length;
   }
-  assert.equal(total,162);
-  assert.equal(new Set(guidePaths()).size,178);
+  assert.equal(total,159);
+  assert.equal(new Set(guidePaths()).size,175);
 });
 
 test('every cluster answers a distinct question with useful sections, examples and FAQs',()=>{
@@ -122,5 +124,43 @@ test('every article links to at least two other articles of its pillar',()=>{
       assert.ok(rel.length>=2,`${pillar.slug}/${a.slug} needs related links`);
       for(const s of rel){assert.ok(slugs.has(s)&&s!==a.slug,`${pillar.slug}/${a.slug} has bad related ${s}`);}
     }
+  }
+});
+
+test('title tests only cover live guide pages and stay inside the 60 character limit',()=>{
+  const paths=new Set(guidePaths());
+  for(const [path,phases] of Object.entries(guideTitleTests)){
+    assert.ok(paths.has(path),`unknown title test path: ${path}`);
+    assert.ok(phases.length>=2,`a test needs two phases: ${path}`);
+    for(const phase of phases){
+      assert.match(phase.from,/^\d{4}-\d{2}-\d{2}$/,path);
+      assert.ok(phase.title.length<=60,`title over 60 characters: ${path}`);
+    }
+    assert.equal(new Set(phases.map(phase=>phase.title)).size,phases.length,`duplicate phase title: ${path}`);
+    const dates=phases.map(phase=>phase.from);
+    assert.deepEqual(dates,[...dates].sort(),`phases must be chronological: ${path}`);
+    const first=phases[0];
+    const last=phases[phases.length-1];
+    assert.equal(activeGuideTitle(path,'fallback',new Date(`${first.from}T12:00:00Z`)),first.title,path);
+    assert.equal(activeGuideTitle(path,'fallback',new Date('2027-03-01T12:00:00Z')),last.title,path);
+  }
+  assert.equal(activeGuideTitle('/ratgeber/karneval','Karneval',new Date('2027-03-01T12:00:00Z')),'Karneval');
+});
+
+test('the folded articles are gone and redirect permanently to their hubs',async()=>{
+  const folded=new Map([
+    ['/ratgeber/typisch-deutsch/karneval-erklaerung','/ratgeber/karneval'],
+    ['/ratgeber/typisch-deutsch/deutsche-brot-sorten','/ratgeber/brot'],
+    ['/ratgeber/etikette/business-knigge','/ratgeber/business-knigge'],
+  ]);
+  const live=new Set(guidePaths());
+  const redirects=new Map((await nextConfig.redirects?.()??[]).map(rule=>[rule.source,rule]));
+  for(const [source,destination] of folded){
+    assert.ok(!live.has(source),`${source} is still a live route`);
+    const rule=redirects.get(source);
+    assert.ok(rule,`no redirect for ${source}`);
+    assert.equal(rule.destination,destination,source);
+    assert.equal(rule.permanent,true,source);
+    assert.ok(live.has(destination),`${destination} must be a live hub`);
   }
 });

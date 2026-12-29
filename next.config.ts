@@ -88,6 +88,11 @@ const nextConfig: NextConfig = {
         destination: '/ratgeber',
         permanent: true,
       },
+      // The three single articles were folded into their topical hubs on 2026-12-29.
+      // Permanent redirects keep their search signals and any inbound links alive.
+      { source: '/ratgeber/typisch-deutsch/karneval-erklaerung', destination: '/ratgeber/karneval', permanent: true },
+      { source: '/ratgeber/typisch-deutsch/deutsche-brot-sorten', destination: '/ratgeber/brot', permanent: true },
+      { source: '/ratgeber/etikette/business-knigge', destination: '/ratgeber/business-knigge', permanent: true },
     ]
   },
 };

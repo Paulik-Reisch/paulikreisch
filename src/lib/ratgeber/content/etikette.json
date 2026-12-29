@@ -216,8 +216,7 @@
     ],
     "related": [
       "restaurant-knigge",
-      "gastgeschenk-regeln",
-      "business-knigge"
+      "gastgeschenk-regeln"
     ]
   },
   {
@@ -272,7 +271,6 @@
     ],
     "related": [
       "gastgeschenk-regeln",
-      "business-knigge",
       "haendedruck-richtig"
     ]
   },
@@ -326,64 +324,8 @@
       }
     ],
     "related": [
-      "business-knigge",
       "haendedruck-richtig",
       "kleidung-dresscode"
-    ]
-  },
-  {
-    "slug": "business-knigge",
-    "title": "Business-Knigge: respektvoll kommunizieren im Berufsalltag",
-    "description": "Praxistaugliche Leitlinien für Meetings, E-Mail, Feedback und hybride Arbeit – mit Fokus auf Klarheit statt starrer Statusrituale.",
-    "answer": "Berufliche Etikette bedeutet vor allem, die Zeit, Arbeit und Grenzen anderer mitzudenken. Klare Einladungen, erreichbare Fristen, respektvolles Feedback und verlässliche Absprachen helfen mehr als starre Regeln über Kleidung oder Hierarchie.",
-    "sections": [
-      {
-        "id": "termine-und-vorbereitung",
-        "title": "Meetings mit Zweck und guter Vorbereitung",
-        "paragraphs": [
-          "Laden Sie nur Personen ein, die für Entscheidung oder Umsetzung gebraucht werden, nennen Sie Ziel und Dauer und verschicken Sie Unterlagen rechtzeitig. Beginnen Sie möglichst pünktlich und sagen Sie, wenn der Termin länger werden muss. Eine Agenda mit drei Fragen ist hilfreicher als ein Kalendereintrag namens „Sync“ ohne Kontext.",
-          "Wenn Sie ein Meeting nicht benötigen, können Sie freundlich nach einer Zusammenfassung fragen. Wer den Termin leitet, sollte Aufgaben und Zuständigkeiten am Ende festhalten: „Mira prüft die Zahlen bis Mittwoch; Jonas sendet die Version an das Team.“ So wird das Gespräch nicht zu einer Erinnerungslast für alle."
-        ]
-      },
-      {
-        "id": "schriftliche-kommunikation",
-        "title": "E-Mail und Chat: klar, knapp, vollständig",
-        "paragraphs": [
-          "Eine hilfreiche Nachricht enthält Kontext, konkrete Frage und gewünschte Frist. Statt „Hast du kurz?“ schreiben Sie: „Kannst du bis Donnerstag den zweiten Absatz prüfen? Es geht um die Zahlen im letzten Abschnitt.“ So kann die andere Person einschätzen, ob und wann sie helfen kann.",
-          "Verwenden Sie Chat nicht automatisch als Notfallkanal. Kennzeichnen Sie echte Dringlichkeit und nennen Sie, was passiert, wenn die Antwort später kommt. Bei komplexen oder sensiblen Themen ist ein Gespräch oft geeigneter als eine lange Nachricht, die Ton und Absicht schwer vermittelt."
-        ]
-      },
-      {
-        "id": "feedback-und-konflikt",
-        "title": "Feedback konkret und würdevoll geben",
-        "paragraphs": [
-          "Gutes Feedback beschreibt beobachtbares Verhalten und dessen Wirkung, statt die Person zu etikettieren. Beispiel: „Im Kundentermin wurden die Zahlen nicht gezeigt; dadurch blieb die Entscheidung offen. Lass uns die Folie fürs nächste Gespräch vorab prüfen.“ Das ist hilfreicher als „Du bist unvorbereitet“.",
-          "Kritik sollte in einem passenden Rahmen stattfinden und nicht als spontane öffentliche Demütigung. Lob darf dagegen sichtbar sein, wenn die betreffende Person damit einverstanden ist. Bei Konflikten hilft die Frage: „Was wäre ein nächster Schritt, der für beide Seiten funktioniert?“ Sie ersetzt keine formalen Beschwerdewege, kann aber Missverständnisse früh auflösen."
-        ]
-      },
-      {
-        "id": "grenzen-und-hybridarbeit",
-        "title": "Erreichbarkeit und hybride Zusammenarbeit",
-        "paragraphs": [
-          "In verteilten Teams sind Arbeitszeiten, Antworterwartungen und Kanalwahl nicht für alle gleich. Schreiben Sie keine impliziten Sofortaufträge spätabends, wenn die Sache bis morgen warten kann. Nutzen Sie Statusmeldungen oder Kalender, damit Kolleg:innen wissen, wann Sie erreichbar sind, ohne dass sie Ihren Grund erfahren müssen.",
-          "Bei Videoanrufen sprechen Sie Erwartungen zu Kamera und Beteiligung aus, statt Schweigen als Desinteresse zu bewerten. Eine Person kann aus technischen, gesundheitlichen oder privaten Gründen die Kamera ausschalten. Inklusion im Berufsalltag heißt, die Zusammenarbeit am Ergebnis zu messen und unterschiedliche Arbeitsbedingungen mitzudenken. Bei internationalen oder interdisziplinären Teams sollten Begriffe und Abkürzungen erklärt werden. Ein kurzer Kontext verhindert, dass Menschen aus anderen Fachbereichen stillschweigend ausgeschlossen werden, und macht Entscheidungen für später nachvollziehbar."
-        ]
-      }
-    ],
-    "faqs": [
-      {
-        "question": "Wie schreibe ich eine professionelle E-Mail?",
-        "answer": "Nennen Sie den Kontext, formulieren Sie eine konkrete Frage und geben Sie eine realistische Frist an. Verwenden Sie eine passende Anrede und schließen Sie mit der Information, was als Nächstes passieren soll."
-      },
-      {
-        "question": "Muss man im Meeting die Kamera einschalten?",
-        "answer": "Das hängt von Teamabsprachen und Situation ab. Kommunizieren Sie Erwartungen transparent und berücksichtigen Sie technische, gesundheitliche und private Gründe. Die Kamera allein ist kein verlässlicher Maßstab für Aufmerksamkeit."
-      }
-    ],
-    "related": [
-      "haendedruck-richtig",
-      "kleidung-dresscode",
-      "knigge-geschichte"
     ]
   },
   {
