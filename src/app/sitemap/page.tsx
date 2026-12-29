@@ -61,7 +61,7 @@ const sitemapData: SitemapNode[] = [
       { label: 'Schulwitze', href: '/ratgeber/schulwitze', description: 'Die besten Witze über Schule' },
       { label: 'Beamtendeutsch', href: '/ratgeber/beamtendeutsch', description: 'Amtsdeutsch-Guide' },
       { label: 'Deutsche Sprache', href: '/ratgeber/deutsche-sprache', description: 'Warum sie so schwer ist' },
-      { label: 'Typisch deutsch', href: '/ratgeber/typisch-deutsch', description: '12 Eigenheiten-Kapitel' },
+      { label: 'Typisch deutsch', href: '/ratgeber/typisch-deutsch', description: '10 Eigenheiten-Kapitel' },
       { label: 'Karneval', href: '/ratgeber/karneval', description: 'Karneval, Fasching und Fastnacht' },
       { label: 'Brot und Brotkultur', href: '/ratgeber/brot', description: 'Brotsorten, Backen und Brötchen-Namen' },
       { label: 'Baustellen', href: '/ratgeber/baustellen', description: 'Baustellen, Schilder und Baulärm' },

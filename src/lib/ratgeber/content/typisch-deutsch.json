@@ -54,69 +54,8 @@
       }
     ],
     "related": [
-      "karneval-erklaerung",
       "puenktlichkeit",
       "feierabend-kultur"
-    ]
-  },
-  {
-    "slug": "karneval-erklaerung",
-    "title": "Was ist Karneval? Ursprung, Ablauf und regionale Unterschiede",
-    "seoTitle": "Was ist Karneval? Ursprung und Unterschiede",
-    "description": "Karneval einfach erklärt: die wichtigsten Tage, regionale Namen und Hinweise für den ersten Besuch – ohne eine Region zur ganzen Republik zu erklären.",
-    "answer": "Karneval ist eine saisonale Feierzeit mit Umzügen, Kostümen und Veranstaltungen. Namen, Traditionen und Intensität unterscheiden sich regional: Im Rheinland sagt man oft Karneval, andernorts Fasching oder Fastnacht.",
-    "sections": [
-      {
-        "id": "was-karneval-meint",
-        "title": "Eine Feierzeit mit vielen lokalen Formen",
-        "paragraphs": [
-          "Karneval bezeichnet in vielen Regionen die Zeit vor der christlichen Fastenzeit. Heute umfasst das Wort sehr unterschiedliche Dinge: Sitzungen, Straßenumzüge, Musik, Kostüme und private Feiern. Es gibt keine bundesweit einheitliche Karnevalskultur. Ein Nachmittag in Köln ist nicht automatisch ein Maßstab für Mainz, München oder ein Dorf ohne Umzug.",
-          "Die oft genannte Zahl 11:11 wird in einigen rheinischen Traditionen als symbolischer Beginn der Session verwendet. Das bedeutet nicht, dass überall am 11. November gefeiert wird. Mancherorts beginnt die große Straßenfeier erst an den Tagen vor Aschermittwoch; anderswo prägen ganz eigene Kalender und Figuren das Fest."
-        ]
-      },
-      {
-        "id": "namen-und-regionen",
-        "title": "Karneval, Fasching oder Fastnacht?",
-        "paragraphs": [
-          "Die Begriffe hängen mit regionalen Bräuchen zusammen und werden im Alltag nicht immer trennscharf verwendet. „Karneval“ ist im Rheinland geläufig, „Fastnacht“ prägt Teile Südwestdeutschlands, „Fasching“ hört man unter anderem in Bayern und Österreich. Solche Zuordnungen sind Orientierung, keine Sprachgrenzen mit Kontrollposten.",
-          "Wer zu Besuch ist, kann sich am lokalen Veranstaltungskalender orientieren und fragen: „Wie nennt ihr das hier?“ Das ist angenehmer, als der Gastgeberstadt die falsche Tradition zu erklären. Ein Beispiel: In einer schwäbisch-alemannischen Fastnacht mit geschnitzten Masken wirken die Bilder und Abläufe anders als bei einem rheinischen Wagenumzug mit Kamelle."
-        ]
-      },
-      {
-        "id": "erstes-mal",
-        "title": "So klappt der erste Besuch",
-        "paragraphs": [
-          "Vor dem Umzug: Route, Startzeit, Sperrungen und Wetterhinweise auf der offiziellen Seite des Veranstalters prüfen. Kostüm ist bei vielen Veranstaltungen üblich, aber nicht überall vorgeschrieben. Bequeme Schuhe, eine warme Schicht und eine Tasche, die sich schließen lässt, sind nützlicher als ein aufwendiges Outfit, das nach zehn Minuten stört.",
-          "Am Straßenrand gilt: Wege und Hauseingänge frei lassen, Kinder und Menschen mit eingeschränkter Mobilität nicht verdrängen und geworfene Süßigkeiten nicht in den Zugbereich hinein verfolgen. Wer Alkohol trinkt, plant die Heimfahrt vorher. Bei dichtem Gedränge kann man jederzeit eine ruhigere Seitenstraße wählen; Mitfeiern ist keine Mutprobe."
-        ]
-      },
-      {
-        "id": "humor-und-zugehoerigkeit",
-        "title": "Mitfeiern, ohne Klischees zu wiederholen",
-        "paragraphs": [
-          "Karneval kann Gemeinschaft schaffen, kann aber auch laut, anstrengend oder ausschließend wirken. Nicht jede Person aus einer Region mag das Fest, und nicht jede kostümierte Person möchte fotografiert werden. Fragen Sie vor dem Bild und akzeptieren Sie ein Nein. Kostüme, die Menschen aufgrund von Herkunft, Religion oder Behinderung zur Pointe machen, sind keine harmlose Tradition.",
-          "Der satirische Blick darf sich auf den Ablauf richten: etwa auf die erstaunliche Fähigkeit, eine spontane Polonaise exakt vor der einzigen offenen Bäckerei zu organisieren. Er sollte nicht behaupten, alle Menschen einer Region seien gleich. Gute Selbstironie trifft die eigene Situation, nicht die Würde anderer. Wer neu in einer Stadt ist, kann sich einer offenen Veranstaltung anschließen oder zunächst als Zuschauer:in mitfeiern. So lässt sich die lokale Stimmung kennenlernen, ohne vorauszusetzen, dass ein bestimmtes Kostüm oder ein bestimmter Ruf überall dazugehört."
-        ]
-      }
-    ],
-    "faqs": [
-      {
-        "question": "Was bedeutet Karneval?",
-        "answer": "Karneval bezeichnet eine saisonale Feierzeit mit Umzügen, Kostümen und Veranstaltungen. Je nach Region heißt sie Karneval, Fasching oder Fastnacht, und Traditionen und Intensität unterscheiden sich vor Ort."
-      },
-      {
-        "question": "Wann findet Karneval statt?",
-        "answer": "Die Haupttage liegen üblicherweise in der Zeit vor Aschermittwoch; konkrete Sitzungstermine und Umzüge unterscheiden sich nach Ort und Jahr. Für Zeiten und Sperrungen ist der lokale Veranstaltungskalender maßgeblich."
-      },
-      {
-        "question": "Muss ich mich für Karneval verkleiden?",
-        "answer": "Das hängt von Veranstaltung und Ort ab. Bei manchen Straßenfeiern sind Kostüme verbreitet, bei anderen ist normale Kleidung völlig in Ordnung. Ein Blick auf die Hinweise des Veranstalters klärt Erwartungen und mögliche Kostümregeln."
-      }
-    ],
-    "related": [
-      "puenktlichkeit",
-      "feierabend-kultur",
-      "urlaub-handtuch"
     ]
   },
   {
@@ -225,8 +164,7 @@
     ],
     "related": [
       "urlaub-handtuch",
-      "grillfleisch-eskalation",
-      "deutsche-brot-sorten"
+      "grillfleisch-eskalation"
     ]
   },
   {
@@ -280,7 +218,6 @@
     ],
     "related": [
       "grillfleisch-eskalation",
-      "deutsche-brot-sorten",
       "wetter-smalltalk"
     ]
   },
@@ -335,65 +272,8 @@
       }
     ],
     "related": [
-      "deutsche-brot-sorten",
       "wetter-smalltalk",
       "deutsche-im-ausland"
-    ]
-  },
-  {
-    "slug": "deutsche-brot-sorten",
-    "title": "Deutsche Brotsorten: Vielfalt, Namen und wie man sie auswählt",
-    "seoTitle": "Deutsche Brotsorten: Vielfalt und Auswahl",
-    "description": "Ein alltagstauglicher Überblick über Roggen-, Misch- und Vollkornbrot sowie regionale Namen – ohne Fantasiezahlen zur Sortenvielfalt.",
-    "answer": "Brot in Deutschland umfasst viele regionale und handwerkliche Varianten. Begriffe wie Roggenmischbrot oder Vollkornbrot geben Hinweise auf Zutaten und Herstellung; genaue Zusammensetzung und Geschmack unterscheiden sich je Bäckerei und Produkt.",
-    "sections": [
-      {
-        "id": "begriffe-lesen",
-        "title": "Roggen, Weizen, Mischbrot: die Grundidee",
-        "paragraphs": [
-          "Der Name eines Brotes verrät oft, welche Getreidearten im Vordergrund stehen. Roggenbrot schmeckt häufig kräftiger und kann länger saftig bleiben; Weizenbrote sind oft milder und lockerer. Mischbrote kombinieren Getreidearten. Das sind grobe Orientierungspunkte, keine Garantie für eine bestimmte Krume oder Säure.",
-          "Fragen Sie in der Bäckerei nach, wenn Sie ein bestimmtes Ergebnis suchen: „Ist das Brot eher mild und fein oder kräftig und kompakt?“ Ein Kunde, der nur „normales Brot“ bestellt, bekommt eine Gegenfrage, die keine philosophische Prüfung sein muss: „Eher hell oder dunkel?“ So wird aus der Theke ein kurzes Beratungsgespräch."
-        ]
-      },
-      {
-        "id": "vollkorn-und-kruemel",
-        "title": "Vollkorn heißt mehr als dunkle Farbe",
-        "paragraphs": [
-          "Vollkorn bezieht sich auf das verwendete Getreidekorn, nicht bloß auf die Farbe eines Laibs. Dunkle Brote können Zutaten enthalten, die Farbe geben, während ein Vollkornbrot nicht zwangsläufig fast schwarz aussieht. Bei verpackter Ware hilft die Zutatenliste; beim handwerklichen Brot kann das Verkaufspersonal Auskunft geben.",
-          "Auch Körner auf der Kruste sagen nicht automatisch, wie das Innere zusammengesetzt ist. Beispiel: Ein helles Mischbrot mit Sonnenblumenkernen kann saftig und kernig schmecken, bleibt aber etwas anderes als ein Vollkornbrot. Wenn Ballaststoffe, Allergene oder bestimmte Zutaten wichtig sind, fragen Sie gezielt nach statt die Farbe als Abkürzung zu verwenden."
-        ]
-      },
-      {
-        "id": "region-und-handwerk",
-        "title": "Regionale Namen und Bäckertradition",
-        "paragraphs": [
-          "Brotbezeichnungen und Vorlieben unterscheiden sich regional. In einer Stadt ist ein kräftiges Roggenmischbrot alltäglich, anderswo ist ein mildes Weizenbrot die Standardwahl. Bäckereien prägen ihre Rezepte außerdem individuell. Deshalb ist die Aussage „die Deutschen essen genau diese Sorte“ selten hilfreich, wenn man eigentlich wissen möchte, was in der eigenen Gegend gut schmeckt.",
-          "Probieren Sie kleine Mengen und notieren Sie, was Ihnen gefällt: Säure, Kruste, Feuchtigkeit, Körner oder eine feinere Krume. So entdecken Sie Ihre Favoriten ohne Brot-Rangliste. Die Kulturbeobachtung, Menschen könnten am Samstagmorgen erstaunlich lange über die richtige Kruste sprechen, ist natürlich Überzeichnung – aber eine sehr gemütliche."
-        ]
-      },
-      {
-        "id": "aufbewahren-und-servieren",
-        "title": "Brot frisch halten und sinnvoll auswählen",
-        "paragraphs": [
-          "Brot lagert je nach Sorte unterschiedlich. Ein Brotkasten oder eine geeignete Papiertüte kann helfen, doch Temperatur und Luftfeuchte beeinflussen die Haltbarkeit. Schnittflächen sollten geschützt sein. Schimmel ist ein Grund, das betroffene Brot nicht weiterzuessen; bei geschnittenen oder weichen Broten kann er sich unsichtbar ausbreiten.",
-          "Für Gäste sind zwei kleinere Brote oft praktischer als ein großer Laib: etwa ein mildes und ein kräftiges, mit Butter, Aufstrich und einer klaren Kennzeichnung bei besonderen Zutaten. Fragen Sie vorab nach Allergien. So wird Vielfalt konkret statt folkloristisch: Das Brot liegt auf dem Tisch, jemand schneidet eine Scheibe, und niemand muss vorher eine Prüfung über Sauerteiggeschichte bestehen. Fragen Sie auch nach Sauerteig, langer Teigführung oder einer kräftigeren Kruste; viele Bäckereien erklären ihre Rezepte gern. Wenn Sie Brot einfrieren möchten, lassen Sie es abkühlen und portionieren Sie es passend für den späteren Bedarf."
-        ]
-      }
-    ],
-    "faqs": [
-      {
-        "question": "Woran erkenne ich Vollkornbrot?",
-        "answer": "An der Bezeichnung und Zutatenliste des konkreten Produkts; eine dunkle Farbe oder Körner auf der Kruste reichen als Hinweis nicht aus. Beim Bäcker können Sie nach dem Vollkornanteil und den verwendeten Getreidesorten fragen."
-      },
-      {
-        "question": "Welche Brotsorte bleibt am längsten frisch?",
-        "answer": "Das hängt von Rezept, Feuchtigkeit, Schnitt und Lagerung ab. Kräftigere Roggenbrote bleiben oft länger saftig als sehr lockere helle Brote, aber die Bäckerei kann Ihnen für das konkrete Brot eine genauere Auskunft geben."
-      }
-    ],
-    "related": [
-      "wetter-smalltalk",
-      "deutsche-im-ausland",
-      "regeln-ampe-inacht"
     ]
   },
   {
@@ -631,8 +511,7 @@
     ],
     "related": [
       "sonntagsruhe",
-      "baustellen-dauer",
-      "karneval-erklaerung"
+      "baustellen-dauer"
     ]
   },
   {
@@ -701,7 +580,6 @@
     ],
     "related": [
       "baustellen-dauer",
-      "karneval-erklaerung",
       "puenktlichkeit"
     ]
   }

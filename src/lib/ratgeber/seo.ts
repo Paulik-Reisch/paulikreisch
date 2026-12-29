@@ -51,7 +51,7 @@ export function guideSchema(pillar: GuidePillar, article?: GuideArticle, article
   const description = article?.description ?? pillar.description;
   const breadcrumbs = [{name:'Startseite',path:'/'},{name:'Ratgeber',path:'/ratgeber'},{name:pillar.title,path:`/ratgeber/${pillar.slug}`}];
   if(article) breadcrumbs.push({name:article.title,path});
-  const faq = article?.faqs ?? [];
+  const faq = article?.faqs ?? pillar.faqs ?? [];
   const image = guideImage(pillar.slug);
   const imageNode = image ? {'@type':'ImageObject','@id':`${url}#primaryimage`,url:image.url,contentUrl:image.url,width:image.width,height:image.height,caption:image.alt,inLanguage:'de-DE'} : undefined;
   return {'@context':'https://schema.org','@graph':[
